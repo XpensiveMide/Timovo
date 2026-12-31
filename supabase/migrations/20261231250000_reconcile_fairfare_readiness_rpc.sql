@@ -37,7 +37,7 @@ begin
   join public.vehicles v on v.id = p.vehicle_id and v.driver_id = p.driver_id
   where lower(coalesce(d.verification_status,'')) = 'approved'
     and lower(coalesce(v.verification_status,'')) = 'approved'
-    and p.litres_per_100km is not null and p.litres_per_100km > 0
+    and p.litres_per_100km is not null and p.litres_per_100km > 0 and p.litres_per_100km <= 100
     and p.maintenance_per_km is not null and p.maintenance_per_km >= 0
     and p.depreciation_per_km is not null and p.depreciation_per_km >= 0
     and p.driver_time_value_per_hour is not null and p.driver_time_value_per_hour > 0
@@ -47,7 +47,7 @@ begin
     and (p.vehicle_access_type = 'owned' or coalesce(p.vehicle_access_cost_per_trip,0) > 0)
     and p.fuel_type in ('petrol','diesel')
     and (lower(coalesce(v.vehicle_type,'')) not in ('motorcycle','bike') or (
-      p.parcel_handling_minutes is not null and p.parcel_handling_minutes >= 0
+      p.parcel_handling_minutes is not null and p.parcel_handling_minutes > 0 and p.parcel_handling_minutes <= 120
       and p.parcel_cost_per_kg is not null and p.parcel_cost_per_kg >= 0
       and p.parcel_cost_per_litre_volume is not null and p.parcel_cost_per_litre_volume >= 0
       and p.fragile_parcel_surcharge is not null and p.fragile_parcel_surcharge >= 0
