@@ -20,6 +20,7 @@ end;
 $$;
 
 -- The privileged admin RPC must reject missing, malformed and expired approved evidence.
+begin;
 select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',true);
 select set_config('request.jwt.claims','{"aal":"aal2"}',true);
 set local role authenticated;
@@ -67,6 +68,7 @@ begin
 end;
 $write_expiry$;
 reset role;
+commit;
 
 -- Exercise the public readiness snapshot consumed by driver-offer and assignment guards.
 do $snapshot_expiry$
@@ -107,6 +109,9 @@ $snapshot_expiry$;
 
 
 -- Motorcycle parcel service cannot waive legal authority or local permits.
+begin;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claims','{"aal":"aal2"}',true);
 set local role authenticated;
 do $parcel_waiver$
 declare v_checks jsonb;
@@ -140,3 +145,4 @@ begin
 end;
 $parcel_waiver$;
 reset role;
+commit;
