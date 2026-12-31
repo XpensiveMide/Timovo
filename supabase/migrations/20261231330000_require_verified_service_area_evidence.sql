@@ -187,7 +187,7 @@ create or replace function private.timovo_service_area_compliance_snapshot(
  ), evaluated as (
   select r.key,
    coalesce(
-    (c.checks->r.key->>'status') in ('approved','not_required')
+    ((c.checks->r.key->>'status')='approved' or (c.checks->r.key->>'status')='not_required' and r.key in ('legal_authority','local_permits') and p_service_mode<>'motorcycle_parcel')
     and char_length(btrim(coalesce(c.checks->r.key->>'note','')))>=10
     and exists(
      select 1 from public.service_area_compliance_evidence e
@@ -196,8 +196,6 @@ create or replace function private.timovo_service_area_compliance_snapshot(
        and e.check_key=r.key and e.review_status='verified'
        and (e.valid_until is null or e.valid_until >= (now() at time zone 'Africa/Lagos')::date)
     )
-    and not (p_service_mode='motorcycle_parcel' and r.key in ('legal_authority','local_permits')
-      and c.checks->r.key->>'status'='not_required'),
     false
    ) as complete
   from required r left join current_row c on true
