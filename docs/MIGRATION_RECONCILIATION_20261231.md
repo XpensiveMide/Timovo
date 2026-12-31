@@ -163,3 +163,10 @@ The query used the production service-area compliance snapshot function and read
 - A further read-only production trigger inspection found `guard_vehicle_document_review_fields()` also needed the new document type in its mandatory-expiry checks. The existing superseded-document trigger function likewise listed only registration, insurance and roadworthiness.
 - Added forward migration `20261231300000_enforce_ekiti_vehicle_inspection_write_guards.sql` to require a future expiry on insert and approval, and to extend the latest-document approval guard to `ekiti_vehicle_inspection`. Existing trigger names/attachments remain intact; the private trigger function remains non-executable by client roles.
 - The core-service regression workflow applies this migration after the existing superseded-document trigger migration. Static checks cover both guards. This remains branch-only pending CI and migration reconciliation.
+
+
+### Ekiti rider-permit database and upload guard
+
+- Read-only production catalog inspection found `driver_verification_documents_document_type_check` limited to identity, driver licence, vehicle registration and insurance. The driver-document trigger also required future expiry only for `drivers_license`, and the post-upload offline trigger only handled identity/licence.
+- Added `20261231310000_enforce_ekiti_riding_permit_write_guards.sql` to add `ekiti_riding_permit` to the driver-document CHECK constraint, require a future expiry at insert and approval, and include permit uploads in the existing offline-after-core-document-upload behavior while preserving the active-trip exception.
+- The isolated PostgreSQL workflow applies this migration immediately after the Ekiti permit readiness migration; static activation checks assert all three safeguards. Branch-only; not applied to production.
