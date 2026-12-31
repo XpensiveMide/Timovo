@@ -44,7 +44,10 @@ checks.update({
 
 ekiti_vio = Path("supabase/migrations/20261231280000_require_ekiti_vehicle_inspection_certificate.sql").read_text()
 ekiti_vio_type = Path("supabase/migrations/20261231290000_allow_ekiti_vehicle_inspection_document_type.sql").read_text()
+ekiti_vio_write = Path("supabase/migrations/20261231300000_enforce_ekiti_vehicle_inspection_write_guards.sql").read_text()
 checks.update({
+ "Ekiti inspection uploads require future expiry at database write boundary": "new.document_type in ('insurance','roadworthiness','ekiti_vehicle_inspection')" in ekiti_vio_write and "new.valid_until is null" in ekiti_vio_write,
+ "latest Ekiti inspection evidence cannot be superseded during approval": "'vehicle_registration','insurance','roadworthiness','ekiti_vehicle_inspection'" in ekiti_vio_write and "newer.submitted_at,newer.id" in ekiti_vio_write,
  "database document-type constraint explicitly permits Ekiti inspection evidence": "vehicle_verification_documents_document_type_check" in ekiti_vio_type and "'ekiti_vehicle_inspection'" in ekiti_vio_type,
  "Ekiti vehicles require latest approved inspection certificate with future expiry": "'ekiti_vehicle_inspection'" in ekiti_vio and "l.valid_until > ((now() at time zone 'Africa/Lagos')::date)" in ekiti_vio,
  "Ekiti inspection requirement is based on driver's operating state": "lower(btrim(d.operating_state)) as operating_state" in ekiti_vio and "operating_state = 'ekiti'" in ekiti_vio,
