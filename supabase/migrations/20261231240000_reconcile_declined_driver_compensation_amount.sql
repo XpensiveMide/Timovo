@@ -7,6 +7,11 @@ alter table public.driver_cancellation_compensations
 alter table public.driver_cancellation_compensations
   drop constraint if exists driver_cancellation_compensations_amount_check;
 
+-- Repair historical placeholder amounts before enforcing the corrected invariant.
+update public.driver_cancellation_compensations
+set amount = null
+where decision_status = 'declined';
+
 alter table public.driver_cancellation_compensations
   drop constraint if exists driver_cancellation_compensation_amount_valid;
 
