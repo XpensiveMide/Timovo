@@ -261,3 +261,14 @@ Source-level object review of these two groups found no direct same-prefix objec
 - `20261214133000`: support/refund foreign-key indexes are distinct from the dispatch RPC definitions (`customer_accept_driver_offer`, `driver_respond_to_counteroffer`, and `driver_submit_fare_offer`). No same-prefix function, trigger, policy or constraint replacement was identified in these two files during this review.
 
 This is a source-level overlap review only; it does not prove the complete migration chain is replayable or that production schema matches the branch. The migration-version guard remains necessary, and the remaining duplicate-prefix groups still require review.
+
+
+## Cancellation-review duplicate-prefix recovery (31 December 2026)
+
+The two distinct migrations sharing prefix `20261223032000` perform separate required changes: one widens `driver_cancellation_reviews.cancelled_by_role` to include `admin_or_system`; the other requires AAL2 MFA for administrator access to cancellation reviews and payment disputes. A migration runner that records only one migration per version could otherwise leave one of these effects unapplied.
+
+**Forward reconciliation added:** `20261231230000_reconcile_driver_cancellation_mfa_and_actor_role.sql` independently enforces the complete actor-role constraint and recreates both administrator policies with AAL2 checks. It is idempotent with respect to the intended final state and does not rewrite the historical duplicate migration files. The trip-lifecycle contract test now asserts both protections in the forward migration.
+
+Commit: `8e222a2f99c4e2d4da4ec34673bb003dfc7600bc` (migration); regression assertions: `59fbb6ece97a3eb44541bf8fbe16dc779bbd661a`.
+
+**Important:** this forward reconciliation does not make the 13 duplicate version groups safe for full migration replay or `db push`. The original collision still requires a controlled history repair, and the new migration/test must pass the current CI run before being marked validated. No production database was changed.
