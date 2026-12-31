@@ -1,16 +1,36 @@
 \set ON_ERROR_STOP on
 insert into public.drivers(id,verification_status,is_available,operating_state,operating_city,vehicle_arrangement)
  values ('11111111-1111-4111-8111-111111111111','approved',false,'Ekiti','Ado-Ekiti','own_vehicle');
-insert into public.vehicles values
- ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','approved');
+insert into public.vehicles(id,driver_id,verification_status,vehicle_type) values
+ ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','approved','motorcycle');
 insert into public.service_cities values('Ekiti','Ado-Ekiti','Nigeria',true);
 insert into public.driver_verification_documents values
  ('12121212-1212-4212-8212-121212121212','11111111-1111-4111-8111-111111111111','drivers_license','approved',(now() at time zone 'Africa/Lagos')::date+90,now());
+insert into public.driver_verification_documents values
+ ('10101010-1010-4010-8010-101010101010','11111111-1111-4111-8111-111111111111','identity','approved',null,now());
 insert into public.vehicle_verification_documents values
  ('13131313-1313-4313-8313-131313131313','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','vehicle_registration','approved',null,now()),
  ('14141414-1414-4414-8414-141414141414','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','insurance','approved',(now() at time zone 'Africa/Lagos')::date+90,now());
 
--- Valid driver and current documents can go online.
+-- Ekiti motorcycle dispatch is blocked until a current riding permit is approved.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+do $ekiti_permit_missing$ begin
+ begin
+  perform public.driver_set_availability(true);
+  raise exception 'Ekiti motorcycle unexpectedly went online without a riding permit';
+ exception when others then
+  if sqlerrm='Ekiti motorcycle unexpectedly went online without a riding permit' then raise; end if;
+  if sqlerrm not like 'Your identity, driver licence and any required state riding permit%' then raise; end if;
+ end;
+end $ekiti_permit_missing$;
+commit;
+
+insert into public.driver_verification_documents values
+ ('23232323-2323-4323-8323-232323232323','11111111-1111-4111-8111-111111111111','ekiti_riding_permit','approved',(now() at time zone 'Africa/Lagos')::date+90,now());
+
+-- Valid Ekiti motorcycle driver with a current approved permit can go online.
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
@@ -18,7 +38,78 @@ select public.driver_set_availability(true);
 commit;
 do $$ begin
  if not (select is_available from public.drivers where id='11111111-1111-4111-8111-111111111111') then raise exception 'valid driver could not go online'; end if;
-end $$;
+end $;
+
+-- A newer pending Ekiti permit supersedes the previous approval.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+select public.driver_set_availability(false);
+do $pending_permit$ begin
+ begin
+  insert into public.driver_verification_documents values
+   ('24242424-2424-4424-8424-242424242424','11111111-1111-4111-8111-111111111111','ekiti_riding_permit','pending',(now() at time zone 'Africa/Lagos')::date+90,now()+interval '1 second');
+  perform public.driver_set_availability(true);
+  raise exception 'Pending Ekiti permit unexpectedly allowed online';
+ exception when others then
+  if sqlerrm='Pending Ekiti permit unexpectedly allowed online' then raise; end if;
+ end;
+end $pending_permit$;
+commit;
+
+-- A later current approved permit restores eligibility; an expired latest permit blocks it.
+insert into public.driver_verification_documents values
+ ('25252525-2525-4525-8525-252525252525','11111111-1111-4111-8111-111111111111','ekiti_riding_permit','approved',(now() at time zone 'Africa/Lagos')::date+90,now()+interval '2 seconds');
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+select public.driver_set_availability(true);
+select public.driver_set_availability(false);
+commit;
+insert into public.driver_verification_documents values
+ ('26262626-2626-4626-8626-262626262626','11111111-1111-4111-8111-111111111111','ekiti_riding_permit','approved',(now() at time zone 'Africa/Lagos')::date-1,now()+interval '3 seconds');
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+do $expired_permit$ begin
+ begin
+  perform public.driver_set_availability(true);
+  raise exception 'Expired Ekiti riding permit unexpectedly allowed online';
+ exception when others then
+  if sqlerrm='Expired Ekiti riding permit unexpectedly allowed online' then raise; end if;
+  if sqlerrm not like 'Your identity, driver licence and any required state riding permit%' then raise; end if;
+ end;
+end $expired_permit$;
+commit;
+
+-- Car-only Ekiti drivers are not required to upload a motorcycle riding permit.
+update public.vehicles set vehicle_type='car' where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+delete from public.driver_verification_documents where document_type='ekiti_riding_permit';
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+select public.driver_set_availability(true);
+commit;
+update public.vehicles set vehicle_type='motorcycle' where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+
+-- Rejection of a new Ekiti riding permit forces the driver offline.
+select public.driver_set_availability(false);
+insert into public.driver_verification_documents values
+ ('27272727-2727-4727-8727-272727272727','11111111-1111-4111-8111-111111111111','ekiti_riding_permit','pending',(now() at time zone 'Africa/Lagos')::date+90,now()+interval '4 seconds');
+insert into public.admin_users values('33333333-3333-4333-8333-333333333333');
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',true);
+select public.admin_review_driver_document('27272727-2727-4727-8727-272727272727','rejected','Permit evidence could not be verified.');
+commit;
+do $rejected_permit$ begin
+ if (select is_available from public.drivers where id='11111111-1111-4111-8111-111111111111') then
+  raise exception 'Rejected Ekiti permit did not force the driver offline';
+ end if;
+ if (select verification_status from public.drivers where id='11111111-1111-4111-8111-111111111111') <> 'approved' then
+  raise exception 'Rejecting a state riding permit unexpectedly revoked base driver identity approval';
+ end if;
+end $rejected_permit$;
 
 -- A revoked TIMOVO session cannot change availability.
 begin;
