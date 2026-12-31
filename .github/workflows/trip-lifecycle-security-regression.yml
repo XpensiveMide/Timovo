@@ -31,6 +31,10 @@ on:
       - "scripts/test-driver-active-trip-concurrency.sh"
       - "scripts/test_trip_lifecycle_contract.mjs"
       - "supabase/migrations/20261230235000_serialize_trip_share_creation_quota.sql"
+      - "supabase/migrations/20261214080000_expiring_live_trip_shares.sql"
+      - "supabase/tests/trip_share_concurrency_fixture.sql"
+      - "supabase/tests/trip_share_concurrency_seed.sql"
+      - "scripts/test-trip-share-quota-concurrency.sh"
       - "scripts/test_trip_share_security_contract.mjs"
       - ".github/workflows/trip-lifecycle-security-regression.yml"
   push:
@@ -66,6 +70,10 @@ on:
       - "scripts/test-driver-active-trip-concurrency.sh"
       - "scripts/test_trip_lifecycle_contract.mjs"
       - "supabase/migrations/20261230235000_serialize_trip_share_creation_quota.sql"
+      - "supabase/migrations/20261214080000_expiring_live_trip_shares.sql"
+      - "supabase/tests/trip_share_concurrency_fixture.sql"
+      - "supabase/tests/trip_share_concurrency_seed.sql"
+      - "scripts/test-trip-share-quota-concurrency.sh"
       - "scripts/test_trip_share_security_contract.mjs"
       - ".github/workflows/trip-lifecycle-security-regression.yml"
 
