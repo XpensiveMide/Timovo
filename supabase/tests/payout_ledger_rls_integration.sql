@@ -28,7 +28,7 @@ CREATE TABLE public.drivers(id uuid PRIMARY KEY);
 \ir ../migrations/20261229150000_require_active_session_mfa_for_payout_recipient_reads.sql
 -- Reproduce production's excessive authenticated grants, then verify the remediation.
 GRANT TRUNCATE, REFERENCES, TRIGGER ON public.driver_payout_recipients TO authenticated;
-DO $ BEGIN IF current_setting('server_version_num')::integer >= 170000 THEN EXECUTE 'GRANT MAINTAIN ON public.driver_payout_recipients TO authenticated'; END IF; END $;
+DO $grant$ BEGIN IF current_setting('server_version_num')::integer >= 170000 THEN EXECUTE 'GRANT MAINTAIN ON public.driver_payout_recipients TO authenticated'; END IF; END $grant$;
 \ir ../migrations/20261230120000_revoke_excess_payout_recipient_table_privileges.sql
 DO $$
 DECLARE p text;
