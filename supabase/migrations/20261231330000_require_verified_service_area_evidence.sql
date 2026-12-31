@@ -71,8 +71,7 @@ alter table public.service_area_compliance_evidence enable row level security;
 revoke all on public.service_area_compliance_evidence from public,anon,authenticated;
 
 create or replace function public.admin_register_service_area_compliance_evidence(
- p_city_id uuid,p_service_mode text,p_check_key text,p_storage_object_id uuid,
- p_object_name text,p_document_title text,p_issuing_authority text,p_reference_number text,
+ p_city_id uuid,p_service_mode text,p_check_key text,p_object_name text,p_document_title text,p_issuing_authority text,p_reference_number text,
  p_issued_at date,p_valid_until date
 ) returns jsonb language plpgsql security definer set search_path='' as $$
 declare v_object storage.objects%rowtype; v_id uuid;
