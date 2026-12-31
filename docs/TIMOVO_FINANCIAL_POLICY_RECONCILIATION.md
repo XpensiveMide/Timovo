@@ -27,3 +27,11 @@ Scope: the five financial tables identified by the 31 December read-only audit. 
 5. Prepare a per-migration rollout and verification plan with independent review, rollback/forward-fix considerations and post-change read-only checks. Obtain explicit production approval before any write. Never use production as a replay target.
 
 Status: evidence review required; no production change authorized or performed by this record.
+
+## Fresh production catalog verification (31 December, read-only)
+
+Live pg_policies returned six permissive SELECT policies across the five tables, all TO authenticated. All five tables have RLS enabled and FORCE RLS disabled. Owner policies use only driver_id = auth.uid() (disputes uses a scalar subquery); ledger admin policy checks only admin_users membership, without explicit AAL2 or active-session predicate. No additional policy was returned for any of these tables. No customer rows queried.
+
+Table ACLs: authenticated has SELECT only on ledger, transfers, disputes and compensation; payout recipients additionally grants authenticated TRUNCATE, REFERENCES, TRIGGER and MAINTAIN. These are excessive table privileges requiring separate reviewed revocation; RLS does not govern TRUNCATE. No column-level ACL entries returned. Service_role has BYPASSRLS and full table privileges on all five; anon/authenticated do not have BYPASSRLS. No direct role memberships returned for these three roles. Service role is a trusted server boundary, not a client role.
+
+Release decision: BLOCKED. Candidate branch migrations remain unverified against complete production history. Recipient excess privileges require explicit removal plan and regression coverage. Production was not changed.
