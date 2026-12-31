@@ -6,9 +6,29 @@ DO $roles$
 BEGIN
  IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon NOLOGIN; END IF;
  IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
- IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN CREATE ROLE service_role NOLOGIN; END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN CREATE ROLE service_role NOLOGIN BYPASSRLS; END IF;
+ ALTER ROLE service_role BYPASSRLS;
+ IF NOT (SELECT rolbypassrls FROM pg_roles WHERE rolname='service_role') THEN
+  RAISE EXCEPTION 'Disposable service_role fixture must match production BYPASSRLS behavior';
+ END IF;
 END
 $roles$;
+
+-- Match Supabase's trusted service_role execution boundary: it can bypass RLS,
+-- while anon/authenticated cannot. This probe is disposable and rolled back.
+CREATE TABLE public.timovo_service_role_rls_probe(id integer PRIMARY KEY);
+INSERT INTO public.timovo_service_role_rls_probe VALUES(1);
+ALTER TABLE public.timovo_service_role_rls_probe ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON public.timovo_service_role_rls_probe TO service_role;
+SET LOCAL ROLE service_role;
+DO $service_role_bypass$
+DECLARE n integer;
+BEGIN
+ SELECT count(*) INTO n FROM public.timovo_service_role_rls_probe;
+ IF n<>1 THEN RAISE EXCEPTION 'service_role must retain its production-equivalent BYPASSRLS behavior'; END IF;
+END
+$service_role_bypass$;
+RESET ROLE;
 CREATE SCHEMA IF NOT EXISTS auth;
 CREATE SCHEMA IF NOT EXISTS private;
 CREATE OR REPLACE FUNCTION auth.role() RETURNS text
