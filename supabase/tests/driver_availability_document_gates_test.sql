@@ -4,9 +4,9 @@ insert into public.drivers(id,verification_status,is_available,operating_state,o
 insert into public.vehicles(id,driver_id,verification_status,vehicle_type) values
  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','approved','motorcycle');
 insert into public.service_cities values('Ekiti','Ado-Ekiti','Nigeria',true);
-insert into public.driver_verification_documents values
+insert into public.driver_verification_documents(id,driver_id,document_type,review_status,valid_until,submitted_at) values
  ('12121212-1212-4212-8212-121212121212','11111111-1111-4111-8111-111111111111','drivers_license','approved',(now() at time zone 'Africa/Lagos')::date+90,now());
-insert into public.driver_verification_documents values
+insert into public.driver_verification_documents(id,driver_id,document_type,review_status,valid_until,submitted_at) values
  ('10101010-1010-4010-8010-101010101010','11111111-1111-4111-8111-111111111111','identity','approved',null,now());
 insert into public.vehicle_verification_documents values
  ('13131313-1313-4313-8313-131313131313','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','vehicle_registration','approved',null,now()),
@@ -27,7 +27,7 @@ do $ekiti_permit_missing$ begin
 end $ekiti_permit_missing$;
 commit;
 
-insert into public.driver_verification_documents values
+insert into public.driver_verification_documents(id,driver_id,document_type,review_status,valid_until,submitted_at) values
  ('23232323-2323-4323-8323-232323232323','11111111-1111-4111-8111-111111111111','ekiti_riding_permit','approved',(now() at time zone 'Africa/Lagos')::date+90,now());
 
 -- Valid Ekiti motorcycle driver with a current approved permit can go online.
@@ -45,7 +45,7 @@ begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
 select public.driver_set_availability(false);
-insert into public.driver_verification_documents values
+insert into public.driver_verification_documents(id,driver_id,document_type,review_status,valid_until,submitted_at) values
  ('24242424-2424-4424-8424-242424242424','11111111-1111-4111-8111-111111111111','ekiti_riding_permit','pending',(now() at time zone 'Africa/Lagos')::date+90,now()+interval '1 second');
 do $pending_permit$ begin
  begin
@@ -58,7 +58,7 @@ end $pending_permit$;
 commit;
 
 -- A later current approved permit restores eligibility; an expired latest permit blocks it.
-insert into public.driver_verification_documents values
+insert into public.driver_verification_documents(id,driver_id,document_type,review_status,valid_until,submitted_at) values
  ('25252525-2525-4525-8525-252525252525','11111111-1111-4111-8111-111111111111','ekiti_riding_permit','approved',(now() at time zone 'Africa/Lagos')::date+90,now()+interval '2 seconds');
 begin;
 set local role authenticated;
@@ -66,7 +66,7 @@ select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111'
 select public.driver_set_availability(true);
 select public.driver_set_availability(false);
 commit;
-insert into public.driver_verification_documents values
+insert into public.driver_verification_documents(id,driver_id,document_type,review_status,valid_until,submitted_at) values
  ('26262626-2626-4626-8626-262626262626','11111111-1111-4111-8111-111111111111','ekiti_riding_permit','approved',(now() at time zone 'Africa/Lagos')::date-1,now()+interval '3 seconds');
 begin;
 set local role authenticated;
@@ -93,14 +93,14 @@ commit;
 update public.vehicles set vehicle_type='motorcycle' where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
 -- Rejection of a new Ekiti riding permit forces an online driver offline.
-insert into public.driver_verification_documents values
+insert into public.driver_verification_documents(id,driver_id,document_type,review_status,valid_until,submitted_at) values
  ('26272727-2627-4627-8627-262727272727','11111111-1111-4111-8111-111111111111','ekiti_riding_permit','approved',(now() at time zone 'Africa/Lagos')::date+90,now()+interval '4 seconds');
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
 select public.driver_set_availability(true);
 commit;
-insert into public.driver_verification_documents values
+insert into public.driver_verification_documents(id,driver_id,document_type,review_status,valid_until,submitted_at) values
  ('27272727-2727-4727-8727-272727272727','11111111-1111-4111-8111-111111111111','ekiti_riding_permit','pending',(now() at time zone 'Africa/Lagos')::date+90,now()+interval '5 seconds');
 insert into public.admin_users values('33333333-3333-4333-8333-333333333333');
 begin;
@@ -151,7 +151,7 @@ end $$;
 commit;
 
 -- Expired latest licence fails closed.
-insert into public.driver_verification_documents values
+insert into public.driver_verification_documents(id,driver_id,document_type,review_status,valid_until,submitted_at) values
  ('15151515-1515-4515-8515-151515151515','11111111-1111-4111-8111-111111111111','drivers_license','approved',(now() at time zone 'Africa/Lagos')::date-1,now()+interval '1 second');
 begin;
 set local role authenticated;
@@ -172,7 +172,7 @@ commit;
 do $do$ begin if exists(select 1 from public.driver_presence where driver_id='11111111-1111-4111-8111-111111111111') then raise exception 'going offline did not clear stale driver presence'; end if; end $do$;
 
 -- Restore a current latest licence, then expired insurance fails closed.
-insert into public.driver_verification_documents values
+insert into public.driver_verification_documents(id,driver_id,document_type,review_status,valid_until,submitted_at) values
  ('16161616-1616-4616-8616-161616161616','11111111-1111-4111-8111-111111111111','drivers_license','approved',(now() at time zone 'Africa/Lagos')::date+90,now()+interval '2 seconds');
 insert into public.vehicle_verification_documents values
  ('17171717-1717-4717-8717-171717171717','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','insurance','approved',(now() at time zone 'Africa/Lagos')::date-1,now()+interval '1 second');
