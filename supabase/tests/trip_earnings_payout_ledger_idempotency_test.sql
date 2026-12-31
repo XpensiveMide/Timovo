@@ -375,9 +375,9 @@ BEGIN
   rejected:=true;
  END;
  IF NOT rejected OR (SELECT status FROM public.driver_payout_transfers WHERE id='20000000-0000-4000-8000-000000000005') IS DISTINCT FROM 'prepared' THEN
-  RAISE EXCEPTION 'Payout claim accepted a passenger counteroffer instead of the driver's fare';
+  RAISE EXCEPTION 'Payout claim accepted a passenger counteroffer instead of the driver fare';
  END IF;
-END
+END;
 $reject_passenger_counterfare$;
 UPDATE public.driver_offers
 SET passenger_counter_fare=NULL,driver_counter_fare=100
@@ -392,9 +392,9 @@ BEGIN
   rejected:=true;
  END;
  IF NOT rejected OR (SELECT status FROM public.driver_payout_transfers WHERE id='20000000-0000-4000-8000-000000000005') IS DISTINCT FROM 'prepared' THEN
-  RAISE EXCEPTION 'Payout claim accepted a driver counteroffer instead of the driver's submitted fare';
+  RAISE EXCEPTION 'Payout claim accepted a driver counteroffer instead of the driver submitted fare';
  END IF;
-END
+END;
 $reject_driver_counterfare$;
 UPDATE public.driver_offers
 SET offered_fare=100,driver_counter_fare=NULL
