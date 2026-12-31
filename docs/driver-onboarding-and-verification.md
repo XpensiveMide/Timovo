@@ -15,6 +15,7 @@ Before approving a driver, verify all of the following in the private verificati
 
 - Identity document submitted and reviewed as approved.
 - Driver licence submitted under document type `drivers_license`, approved, and not expired.
+- For a driver operating in Ekiti with an approved motorcycle, the current Ekiti motorcycle riding permit must also be submitted under `ekiti_riding_permit`, approved, and unexpired. The app requires its expiry date; an expired or rejected permit blocks online/dispatch readiness.
 - The applicant's name and identity details are consistent across the submitted records.
 - Any document that is unclear, incomplete, mismatched, or expired is rejected with a short actionable reason; ask for a replacement rather than bypassing the review.
 
