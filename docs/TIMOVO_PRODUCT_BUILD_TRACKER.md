@@ -877,3 +877,14 @@ This read-only review narrows the unresolved FORCE RLS question: it is not merel
 - Pull-request CI completed **27/27 successful, zero failures**. The non-waivable service-safety PostgreSQL job passed, including payout ledger RLS/MFA, payout transfer state-machine, and trip-earnings payout idempotency/reversal tests. The dedicated driver payout settlement regression also passed.
 - Android debug APK build, packaged APK smoke test and artifact upload passed; emulator install/launch was skipped. Physical-device testing remains outstanding.
 - This is development-branch test evidence only; no production database, storage, deployment, payment or dispatch changes were made. PR #136 remains draft and unmerged.
+
+## Correction — financial RLS owner and FORCE RLS assessment — 31 December 2026
+
+A fresh read-only query of the linked production role/catalog metadata corrects the earlier explanation of the FORCE RLS concern:
+
+- The postgres role is **not** a superuser, but it has **BYPASSRLS = true**. The service_role also has **BYPASSRLS = true**. anon and authenticated have neither superuser nor BYPASSRLS privileges.
+- All six audited financial tables remain owned by postgres, have RLS enabled, and currently have FORCE RLS disabled.
+- The reviewed SECURITY DEFINER payout functions are owned by postgres, whose explicit BYPASSRLS attribute means those functions already execute with an RLS-bypass role. PostgreSQL's BYPASSRLS privilege is not neutralized by FORCE ROW LEVEL SECURITY. Therefore the earlier statement that FORCE RLS would necessarily subject these existing postgres-owned functions to table policies was too broad and is withdrawn.
+- This does **not** justify enabling FORCE RLS. On the current ownership/role facts it would not constrain the existing postgres SECURITY DEFINER execution path or service_role. The remaining question is whether FORCE RLS adds any meaningful protection for future ownership/role changes, and whether it causes any other side effects. Keep the current branch unchanged until an isolated role/ownership matrix establishes that value.
+- Continue to enforce explicit authorization inside every SECURITY DEFINER function: active TIMOVO session, admin membership and AAL2 for administrative RPCs; explicit service_role-only execution for provider event recording. RLS bypass is a privileged execution boundary, not a substitute for function-level authorization.
+- This was read-only catalog inspection only. No production role, table, policy, function, grant, migration, payment, payout or dispatch state was changed.
