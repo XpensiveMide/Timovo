@@ -183,7 +183,7 @@ SELECT set_config('request.jwt.claim.sub','20000000-0000-4000-8000-00000000000b'
 SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
 SELECT set_config('timovo.session_active','true',true);
 
--- Preparation must not treat a passenger counteroffer as the driver's fare.
+-- Preparation must not treat a passenger counteroffer as the driver submitted fare.
 INSERT INTO public.bookings(id,status,driver_id,agreed_fare,customer_id,vehicle_id,trip_completed_at,currency)
 VALUES(
  '20000000-0000-4000-8000-00000000000e','completed',
