@@ -140,3 +140,12 @@ A fresh read-only query against the connected production Supabase catalog/data c
 - For each target market, both car_ride and motorcycle_parcel readiness are false. Each currently lacks all eight required compliance categories: customer_support, driver_verification, emergency_response, insurance_liability, legal_authority, local_permits, safety_plan, vehicle_roadworthiness.
 
 The query used the production service-area compliance snapshot function and read-only aggregate counts. No records were inserted or updated. Live dispatch and parcel operations must remain disabled until the applicable city/service gates and driver/vehicle/payment/fuel requirements are independently satisfied and reviewed.
+
+
+### Ekiti vehicle inspection certificate gate — development branch
+
+- Added forward migration `20261231280000_require_ekiti_vehicle_inspection_certificate.sql` after the rider-permit migration. It extends `vehicle_has_current_documents(uuid)` so vehicles attached to drivers operating in Ekiti require a latest approved, unexpired `ekiti_vehicle_inspection` record in addition to the existing registration and insurance requirements. Roadworthiness remains required when submitted, matching the pre-existing rule.
+- The administrator vehicle-document review RPC retains active-session, AAL2/MFA and parent-row locking, rejects superseded or expired evidence, and returns a vehicle to pending plus takes its driver offline when Ekiti inspection evidence is rejected.
+- Driver UI now accepts the Ekiti VIO certificate, requires a future expiry, checks the driver's operating state before upload, and includes the evidence in the local vehicle-readiness display. The server-side helper is authoritative.
+- Disposable PostgreSQL fixture expanded to cover missing/pending/current/expired evidence, non-Ekiti exemption and administrator rejection. Core-service workflow now applies the migration in the fixture.
+- This migration is branch-only and is not applied to production. It is not proof that any vehicle has passed inspection; genuine documents still require human verification and current state-authority confirmation.
