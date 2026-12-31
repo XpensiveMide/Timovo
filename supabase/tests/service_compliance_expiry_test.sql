@@ -100,3 +100,37 @@ begin
  end if;
 end;
 $snapshot_expiry$;
+
+
+-- Motorcycle parcel service cannot waive legal authority or local permits.
+do $parcel_waiver$
+declare v_checks jsonb;
+begin
+ select checks into v_checks from public.service_area_compliance
+ where service_city_id='10000000-0000-4000-8000-000000000001' and service_mode='car_ride';
+ v_checks:=jsonb_set(v_checks,'{legal_authority,status}','"not_required"'::jsonb);
+ v_checks:=jsonb_set(v_checks,'{legal_authority,note}','"No licence required" '::jsonb);
+ begin
+  perform public.admin_upsert_service_area_compliance(
+   '10000000-0000-4000-8000-000000000001','motorcycle_parcel',v_checks,
+   'Parcel legal-authority waiver must be blocked'
+  );
+  raise exception 'Motorcycle parcel must reject waived legal authority';
+ exception when others then
+  if sqlerrm not like 'Motorcycle parcel delivery requires approved legal-authority and local-permit evidence%' then raise; end if;
+ end;
+ v_checks:=jsonb_set(v_checks,'{legal_authority,status}','"approved"'::jsonb);
+ v_checks:=jsonb_set(v_checks,'{legal_authority,note}','"Written CLRD classification verified" '::jsonb);
+ v_checks:=jsonb_set(v_checks,'{local_permits,status}','"not_required"'::jsonb);
+ v_checks:=jsonb_set(v_checks,'{local_permits,note}','"No local permit requirement" '::jsonb);
+ begin
+  perform public.admin_upsert_service_area_compliance(
+   '10000000-0000-4000-8000-000000000001','motorcycle_parcel',v_checks,
+   'Parcel local-permit waiver must be blocked'
+  );
+  raise exception 'Motorcycle parcel must reject waived local permits';
+ exception when others then
+  if sqlerrm not like 'Motorcycle parcel delivery requires approved legal-authority and local-permit evidence%' then raise; end if;
+ end;
+end;
+$parcel_waiver$;
