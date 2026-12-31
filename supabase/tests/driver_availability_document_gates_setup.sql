@@ -62,7 +62,7 @@ as $
 $;
 create or replace function public.driver_has_current_license(p_driver_id uuid)
 returns boolean language sql stable security definer set search_path=''
-as $ select public.driver_has_current_driver_documents(p_driver_id) $;
+as $ select public.driver_has_current_driver_documents(p_driver_id ) $;
 
 create or replace function public.vehicle_has_current_documents(p_vehicle_id uuid)
 returns boolean language sql stable security definer set search_path='pg_catalog'
