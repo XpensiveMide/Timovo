@@ -848,3 +848,13 @@ A further read-only production catalog review was completed against the linked T
 - No production SQL writes, policy/grant changes, function changes, migration-history changes, Auth settings, customer-row reads, payment/payout actions, deployment or dispatch activation occurred.
 
 This read-only review narrows the unresolved FORCE RLS question: it is not merely a missing test flag; it affects an existing privileged-function execution model. Keep production unchanged until the isolated behavior matrix and full migration reconciliation are complete.
+
+
+## Financial security follow-up and evidence CI confirmation — 31 December 2026
+
+- Corrected the private service-area compliance evidence test fixture's SQL function delimiter in commit `008ea954889b95ba84587f3a99d367d04aad1ec9`. This was a test-only correction; the compliance migration and production database were not changed.
+- All **27/27 pull-request workflows passed** for that commit. The core non-waivable service-safety workflow passed, including private evidence upload denial for AAL1 administrators, non-admin AAL2 users and revoked sessions, plus evidence registration and independent MFA review. Financial RLS row-visibility/MFA, payout ledger idempotency/reversal, and payment-dispute visibility/MFA tests also passed.
+- Reviewed the payout Edge Functions: they first authenticate the caller, validate the current TIMOVO session, and require the administrator MFA-gated transfer-list/claim RPC before using a service-role client for privileged reads or reconciliation. The provider-event recording SECURITY DEFINER routine separately requires the `service_role` claim and has EXECUTE revoked from public, anon and authenticated.
+- The trip-earnings payout idempotency test exercises the privileged provider-event path and verifies single ledger insertion, reversal recording, and resistance to stale/replayed events. The authenticated RLS integration tests separately verify owner visibility, revoked-session denial, unrelated-user denial and administrator MFA gating.
+- **FORCE ROW LEVEL SECURITY remains intentionally disabled and unresolved.** Do not add it based only on a security preference: the audited tables are postgres-owned and the current payout design uses owner-executed SECURITY DEFINER functions plus a trusted service-role provider-event path. Any future proposal must test table-owner behavior, each affected SECURITY DEFINER routine, and the service-role path in an isolated database first.
+- PR #136 remains draft, open and unmerged. The 27/27 result applies to the exact commit above. No production deployment, migration, grant/policy change, payment, payout, market activation or dispatch was performed. Physical Android device testing remains outstanding.
