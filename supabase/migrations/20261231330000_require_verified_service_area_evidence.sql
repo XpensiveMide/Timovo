@@ -151,7 +151,7 @@ grant execute on function public.admin_review_service_area_compliance_evidence(u
 
 
 create or replace function public.admin_list_service_area_compliance_evidence(p_city_id uuid,p_service_mode text)
-returns jsonb language plpgsql security definer set search_path='' as $
+returns jsonb language plpgsql security definer set search_path='' as $ 
 declare v_result jsonb;
 begin
  if not private.timovo_session_is_active()
