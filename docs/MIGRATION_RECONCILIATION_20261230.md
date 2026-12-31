@@ -272,3 +272,12 @@ The two distinct migrations sharing prefix `20261223032000` perform separate req
 Commit: `8e222a2f99c4e2d4da4ec34673bb003dfc7600bc` (migration); regression assertions: `59fbb6ece97a3eb44541bf8fbe16dc779bbd661a`.
 
 **Important:** this forward reconciliation does not make the 13 duplicate version groups safe for full migration replay or `db push`. The original collision still requires a controlled history repair, and the new migration/test must pass the current CI run before being marked validated. No production database was changed.
+
+
+## Declined driver-compensation recovery (31 December 2026)
+
+The duplicate `20261223040500` prefix covers two separate changes: FairFare readiness reporting and the correction that stores declined driver-compensation decisions with a NULL amount instead of a placeholder ₦1. If only one file is recorded for that migration version, the compensation correction may be omitted.
+
+**Forward reconciliation added:** `20261231240000_reconcile_declined_driver_compensation_amount.sql` drops the old NOT NULL/amount constraint, backfills historical declined rows to NULL, applies the corrected amount invariant, and reinstates the compensation-decision function with administrator AAL2 enforcement. The backfill occurs before the new check constraint so pre-existing placeholder rows cannot block the migration.
+
+Regression assertions cover the historical backfill, declined/approved amount invariants and MFA requirement. No production database was changed. The original duplicate version group remains a migration-history repair item; this forward migration does not make full replay safe.
