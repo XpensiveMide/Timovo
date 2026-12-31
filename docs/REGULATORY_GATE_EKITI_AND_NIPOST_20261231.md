@@ -128,3 +128,12 @@ The driver vehicle-document workflow now includes `ekiti_vehicle_inspection`. Fo
 The upload form requires a future expiry date and refuses this Ekiti-specific document type when the driver's operating state is not Ekiti. The administrator review RPC retains active-session and MFA checks, rejects superseded/expired evidence, and takes a rejected vehicle and its driver offline. A pending or expired latest certificate fails closed. The client display is informational; the database helper remains authoritative.
 
 Migration: `20261231280000_require_ekiti_vehicle_inspection_certificate.sql`. PostgreSQL regression scenarios cover missing/pending/current/expired evidence, non-Ekiti exemption, and administrator rejection. This is development-branch code only and has not been applied to production. Confirm the current Ekiti VIO certificate process, renewal period, issuing authority and acceptable evidence before approving any real applicant.
+
+
+## 10. Motorcycle-parcel market approval cannot waive legal authority or local permits
+
+The development branch now hard-blocks a privileged administrator from marking either legal_authority or local_permits as not_required for the motorcycle_parcel service mode. These two checks must be explicitly approved with a documented basis before the service-area record can be saved as compliant. The existing requirements for all eight checks, current insurance/roadworthiness expiry, active administrator session, AAL2 and audit history remain in force.
+
+This is a software safeguard, not a licence or regulatory determination. TIMOVO still needs written CLRD classification for its marketplace model and confirmation of the applicable state permits. The workflow cannot mark a city ready merely because a reviewer has written a note; genuine source evidence and authorized human review are still required.
+
+Migration: 20261231320000_require_explicit_parcel_compliance_approvals.sql. Disposable PostgreSQL tests now attempt to waive each of the two categories and expect rejection. Branch-only; not applied to production.
