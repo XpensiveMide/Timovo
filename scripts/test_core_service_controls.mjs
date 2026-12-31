@@ -15,7 +15,7 @@ assert.match(migration,/customer_support/);
 assert.match(sql,/Attempt to waive insurance/);
 assert.match(sql,/Snapshot must reject legacy or directly inserted waived core controls/);
 assert.match(html,/v==="not_required"&&!\["legal_authority","local_permits"\]\.includes\(key\)\)o\.disabled=true/);
-assert.match(html,/Insurance, driver verification, vehicle roadworthiness, safety, emergency response and customer support are mandatory controls/);
+for(const key of ["legal_authority","local_permits","insurance_liability","driver_verification","vehicle_roadworthiness","safety_plan","emergency_response","customer_support"]) assert.match(html,new RegExp(`\\["${key}",`));
 console.log("TIMOVO non-waivable core service control checks passed.");
 
 const parcelPickup=fs.readFileSync(new URL("supabase/migrations/20261231003000_revalidate_parcel_rider_before_pickup.sql",root),"utf8");
