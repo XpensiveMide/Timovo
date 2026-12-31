@@ -49,6 +49,10 @@ create table public.vehicle_verification_documents(
  object_path text, review_note text, reviewed_at timestamptz, reviewed_by uuid
 );
 
+-- The isolated fixture models the authenticated document-upload path; production
+-- permissions and row-level policies are tested separately against migrations.
+grant insert on public.vehicle_verification_documents to authenticated;
+
 create or replace function public.driver_has_current_driver_documents(p_driver_id uuid)
 returns boolean language sql stable security definer set search_path=''
 as $$
