@@ -46,7 +46,7 @@ begin
   if p_service_mode='motorcycle_parcel'
      and v_key in ('legal_authority','local_permits')
      and v_status='not_required' then
-   raise exception 'Motorcycle parcel delivery requires approved legal-authority and local-permit evidence; these checks cannot be waived',v_key;
+   raise exception 'Motorcycle parcel delivery requires approved legal-authority and local-permit evidence; these checks cannot be waived';
   end if;
   if v_status in ('approved','not_required') and char_length(btrim(coalesce(v_value->>'note','')))<10 then
    raise exception 'Evidence or reason of at least 10 characters is required for %',v_key;
