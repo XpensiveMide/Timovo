@@ -174,4 +174,23 @@ $function$;
 revoke all on function public.admin_review_driver_document(uuid,text,text) from public, anon;
 grant execute on function public.admin_review_driver_document(uuid,text,text) to authenticated;
 
+-- Keep the availability rejection message accurate now that the shared
+-- document helper also checks the Ekiti riding permit where applicable.
+do $availability_message$
+declare
+  v_definition text;
+  v_old text := 'Your latest identity document and current driver licence must both be approved before going online.';
+  v_new text := 'Your identity, driver licence and any required state riding permit must be approved and current before going online.';
+begin
+  v_definition := pg_get_functiondef('public.driver_set_availability(boolean)'::regprocedure);
+  if position(v_new in v_definition) > 0 then
+    return;
+  end if;
+  if position(v_old in v_definition) = 0 then
+    raise exception 'Driver availability error-message anchor changed; refusing to patch';
+  end if;
+  execute replace(v_definition, v_old, v_new);
+end
+$availability_message$;
+
 commit;
