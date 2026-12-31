@@ -409,3 +409,41 @@ do $permit_expiry_guard$ begin
  end;
 end $permit_expiry_guard$;
 commit;
+
+
+-- Exercise the production vehicle-document insert guard for Ekiti VIO certificates.
+create trigger guard_vehicle_document_review_fields_trigger
+before insert or update on public.vehicle_verification_documents
+for each row execute function public.guard_vehicle_document_review_fields();
+
+insert into storage.objects(bucket_id,name) values
+ ('vehicle-documents','11111111-1111-4111-8111-111111111111/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/ekiti-vio-valid.pdf'),
+ ('vehicle-documents','11111111-1111-4111-8111-111111111111/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/ekiti-vio-no-expiry.pdf');
+
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+insert into public.vehicle_verification_documents(id,vehicle_id,driver_id,document_type,review_status,valid_until,submitted_at,object_path)
+values('41414141-4141-4141-8141-414141414141','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','ekiti_vehicle_inspection','approved',(now() at time zone 'Africa/Lagos')::date+90,now(),'11111111-1111-4111-8111-111111111111/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/ekiti-vio-valid.pdf');
+commit;
+
+do $vio_upload$ begin
+ if (select review_status from public.vehicle_verification_documents where id='41414141-4141-4141-8141-414141414141') <> 'pending' then
+  raise exception 'New Ekiti VIO upload was not forced into pending review';
+ end if;
+end $vio_upload$;
+
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+do $vio_expiry_guard$ begin
+ begin
+  insert into public.vehicle_verification_documents(id,vehicle_id,driver_id,document_type,review_status,valid_until,submitted_at,object_path)
+  values('42424242-4242-4242-8242-424242424242','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','ekiti_vehicle_inspection','pending',null,now(),'11111111-1111-4111-8111-111111111111/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/ekiti-vio-no-expiry.pdf');
+  raise exception 'Ekiti VIO upload without expiry unexpectedly succeeded';
+ exception when others then
+  if sqlerrm='Ekiti VIO upload without expiry unexpectedly succeeded' then raise; end if;
+  if sqlerrm not like 'Enter a future expiry date for insurance, roadworthiness and Ekiti vehicle inspection%' then raise; end if;
+ end;
+end $vio_expiry_guard$;
+commit;
