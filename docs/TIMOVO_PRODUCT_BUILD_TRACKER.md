@@ -825,3 +825,12 @@ See [REGULATORY_GATE_EKITI_AND_NIPOST_20261231.md](REGULATORY_GATE_EKITI_AND_NIP
 - Trip lifecycle security workflow run `52955453981` passed the real database trip-share quota concurrency test, passenger acceptance concurrency test, driver assignment concurrency test, lifecycle integration and dispatch compliance checks.
 - Android workflow run `52955454178` passed debug APK build, packaged APK smoke test and artifact upload. Emulator installation/launch was skipped by workflow configuration; physical-device behavior is not verified.
 - Evidence applies to the source commit above, not automatically to subsequent changes. PR #136 remains draft; production deployment, live dispatch, live payments and production database changes were not performed.
+
+
+## Financial RLS owner-bypass review — 31 December 2026
+
+- Latest branch head `a01b134980760a25b3ae51d85cd613bbd2fd01ff` completed all 27 reported pull-request workflows successfully, including financial RLS integration and Android debug build. These are isolated CI results, not proof of production policy deployment or device behavior.
+- The current payout and payment-dispute SQL integration fixtures enable RLS but do not issue `FORCE ROW LEVEL SECURITY` or assert `pg_class.relforcerowsecurity`. The existing migrations inspected for direct financial-read policies do not force RLS either.
+- Keep FORCE RLS as an explicit unresolved security decision. Before changing it, inspect table ownership, SECURITY DEFINER functions, service-role paths, background jobs, and any owner-dependent maintenance flows. Add isolated tests for table-owner behavior and service-role behavior before proposing a forward-only migration. Never alter production RLS force settings as part of this branch-only review.
+- The session fixture now defaults missing `timovo.session_active` to false in both payout and dispute integration tests. The latest 27/27 CI result includes those changes.
+- No production schema, grants, policies, migration history, customer data, Auth settings, payments, payouts, deployment, or dispatch state was changed.
