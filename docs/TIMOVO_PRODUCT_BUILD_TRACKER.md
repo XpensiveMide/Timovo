@@ -1,3 +1,5 @@
+**Migration reconciliation:** [31 December 2026 read-only inventory](./MIGRATION_RECONCILIATION_20261231.md). This is an audit record, not approval to replay or apply migrations to production.
+
 > **Canonical specification:** [TIMOVO Master Product Blueprint](./TIMOVO_MASTER_PRODUCT_BLUEPRINT.md). This tracker is the delivery checklist; the blueprint defines the full product contract. Build every domain without treating documentation or navigation as feature completion.
 
 # TIMOVO Product Build Tracker
