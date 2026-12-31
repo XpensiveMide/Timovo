@@ -45,10 +45,10 @@ begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
 select public.driver_set_availability(false);
+insert into public.driver_verification_documents values
+ ('24242424-2424-4424-8424-242424242424','11111111-1111-4111-8111-111111111111','ekiti_riding_permit','pending',(now() at time zone 'Africa/Lagos')::date+90,now()+interval '1 second');
 do $pending_permit$ begin
  begin
-  insert into public.driver_verification_documents values
-   ('24242424-2424-4424-8424-242424242424','11111111-1111-4111-8111-111111111111','ekiti_riding_permit','pending',(now() at time zone 'Africa/Lagos')::date+90,now()+interval '1 second');
   perform public.driver_set_availability(true);
   raise exception 'Pending Ekiti permit unexpectedly allowed online';
  exception when others then
@@ -92,10 +92,16 @@ select public.driver_set_availability(true);
 commit;
 update public.vehicles set vehicle_type='motorcycle' where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
--- Rejection of a new Ekiti riding permit forces the driver offline.
-select public.driver_set_availability(false);
+-- Rejection of a new Ekiti riding permit forces an online driver offline.
 insert into public.driver_verification_documents values
- ('27272727-2727-4727-8727-272727272727','11111111-1111-4111-8111-111111111111','ekiti_riding_permit','pending',(now() at time zone 'Africa/Lagos')::date+90,now()+interval '4 seconds');
+ ('26272727-2627-4627-8627-262727272727','11111111-1111-4111-8111-111111111111','ekiti_riding_permit','approved',(now() at time zone 'Africa/Lagos')::date+90,now()+interval '4 seconds');
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+select public.driver_set_availability(true);
+commit;
+insert into public.driver_verification_documents values
+ ('27272727-2727-4727-8727-272727272727','11111111-1111-4111-8111-111111111111','ekiti_riding_permit','pending',(now() at time zone 'Africa/Lagos')::date+90,now()+interval '5 seconds');
 insert into public.admin_users values('33333333-3333-4333-8333-333333333333');
 begin;
 set local role authenticated;
