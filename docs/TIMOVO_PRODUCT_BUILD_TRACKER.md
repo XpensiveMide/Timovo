@@ -908,3 +908,10 @@ A fresh read-only query of the linked production role/catalog metadata corrects 
 - Confirmed 310010 notification compliance gate absent from the live function; 310020 compliance-revocation/offline triggers absent; 310030 parcel pre-pickup licence/vehicle/service revalidation absent; 310040 active-session policy gaps remain on five driver financial tables (refund table already separately restrictive-session-gated).
 - Confirmed 3122 is redundant/unattached because a live driver-offer service-area trigger already enforces the service/vehicle pair; 3123 is partial; 3124 already represented; 3125 must not be applied as written because it weakens the stricter live FairFare readiness RPC; 3126 closes a confirmed driver-set-fare payout snapshot/revalidation gap.
 - **58 unmatched migrations remain unclassified.** No production schema, migration history, records, Storage, payments, payouts or dispatch state was changed. These are read-only catalog/function comparisons and branch-documentation updates only.
+
+## Migration effect reconciliation — third batch
+- Classified seven Ekiti/parcel migrations against live helper functions, CHECK constraints, attached triggers, admin RPCs, compliance writer and Storage bucket inventory; see `docs/MIGRATION_EFFECT_LEDGER_20261231.md`.
+- Confirmed Ekiti motorcycle riding permit and vehicle inspection document requirements are absent from live eligibility helpers and document type constraints.
+- Confirmed parcel compliance writer still permits `not_required` for legal-authority/local-permit checks; private documentary evidence table and Storage bucket are absent.
+- Identified one unattached supersession helper in the vehicle write-guard migration; do not rely on it as an active trigger.
+- **16/67 unmatched migrations classified; 51 remain.** Production remains unchanged. All seven migrations require coordinated dependency/replay testing before any release.
