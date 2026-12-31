@@ -1,0 +1,113 @@
+\set ON_ERROR_STOP on
+BEGIN;
+DO $roles$ BEGIN CREATE ROLE authenticated; EXCEPTION WHEN duplicate_object THEN NULL; END $roles$;
+DO $roles$ BEGIN CREATE ROLE anon; EXCEPTION WHEN duplicate_object THEN NULL; END $roles$;
+CREATE SCHEMA IF NOT EXISTS auth;
+CREATE SCHEMA IF NOT EXISTS private;
+CREATE SCHEMA IF NOT EXISTS storage;
+CREATE TABLE auth.users(id uuid primary key);
+CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
+ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
+$$;
+CREATE OR REPLACE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$
+ SELECT coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb
+$$;
+CREATE OR REPLACE FUNCTION private.timovo_session_is_active() RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT true $$;
+GRANT USAGE ON SCHEMA auth,private,storage TO authenticated;
+GRANT EXECUTE ON FUNCTION auth.uid(),auth.jwt(),private.timovo_session_is_active() TO authenticated;
+CREATE TABLE public.admin_users(user_id uuid primary key);
+CREATE TABLE public.service_cities(id uuid primary key,country text not null);
+CREATE TABLE public.service_area_compliance(
+ id uuid primary key default gen_random_uuid(),
+ service_city_id uuid not null references public.service_cities(id),
+ service_mode text not null,
+ checks jsonb not null,
+ notes text not null default '',
+ updated_by uuid references auth.users(id),
+ updated_at timestamptz not null default now(),
+ unique(service_city_id,service_mode)
+);
+CREATE TABLE public.service_area_compliance_audit(
+ id uuid primary key default gen_random_uuid(),
+ service_city_id uuid not null references public.service_cities(id),
+ service_mode text not null,
+ checks jsonb not null,
+ notes text not null,
+ changed_by uuid not null references auth.users(id),
+ changed_at timestamptz not null default now()
+);
+CREATE TABLE storage.buckets(
+ id text primary key,name text not null,public boolean not null default false,
+ file_size_limit bigint,allowed_mime_types text[]
+);
+CREATE TABLE storage.objects(
+ id uuid primary key default gen_random_uuid(),bucket_id text not null,name text not null,
+ owner text,metadata jsonb not null default '{}'::jsonb
+);
+ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+INSERT INTO auth.users VALUES
+ ('20000000-0000-4000-8000-000000000001'),
+ ('30000000-0000-4000-8000-000000000001');
+INSERT INTO public.admin_users VALUES
+ ('20000000-0000-4000-8000-000000000001'),
+ ('30000000-0000-4000-8000-000000000001');
+INSERT INTO public.service_cities VALUES('10000000-0000-4000-8000-000000000001','Nigeria');
+\ir ../migrations/20261231330000_require_verified_service_area_evidence.sql
+
+SELECT set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',true);
+SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
+SET LOCAL ROLE authenticated;
+DO $upload$ DECLARE v_object uuid; v_result jsonb; BEGIN
+ INSERT INTO storage.objects(bucket_id,name,owner,metadata)
+ VALUES('service-area-compliance-evidence','ado-ekiti/car-ride/legal-authority/regulator-letter.pdf',
+ '20000000-0000-4000-8000-000000000001','{"mimetype":"application/pdf"}')
+ RETURNING id INTO v_object;
+ v_result:=public.admin_register_service_area_compliance_evidence(
+  '10000000-0000-4000-8000-000000000001','car_ride','legal_authority',
+  'ado-ekiti/car-ride/legal-authority/regulator-letter.pdf',
+  'Regulatory classification letter','Relevant regulator','REF-001',current_date,null
+ );
+ IF v_result->>'review_status'<>'pending' THEN RAISE EXCEPTION 'New evidence must begin pending'; END IF;
+ IF NOT EXISTS(select 1 from public.service_area_compliance_evidence where id=(v_result->>'evidence_id')::uuid and storage_object_id=v_object) THEN
+  RAISE EXCEPTION 'Evidence metadata was not linked to the private storage object';
+ END IF;
+END $upload$;
+RESET ROLE;
+
+-- The uploader cannot approve their own evidence. A second MFA administrator reviews it.
+SELECT set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000001',true);
+SET LOCAL ROLE authenticated;
+DO $review$ DECLARE v_id uuid; v_result jsonb; BEGIN
+ SELECT id INTO v_id FROM public.service_area_compliance_evidence;
+ BEGIN
+  PERFORM public.admin_review_service_area_compliance_evidence(v_id,'verified','Reviewed by uploader');
+  RAISE EXCEPTION 'Uploader must not verify own evidence';
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM NOT LIKE 'Evidence uploader cannot verify or reject their own document%' THEN RAISE; END IF;
+ END;
+END $review$;
+RESET ROLE;
+
+-- Verified evidence must be attached to the matching check before approval can be saved.
+DO $approval$ DECLARE v_id uuid; v_checks jsonb; v_result jsonb; BEGIN
+ SELECT id INTO v_id FROM public.service_area_compliance_evidence;
+ PERFORM public.admin_review_service_area_compliance_evidence(v_id,'verified','Issuer and document authenticity checked');
+ v_checks:=jsonb_build_object(
+  'legal_authority',jsonb_build_object('status','approved','note','Written regulator classification checked','evidence_id',v_id),
+  'local_permits',jsonb_build_object('status','pending','note','','evidence_id',null),
+  'insurance_liability',jsonb_build_object('status','pending','note','','evidence_id',null),
+  'driver_verification',jsonb_build_object('status','pending','note','','evidence_id',null),
+  'vehicle_roadworthiness',jsonb_build_object('status','pending','note','','evidence_id',null),
+  'safety_plan',jsonb_build_object('status','pending','note','','evidence_id',null),
+  'emergency_response',jsonb_build_object('status','pending','note','','evidence_id',null),
+  'customer_support',jsonb_build_object('status','pending','note','','evidence_id',null)
+ );
+ v_result:=public.admin_upsert_service_area_compliance(
+  '10000000-0000-4000-8000-000000000001','car_ride',v_checks,'Evidence-backed test'
+ );
+ IF (v_result->>'saved')::boolean IS DISTINCT FROM true THEN RAISE EXCEPTION 'Verified evidence-backed approval did not save'; END IF;
+ IF (private.timovo_service_area_compliance_snapshot('10000000-0000-4000-8000-000000000001','car_ride')->>'ready')::boolean IS DISTINCT FROM false THEN
+  RAISE EXCEPTION 'A city must remain not ready while seven mandatory checks are pending';
+ END IF;
+END $approval$;
+ROLLBACK;
