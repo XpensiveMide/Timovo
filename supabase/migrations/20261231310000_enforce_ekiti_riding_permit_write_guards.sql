@@ -124,4 +124,8 @@ $function$;
 
 revoke all on function private.disable_driver_after_core_document_upload() from public,anon,authenticated;
 
+-- Preserve the existing own-document submission path; the INSERT RLS policy
+-- restricts authenticated drivers to their own pending evidence.
+grant insert on table public.driver_verification_documents to authenticated;
+
 commit;
