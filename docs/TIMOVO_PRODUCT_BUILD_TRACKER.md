@@ -949,3 +949,11 @@ A fresh read-only query of the linked production role/catalog metadata corrects 
 - University-town dataset has 233 Nigerian city rows (31 active); row-level seed parity remains unverified, and recruitment-only additions must stay inactive.
 - **Critical policy finding:** permissive admin driver UPDATE policies combine with OR. The separate AAL2 policy does not constrain the broader admin membership policy. A restrictive AAL2 gate or corrected broad policy is required, with admin AAL1/AAL2 regression tests.
 - **50/67 unmatched migrations classified; 17 remain.** Production unchanged.
+
+## Migration effect reconciliation — ninth batch
+- Classified eight passenger-approval, no-show dispute, advanced-platform, RLS optimization and market-readiness migrations.
+- Passenger vehicle approval, evidence-based no-show disputes and advanced platform foundations are not deployed; do not expose as live features.
+- Ado-Ekiti motorcycle pilot readiness scoping is already present; detailed per-market driver/vehicle readiness fields are absent.
+- **Critical compliance gap:** live snapshot and admin writer allow `not_required` for all eight controls, including core safety controls. Correct both together; motorcycle-parcel legal authority and local permits must also remain non-waivable.
+- Direct payout-ledger admin SELECT is membership-only without AAL2 or active-session requirement; correct the existing policy, not merely add another permissive policy.
+- **58/67 unmatched migrations classified; 9 remain.** Production unchanged.
