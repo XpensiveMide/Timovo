@@ -8,9 +8,10 @@ insert into public.driver_verification_documents(id,driver_id,document_type,revi
  ('12121212-1212-4212-8212-121212121212','11111111-1111-4111-8111-111111111111','drivers_license','approved',(now() at time zone 'Africa/Lagos')::date+90,now());
 insert into public.driver_verification_documents(id,driver_id,document_type,review_status,valid_until,submitted_at) values
  ('10101010-1010-4010-8010-101010101010','11111111-1111-4111-8111-111111111111','identity','approved',null,now());
-insert into public.vehicle_verification_documents values
- ('13131313-1313-4313-8313-131313131313','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','vehicle_registration','approved',null,now()),
- ('14141414-1414-4414-8414-141414141414','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','insurance','approved',(now() at time zone 'Africa/Lagos')::date+90,now());
+insert into public.vehicle_verification_documents(id,vehicle_id,driver_id,document_type,review_status,valid_until,submitted_at) values
+ ('13131313-1313-4313-8313-131313131313','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','vehicle_registration','approved',null,now()),
+ ('14141414-1414-4414-8414-141414141414','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','insurance','approved',(now() at time zone 'Africa/Lagos')::date+90,now()),
+ ('15151515-1515-4515-8515-151515151515','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','ekiti_vehicle_inspection','approved',(now() at time zone 'Africa/Lagos')::date+90,now());
 
 -- Ekiti motorcycle dispatch is blocked until a current riding permit is approved.
 begin;
@@ -174,7 +175,7 @@ do $do$ begin if exists(select 1 from public.driver_presence where driver_id='11
 -- Restore a current latest licence, then expired insurance fails closed.
 insert into public.driver_verification_documents(id,driver_id,document_type,review_status,valid_until,submitted_at) values
  ('16161616-1616-4616-8616-161616161616','11111111-1111-4111-8111-111111111111','drivers_license','approved',(now() at time zone 'Africa/Lagos')::date+90,now()+interval '2 seconds');
-insert into public.vehicle_verification_documents values
+insert into public.vehicle_verification_documents(id,vehicle_id,driver_id,document_type,review_status,valid_until,submitted_at) values
  ('17171717-1717-4717-8717-171717171717','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','insurance','approved',(now() at time zone 'Africa/Lagos')::date-1,now()+interval '1 second');
 begin;
 set local role authenticated;
@@ -186,7 +187,7 @@ end $$;
 commit;
 
 -- If roadworthiness is submitted, its latest version must be approved and current.
-insert into public.vehicle_verification_documents values
+insert into public.vehicle_verification_documents(id,vehicle_id,driver_id,document_type,review_status,valid_until,submitted_at) values
  ('19191919-1919-4919-8919-191919191919','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','roadworthiness','approved',(now() at time zone 'Africa/Lagos')::date-1,now()+interval '3 seconds');
 begin;
 set local role authenticated;
@@ -199,7 +200,7 @@ commit;
 delete from public.vehicle_verification_documents where id='19191919-1919-4919-8919-191919191919';
 
 -- A newer pending vehicle-registration upload supersedes the older approval.
-insert into public.vehicle_verification_documents values
+insert into public.vehicle_verification_documents(id,vehicle_id,driver_id,document_type,review_status,valid_until,submitted_at) values
  ('20202020-2020-4020-8020-202020202020','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','vehicle_registration','pending',null,now()+interval '4 seconds');
 begin;
 set local role authenticated;
@@ -269,7 +270,7 @@ select 'driver availability session, role, arrangement, document and dispatch ga
 
 
 -- Review cannot approve an older vehicle document after a replacement exists.
-insert into public.vehicle_verification_documents values
+insert into public.vehicle_verification_documents(id,vehicle_id,driver_id,document_type,review_status,valid_until,submitted_at) values
  ('21212121-2121-4121-8121-212121212121','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','insurance','pending',current_date+90,now()+interval '5 seconds'),
  ('22222222-2222-4222-8222-222222222222','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','insurance','pending',current_date+90,now()+interval '6 seconds');
 do $$ begin
