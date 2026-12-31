@@ -125,3 +125,18 @@ A direct read-only PostgreSQL catalog check verified the live driver-offer fare 
 - The legacy notify_driver_offer_changes trigger is not present in the active trigger set. The old migration source still contains obsolete counteroffer notification branches, but that trigger is explicitly dropped there and the four legacy RPCs are not executable by client/service roles.
 
 This verifies the production database's driver-sets-fare rule at the catalog/permission/trigger level. It does not replace end-to-end passenger/driver UI tests or the branch payout regression, and it does not authorize any production change. The query was read-only.
+
+
+## Live launch-readiness verification — 31 December 2026 (read-only)
+
+A fresh read-only query against the connected production Supabase catalog/data confirmed the current readiness gate:
+
+- Approved drivers: 0; approved drivers with current licence: 0.
+- Approved vehicles: 0; fully documented approved vehicles with a currently licensed approved driver: 0.
+- Active confirmed NGN driver payout recipients: 0.
+- Fresh verified fuel-price records across the four target markets (Ado-Ekiti, Akure, Abuja, Lagos): 0.
+- Service-area compliance reviews: 0; compliance audit events: 0.
+- Active Nigerian service-directory cities: 31. Directory activation is not operating authorization.
+- For each target market, both car_ride and motorcycle_parcel readiness are false. Each currently lacks all eight required compliance categories: customer_support, driver_verification, emergency_response, insurance_liability, legal_authority, local_permits, safety_plan, vehicle_roadworthiness.
+
+The query used the production service-area compliance snapshot function and read-only aggregate counts. No records were inserted or updated. Live dispatch and parcel operations must remain disabled until the applicable city/service gates and driver/vehicle/payment/fuel requirements are independently satisfied and reviewed.
