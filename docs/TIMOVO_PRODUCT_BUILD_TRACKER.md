@@ -888,3 +888,11 @@ A fresh read-only query of the linked production role/catalog metadata corrects 
 - This does **not** justify enabling FORCE RLS. On the current ownership/role facts it would not constrain the existing postgres SECURITY DEFINER execution path or service_role. The remaining question is whether FORCE RLS adds any meaningful protection for future ownership/role changes, and whether it causes any other side effects. Keep the current branch unchanged until an isolated role/ownership matrix establishes that value.
 - Continue to enforce explicit authorization inside every SECURITY DEFINER function: active TIMOVO session, admin membership and AAL2 for administrative RPCs; explicit service_role-only execution for provider event recording. RLS bypass is a privileged execution boundary, not a substitute for function-level authorization.
 - This was read-only catalog inspection only. No production role, table, policy, function, grant, migration, payment, payout or dispatch state was changed.
+
+### Latest verified CI — commit 84d518e9b8d2834464fc3f6dcc8798006182f1e9 (31 December 2026)
+- All 27 pull-request workflow runs completed successfully; zero failures and zero pending runs.
+- Core non-waivable service safety controls passed, including driver online document revalidation, payout ledger idempotency/reversal, financial RLS/MFA, refund audit/recovery, and service-area evidence regressions.
+- The payout-ledger disposable fixture now mirrors the production Supabase `service_role` BYPASSRLS attribute and explicitly probes its behavior. The privileged provider-event recorder remains unavailable to anon/authenticated claims; service-role-only execution and rejected-call no-mutation assertions passed in the core safety workflow.
+- Trip-lifecycle security, single-session validation, inline JavaScript syntax, Android debug build, packaged APK smoke test, and APK artifact upload passed.
+- Android emulator install/launch was skipped (opt-in input not enabled); physical-device installation, permissions, background-location behavior and full passenger/driver journeys remain unverified.
+- This commit validates the development branch only. It does not establish full Supabase migration-chain replay, production readiness, or approval to deploy, merge, activate dispatch, or move live funds. PR #136 remains open, draft and unmerged.
