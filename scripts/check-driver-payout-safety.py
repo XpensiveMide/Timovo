@@ -14,6 +14,7 @@ transfer_state=Path("supabase/migrations/20261229120000_guard_payout_transfer_st
 recipient_snapshot=Path("supabase/migrations/20261229130000_snapshot_payout_recipient_for_transfer_reconciliation.sql").read_text()
 snapshot_constraints=Path("supabase/migrations/20261229140000_require_complete_trip_payout_snapshots.sql").read_text()
 claim_revalidation=Path("supabase/migrations/20261229160000_revalidate_payout_before_transfer_claim.sql").read_text()
+fare_reconciliation=Path("supabase/migrations/20261231260000_reconcile_driver_set_fare_payouts.sql").read_text()
 transfer_state_test=Path("supabase/tests/payout_transfer_state_machine_test.sql").read_text()
 ledger_integration_test=Path("supabase/tests/trip_earnings_payout_ledger_idempotency_test.sql").read_text()
 ledger=Path("supabase/migrations/20261223034500_verified_driver_payout_ledger.sql").read_text()
@@ -36,7 +37,7 @@ checks={
  "only completed NGN trips qualify": "v_booking.status<>'completed'" in prepare and "v_booking.currency<>'NGN'" in prepare,
  "accepted offer, driver, vehicle and fare must match": "o.driver_id=v_booking.driver_id" in prepare and "o.vehicle_id=v_booking.vehicle_id" in prepare and "o.status='accepted'" in prepare,
  "passenger and driver workspaces no longer read legacy counteroffer fields": "passenger_counter_fare" not in app and "driver_counter_fare" not in app and "negotiation_status" not in app,
- "payout preparation and transfer claim accept only the driver-submitted fare": "v_booking.agreed_fare = o.offered_fare" in prepare and "v_booking.agreed_fare IN (o.offered_fare" not in prepare and "v_booking.agreed_fare=o.offered_fare" in claim_revalidation and "v_booking.agreed_fare IN (o.offered_fare" not in claim_revalidation,
+ "payout preparation and transfer claim accept only the driver-submitted fare": "v_booking.agreed_fare = o.offered_fare" in fare_reconciliation and "v_booking.agreed_fare=o.offered_fare" in fare_reconciliation and "v_booking.agreed_fare IN (o.offered_fare" not in fare_reconciliation and "v_booking.agreed_fare=o.offered_fare" in claim_revalidation,
  "consumed FairFare quote must match accepted offer": "q.consumed_offer_id=v_offer.id" in prepare and "q.consumed_at is not null" in prepare,
  "exactly one successful passenger payment is required": "if v_success_count<>1" in prepare and "v_payment.amount<>v_booking.agreed_fare" in prepare,
  "refunded or incomplete payments cannot fund payout": "v_payment.amount_refunded<>0" in prepare and "v_payment.paid_at is null" in prepare,
