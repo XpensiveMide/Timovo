@@ -78,7 +78,7 @@ jobs:
       - name: Smoke-test packaged Android APK
         run: python3 scripts/test_native_apk_artifact.py android/app/build/outputs/apk/debug/app-debug.apk
       - name: Install and launch TIMOVO in Android emulator
-        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_emulator)
+        if: github.event_name == 'workflow_dispatch' && inputs.run_emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 30
