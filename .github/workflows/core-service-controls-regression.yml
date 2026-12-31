@@ -114,6 +114,7 @@ jobs:
           psql -h localhost -U postgres -d timovo_driver_online_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261229190000_require_current_documents_before_driver_online.sql
           psql -h localhost -U postgres -d timovo_driver_online_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261231270000_require_ekiti_motorcycle_riding_permit.sql
           psql -h localhost -U postgres -d timovo_driver_online_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261231280000_require_ekiti_vehicle_inspection_certificate.sql
+          psql -h localhost -U postgres -d timovo_driver_online_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261231290000_allow_ekiti_vehicle_inspection_document_type.sql
           psql -h localhost -U postgres -d timovo_driver_online_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261229210000_prevent_superseded_vehicle_safety_document_approval.sql
           psql -h localhost -U postgres -d timovo_driver_online_test -v ON_ERROR_STOP=1 -f supabase/tests/driver_availability_document_gates_test.sql
       - name: Test service-area and driver-document offer withdrawal integration
