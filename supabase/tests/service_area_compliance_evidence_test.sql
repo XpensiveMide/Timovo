@@ -12,9 +12,9 @@ $$;
 CREATE OR REPLACE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$
  SELECT coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb
 $$;
-CREATE OR REPLACE FUNCTION private.timovo_session_is_active() RETURNS boolean LANGUAGE sql STABLE AS $
+CREATE OR REPLACE FUNCTION private.timovo_session_is_active() RETURNS boolean LANGUAGE sql STABLE AS $session$
  SELECT coalesce(current_setting('timovo.session_active',true),'false')='true'
-$;
+$session$;
 GRANT USAGE ON SCHEMA auth,private,storage TO authenticated;
 CREATE TEMP TABLE evidence_test_ids(id uuid primary key);
 GRANT SELECT,INSERT ON evidence_test_ids TO authenticated;
