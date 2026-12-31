@@ -11613,6 +11613,7 @@ async function loadDriverDashboard() {
         <select id="driverDocumentType" required>
           <option value="identity">Identity document</option>
           <option value="drivers_license">Driver's licence</option>
+          <option value="ekiti_riding_permit">Ekiti motorcycle riding permit</option>
         </select>
       </div>
       <div class="field"><label id="driverDocumentExpiryLabel">DOCUMENT EXPIRY DATE (REQUIRED FOR DRIVER'S LICENCE)</label>
@@ -11848,14 +11849,16 @@ async function loadDriverDashboard() {
   };
   driverDocumentValidUntil.min=futureExpiryMinimum();
   const updateDriverExpiryRequirement=()=>{
-    const required=driverDocumentType.value==="drivers_license";
+    const type=driverDocumentType.value;
+    const required=type==="drivers_license"||type==="ekiti_riding_permit";
     driverDocumentValidUntil.required=required;
     document.getElementById("driverDocumentExpiryLabel").textContent=required
       ?"DOCUMENT EXPIRY DATE (REQUIRED)":"DOCUMENT EXPIRY DATE (OPTIONAL)";
-    document.getElementById("driverDocumentExpiryHelp").textContent=required
+    document.getElementById("driverDocumentExpiryHelp").textContent=type==="drivers_license"
       ?"Enter the future expiry date printed on your driver's licence. Upload a replacement before it expires."
-      :"Enter the expiry date if one is printed on your identity document. Leave blank if the document has no expiry date.";
-  };
+      :type==="ekiti_riding_permit"
+        ?"Enter the future expiry date printed on your Ekiti motorcycle riding permit. A current permit is required for approved motorcycle operations in Ekiti."
+        :"Enter the expiry date if one is printed on your identity document. Leave blank if the document has no expiry date.";  };
   driverDocumentType.addEventListener("change",updateDriverExpiryRequirement);
   updateDriverExpiryRequirement();
   documentForm.onsubmit=async event=>{
@@ -11870,9 +11873,9 @@ async function loadDriverDashboard() {
     const type=driverDocumentType.value;
     const validUntil=driverDocumentValidUntil.value||null;
     const fileDetails=verificationFileDetails(file);
-    if(!["identity","drivers_license"].includes(type)){status.textContent="Choose a valid driver document type.";return;}
-    if(type==="drivers_license"&&(!validUntil||validUntil<=localDateString())){
-      status.textContent="Enter a future expiry date for your driver's licence.";
+    if(!["identity","drivers_license","ekiti_riding_permit"].includes(type)){status.textContent="Choose a valid driver document type.";return;}
+    if(["drivers_license","ekiti_riding_permit"].includes(type)&&(!validUntil||validUntil<=localDateString())){
+      status.textContent=type==="drivers_license"?"Enter a future expiry date for your driver's licence.":"Enter a future expiry date for your Ekiti motorcycle riding permit.";
       return;
     }
     if(validUntil&&validUntil<=localDateString()){status.textContent="The document expiry date must be in the future.";return;}
@@ -12098,6 +12101,11 @@ async function loadDriverDashboard() {
   const latestLicenseDocument=latestDriverDocument("drivers_license");
   const hasApprovedIdentity=latestIdentityDocument?.review_status==="approved"&&(!latestIdentityDocument.valid_until||latestIdentityDocument.valid_until>=localDateString());
   const hasCurrentLicense=latestLicenseDocument?.review_status==="approved"&&!!latestLicenseDocument.valid_until&&latestLicenseDocument.valid_until>localDateString();
+  const latestEkitiPermitDocument=latestDriverDocument("ekiti_riding_permit");
+  const hasCurrentEkitiPermit=latestEkitiPermitDocument?.review_status==="approved"&&!!latestEkitiPermitDocument.valid_until&&latestEkitiPermitDocument.valid_until>localDateString();
+  const {data:driverServiceVehicles,error:driverServiceVehiclesError}=await db.from("vehicles").select("vehicle_type,verification_status").eq("driver_id",currentUser.id);
+  if(!dashboardIsCurrent())return;
+  const requiresEkitiRidingPermit=String(driver.operating_state||"").trim().toLowerCase()==="ekiti"&&!driverServiceVehiclesError&&(driverServiceVehicles||[]).some(v=>String(v.vehicle_type||"").trim().toLowerCase()==="motorcycle"&&v.verification_status==="approved");
   const approvedVehicleCount=await loadDriverVehicles();
   if(!dashboardIsCurrent())return;
   await loadDriverVehicleDocuments();
@@ -12124,7 +12132,7 @@ async function loadDriverDashboard() {
             ? "No vehicle arranged yet. You can continue preparing, but cannot go online until you arrange and verify one."
             : "Choose how you will access a vehicle.";
     const hasOperatingLocation = nationalLocations.some(area=>area.state===driver.operating_state&&area.city===driver.operating_city&&area.is_active);
-    const canGoOnline = driver.verification_status === "approved" && hasEligibleArrangement && hasArrangementDetails && hasOperatingLocation && approvedVehicleCount > 0 && hasApprovedIdentity && hasCurrentLicense;
+    const canGoOnline = driver.verification_status === "approved" && hasEligibleArrangement && hasArrangementDetails && hasOperatingLocation && approvedVehicleCount > 0 && hasApprovedIdentity && hasCurrentLicense && !driverServiceVehiclesError && (!requiresEkitiRidingPermit || hasCurrentEkitiPermit);
     if(driver.is_available&&!canGoOnline){
       const {error:offlineError}=await db.rpc("driver_set_availability",{p_available:false});
       if(!dashboardIsCurrent())return;
