@@ -804,3 +804,8 @@ This verifies the effective live policy text, not just the migration ledger. It 
 - The public lookup remains anonymous-executable by product design. No IP-based rate limit is enforced inside the inspected SQL function; token entropy makes guessing impractical, but request-rate/abuse controls at the public API edge and monitoring still require review. Confirm public response data minimization and link-sharing UX before launch.
 - The advisory-lock migration has been committed to the feature branch only. A dedicated multi-session concurrency test and CI result for this new migration are still pending. Do not describe the 20-link quota as runtime-verified until that test passes.
 - No production migration, function replacement, table change, Auth setting, customer-row read, token issuance, live link lookup, payment, payout or public dispatch was performed. Production remains untouched; PR #136 remains open and unmerged.
+
+
+## Regulatory gate reference — Ekiti pilot and NIPOST (31 December 2026)
+
+See [REGULATORY_GATE_EKITI_AND_NIPOST_20261231.md](REGULATORY_GATE_EKITI_AND_NIPOST_20261231.md) for the documented NIPOST CLRD category distinction, Ekiti motorcycle biometric/riding permit requirement, Ekiti Vehicle Inspection Certificate, written regulator confirmations required, and budget-aware sequence. This is research and a no-go checklist only; no licence or approval is claimed.
