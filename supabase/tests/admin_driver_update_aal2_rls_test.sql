@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 BEGIN;
 
 DO $roles$
@@ -73,7 +73,7 @@ GRANT EXECUTE ON FUNCTION auth.uid(),auth.jwt(),private.timovo_session_is_active
 GRANT SELECT,UPDATE ON public.drivers TO authenticated;
 GRANT SELECT ON public.admin_users TO authenticated;
 
-\\ir ../migrations/20270101000100_enforce_aal2_for_admin_driver_updates.sql
+\ir ../migrations/20270101000100_enforce_aal2_for_admin_driver_updates.sql
 
 SET LOCAL ROLE authenticated;
 
