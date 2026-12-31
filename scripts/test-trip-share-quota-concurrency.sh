@@ -16,7 +16,7 @@ trap cleanup EXIT
 psql "$TRIP_SHARE_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 >"$tmp/first.log" 2>&1 <<'SQL' &
 BEGIN;
 SET LOCAL request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
-SELECT public.create_my_trip_share('md5-booking-placeholder'::uuid, 60);
+SELECT public.create_my_trip_share(md5('timovo-trip-share-booking-20')::uuid, 60);
 SELECT pg_sleep(5);
 COMMIT;
 SQL
@@ -26,7 +26,7 @@ sleep 1
 if psql "$TRIP_SHARE_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 >"$tmp/second.log" 2>&1 <<'SQL'
 BEGIN;
 SET LOCAL request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
-SELECT public.create_my_trip_share('md5-second-booking-placeholder'::uuid, 60);
+SELECT public.create_my_trip_share(md5('timovo-trip-share-booking-21')::uuid, 60);
 COMMIT;
 SQL
 then
