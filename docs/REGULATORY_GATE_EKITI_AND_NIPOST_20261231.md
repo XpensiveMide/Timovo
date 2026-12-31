@@ -79,3 +79,31 @@ This research does not change those database facts. Do not mark any evidence as 
 4. Confirm the current Ekiti Vehicle Inspection Certificate procedure and exact documents.
 5. Only after scope and costs are confirmed, decide which service and market can lawfully launch first.
 6. Keep motorcycle parcel delivery disabled until the CLRD and state requirements are met. Build and test the workflow in development meanwhile.
+
+
+## 7. Verified official details added on 31 December 2026
+
+The current CLRD portal gives additional detail beyond the summary above:
+
+- CLRD states that any individual or company operating a courier, express-delivery or logistics service in Nigeria needs a CLRD licence, regardless of business size or transport mode. It says CAC registration alone and other permits do not replace this licence.
+- Its current category page defines Regional as one geopolitical zone and requires a verifiable office in that zone. The State/Special SME category is limited to own-customer deliveries for a business whose primary trade is not courier/logistics, with no more than five motorcycles, and explicitly excludes third-party deliveries for a fee. TIMOVO's intended marketplace therefore must not use the Special SME category by assumption.
+- The CLRD application page lists a ₦20,000 non-refundable application fee, a separate category fee schedule (Regional ₦2,000,000; National ₦3,000,000; State/Special SME ₦250,000), a written Form A application, supporting documents, and a mandatory premises inspection. Because the portal presents both an application fee and category fees, obtain a written itemized payment instruction from CLRD before paying anything.
+- The published document checklist includes CAC incorporation with courier/logistics object, office/warehouse lease evidence, business plan, goods-in-transit insurance, minimum share capital or equivalent bond, sample waybill/acceptance documents, and tax/audit records where applicable. Treat this as a preliminary checklist and request the current authoritative checklist for TIMOVO's actual structure.
+
+Official current CLRD pages:
+- https://clrd.nipost.gov.ng/courier-license
+- https://clrd.nipost.gov.ng/license-categories
+- https://clrd.nipost.gov.ng/license-application
+
+### Ekiti state rider and vehicle inspection detail
+
+- The Ekiti State News Bulletin's 1 July 2026 notice says *all private and commercial motorcycle riders* were directed to register and undergo biometric capture, with registration commencing 6 July and a stated deadline of 18 July 2026. It says successful operators receive a valid riding permit and warns of sanctions for non-compliance. That deadline has passed. This document does **not** assume the exercise is still open or that new riders can self-register; the Ministry of Transportation must confirm the current new-entrant process and whether parcel-delivery riding is treated the same as commercial passenger Okada operation.
+- Ekiti's official Vehicle Inspection procedure PDF identifies the Vehicle Licensing Office at Ekiti State Internal Revenue Services, Revenue House, Fajuyi, Ado-Ekiti, and the Computerised Vehicle Inspection Service at Adehun, Adebayo, Iworoko Road, Ado-Ekiti. It lists vehicle registration, valid ID, valid vehicle licence, updated insurance and payment proof among the documents. It publishes CVIS contact 0705 517 8335 and email ekcvisonline@gmail.com; verify these details before relying on them.
+
+Official Ekiti references:
+- https://www.eksginfo.ng/2026/07/01/ekiti-directs-okada-tricycle-operators-to-register-undergo-biometric-data-capture-latest-by-july-18/
+- https://ekitistate.gov.ng/wp-content/uploads/saber/VehicleInspection.pdf
+
+### Immediate action remains a no-cost written enquiry
+
+Do not pay CLRD or state fees yet. TIMOVO's CAC application was previously reported as queried, and a CLRD application requires incorporation evidence and other substantial prerequisites. First resolve the CAC query, then obtain written classification and a complete cost/requirements schedule from CLRD. Separately ask Ekiti Transportation to confirm the current rider-registration route for new commercial motorcycle entrants and whether delivery riders are covered by the July 2026 directive.
