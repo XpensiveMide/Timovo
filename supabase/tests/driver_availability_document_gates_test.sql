@@ -284,7 +284,7 @@ delete from public.vehicle_verification_documents where id='19191919-1919-4919-8
 
 -- A newer pending vehicle-registration upload supersedes the older approval.
 insert into public.vehicle_verification_documents(id,vehicle_id,driver_id,document_type,review_status,valid_until,submitted_at) values
- ('20202020-2020-4020-8020-202020202020','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','vehicle_registration','pending',null,now()+interval '4 seconds');
+ ('20202020-2020-4020-8020-202020202020','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','vehicle_registration','pending',null,now()+interval '4 seconds');
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
