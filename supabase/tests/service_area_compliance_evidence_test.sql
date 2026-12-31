@@ -98,7 +98,7 @@ DO $approval$ DECLARE v_id uuid; v_checks jsonb; v_result jsonb; BEGIN
  SELECT id INTO v_id FROM public.service_area_compliance_evidence;
  PERFORM public.admin_review_service_area_compliance_evidence(v_id,'verified','Issuer and document authenticity checked');
  v_checks:=jsonb_build_object(
-  'legal_authority',jsonb_build_object('status','approved','note','Written regulator classification checked','evidence_id',v_id),
+  'legal_authority',jsonb_build_object('status','approved','note','Written regulator classification checked','evidence_id',upper(v_id::text)),
   'local_permits',jsonb_build_object('status','pending','note','','evidence_id',null),
   'insurance_liability',jsonb_build_object('status','pending','note','','evidence_id',null),
   'driver_verification',jsonb_build_object('status','pending','note','','evidence_id',null),
@@ -115,6 +115,9 @@ END $approval$;
 RESET ROLE;
 DO $snapshot$ DECLARE v_result jsonb; BEGIN
  v_result:=private.timovo_service_area_compliance_snapshot('10000000-0000-4000-8000-000000000001','car_ride');
+ IF (v_result->'missing_checks') ? 'legal_authority' THEN
+  RAISE EXCEPTION 'Uppercase UUID must resolve to verified legal evidence';
+ END IF;
  IF (v_result->>'ready')::boolean IS DISTINCT FROM false THEN
   RAISE EXCEPTION 'A city must remain not ready while seven mandatory checks are pending';
  END IF;
