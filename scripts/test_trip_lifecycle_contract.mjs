@@ -228,4 +228,15 @@ assert.match(declinedCompensationReconciliation, /values\(p_review_id,v_review\.
 assert.match(declinedCompensationReconciliation, /decision_status in \('approved','paid'\) and amount is not null and amount>0/);
 assert.match(declinedCompensationReconciliation, /Administrator MFA required/);
 
-console.log("TIMOVO cancellation capture, actor/MFA recovery, declined-compensation reconciliation and transfer reversal contracts passed.");
+
+const fairfareReadinessReconciliation = fs.readFileSync(
+  new URL("supabase/migrations/20261231250000_reconcile_fairfare_readiness_rpc.sql", root),
+  "utf8"
+);
+assert.match(fairfareReadinessReconciliation, /create or replace function public\.admin_get_fairfare_readiness\(\)/);
+assert.match(fairfareReadinessReconciliation, /Administrator MFA required/);
+assert.match(fairfareReadinessReconciliation, /fuel_coverage_gaps/);
+assert.match(fairfareReadinessReconciliation, /fuel_freshness_hours', 72/);
+assert.match(fairfareReadinessReconciliation, /revoke all on function public\.admin_get_fairfare_readiness\(\) from public, anon/);
+
+console.log("TIMOVO cancellation, compensation, FairFare readiness recovery and transfer reversal contracts passed.");
