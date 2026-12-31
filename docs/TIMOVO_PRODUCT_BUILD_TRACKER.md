@@ -927,3 +927,10 @@ A fresh read-only query of the linked production role/catalog metadata corrects 
 - Parcel tracking, crypto-backed delivery PIN generation, five-attempt lockout and unrecorded evidence cleanup are already present; do not replay the older random-PIN implementation or duplicate the delete policy.
 - Confirmed a live booking gate gap: `customer_create_motorcycle_parcel_booking` and `validate_new_booking()` do not check motorcycle-parcel service-area compliance at request creation. This must be coordinated with non-waivable legal/local-permit checks and evidence-backed approvals.
 - **27/67 unmatched migrations classified; 40 remain.** Production unchanged.
+
+## Migration effect reconciliation — sixth batch
+- Classified seven refund/payout integrity migrations against live RPC definitions, table columns, constraints, triggers and RLS.
+- Refund read access and active-session checks are already present; append-only refund audit is absent.
+- Payout transition trigger and recipient-code snapshot are absent. The existing trip-earnings snapshot CHECK is incomplete because several required fields remain nullable and the CHECK lacks explicit non-NULL tests.
+- Live payout claim does not transactionally revalidate booking/payment/refund/accepted-offer/FairFare/compensation state. Refund claim lock order is request → payment, not the common booking → payment → refund order.
+- **34/67 unmatched migrations classified; 33 remain.** No production changes.
