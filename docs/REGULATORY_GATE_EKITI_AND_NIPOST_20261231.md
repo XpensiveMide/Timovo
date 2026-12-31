@@ -137,3 +137,12 @@ The development branch now hard-blocks a privileged administrator from marking e
 This is a software safeguard, not a licence or regulatory determination. TIMOVO still needs written CLRD classification for its marketplace model and confirmation of the applicable state permits. The workflow cannot mark a city ready merely because a reviewer has written a note; genuine source evidence and authorized human review are still required.
 
 Migration: 20261231320000_require_explicit_parcel_compliance_approvals.sql. Disposable PostgreSQL tests now attempt to waive each of the two categories and expect rejection. Branch-only; not applied to production.
+
+
+## 11. Private source-document evidence for city/service approvals
+
+The TIMOVO development branch now includes a private evidence upload and independent review workflow. Administrators can upload PDF, JPEG or PNG documents against a specific city, service mode and compliance category. The file is private; only active MFA administrators can access it. A second administrator must independently review it, and the uploader cannot approve their own document.
+
+An approved or formally exempt check cannot be saved from a note alone. It must reference a verified evidence record for the same city, service and category. The dispatch readiness snapshot rechecks the evidence status and expiry. Insurance and vehicle-roadworthiness approvals require the uploaded document and the compliance record to carry matching current validity limits.
+
+This is an internal evidence-control feature, not a substitute for regulator confirmation, legal advice, insurance underwriting or physical inspection. It has not been deployed or applied to production. Migration: 20261231330000_require_verified_service_area_evidence.sql.
