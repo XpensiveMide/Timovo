@@ -867,3 +867,13 @@ This read-only review narrows the unresolved FORCE RLS question: it is not merel
 - Android debug APK build, packaged APK smoke test and artifact upload all passed. The workflow's Android emulator install/launch step was **skipped**; physical-device install, launch, permissions, background-location behavior and real passenger/driver journeys remain unverified.
 - These results validate the exact development-branch commit only. They do not prove a full Supabase migration-chain replay, production deployment readiness, legal operating approval, live dispatch readiness, or live payment/payout readiness.
 - PR #136 remains open, draft and unmerged. No production deployment, production database/storage change, live payment, payout, market activation or dispatch was performed.
+
+
+## Paystack provider-event execution boundary regression — 31 December 2026
+
+- Added assertions to `supabase/tests/trip_earnings_payout_ledger_idempotency_test.sql` that `anon` and `authenticated` lack EXECUTE on `public.record_paystack_driver_transfer_event`, while `service_role` retains it.
+- Added negative calls under anonymous and authenticated JWT role claims; both must raise insufficient privilege and leave the payout transfer unchanged before the trusted service-role success path is exercised.
+- Commit: `c122d60a83bef6ae3e71b6ae75a7a1e5ffeac737`.
+- Pull-request CI completed **27/27 successful, zero failures**. The non-waivable service-safety PostgreSQL job passed, including payout ledger RLS/MFA, payout transfer state-machine, and trip-earnings payout idempotency/reversal tests. The dedicated driver payout settlement regression also passed.
+- Android debug APK build, packaged APK smoke test and artifact upload passed; emulator install/launch was skipped. Physical-device testing remains outstanding.
+- This is development-branch test evidence only; no production database, storage, deployment, payment or dispatch changes were made. PR #136 remains draft and unmerged.
