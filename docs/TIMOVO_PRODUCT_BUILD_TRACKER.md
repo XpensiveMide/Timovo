@@ -915,3 +915,9 @@ A fresh read-only query of the linked production role/catalog metadata corrects 
 - Confirmed parcel compliance writer still permits `not_required` for legal-authority/local-permit checks; private documentary evidence table and Storage bucket are absent.
 - Identified one unattached supersession helper in the vehicle write-guard migration; do not rely on it as an active trigger.
 - **16/67 unmatched migrations classified; 51 remain.** Production remains unchanged. All seven migrations require coordinated dependency/replay testing before any release.
+
+## Migration effect reconciliation — fourth batch
+- Classified six service-expiry, driver-online, trip-start and safety-document serialization migrations against live functions and trigger inventory.
+- Confirmed service-compliance expiry checks are absent from both live write and dispatch snapshot paths; trip-start recheck and safety-document serialization triggers are absent.
+- Driver online eligibility is already mostly enforced in production; the branch migration is not counted as a wholly missing effect. Vehicle supersession is already enforced in the admin RPC, with the branch adding a direct-update trigger guard.
+- **22/67 unmatched migrations classified; 45 remain.** All inspection was read-only; production unchanged.
