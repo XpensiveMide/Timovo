@@ -224,3 +224,11 @@ The Batch H policy-composition finding has been addressed on the development bra
 Added `supabase/tests/admin_driver_update_aal2_rls_test.sql` to reproduce the broad permissive-policy pair and assert: admin AAL1 denied, admin AAL2 with active session allowed, ordinary driver self-update at AAL1 preserved, and admin AAL2 with inactive TIMOVO session denied. The core service controls workflow runs this fixture; the full schema replay workflow applies the migration after the session-security migrations.
 
 **Status: branch-only, CI pending.** The migration has not been applied to production. It must pass the isolated PostgreSQL test and the full relevant CI suite before any deployment discussion. This correction does not change the classification of the original 67 unmatched migrations.
+
+## Follow-up corrective migration — restrictive financial read boundary
+
+Added development-branch migration `20270101000200_enforce_financial_read_restrictions.sql`. It applies a restrictive SELECT policy to each available financial table: payout ledger, payout transfers, payout recipients, payment disputes, cancellation compensation and trip refund requests. The restrictive predicate requires an active TIMOVO session and, for administrators, JWT AAL2. Because restrictive policies are ANDed with the permissive policy result, a broad permissive admin policy cannot bypass the boundary. Existing permissive policies still govern ownership and role-based row visibility; the restrictive policy does not independently grant access.
+
+Added `supabase/tests/financial_read_restrictions_test.sql` with deliberately broad permissive admin policies and checks for admin AAL1 denial, admin AAL2 access, ordinary owner AAL1 access, and inactive-session denial across all six tables. Wired the fixture into core service-controls CI and the migration into curated schema replay.
+
+**Status: branch-only, CI pending.** No production policies, grants, data, or financial records were changed.
