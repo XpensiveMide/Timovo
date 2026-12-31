@@ -128,6 +128,7 @@ CREATE OR REPLACE FUNCTION public.record_verified_driver_cancellation_compensati
 \ir ../migrations/20261229140000_require_complete_trip_payout_snapshots.sql
 \ir ../migrations/20261229130000_snapshot_payout_recipient_for_transfer_reconciliation.sql
 \ir ../migrations/20261229160000_revalidate_payout_before_transfer_claim.sql
+\ir ../migrations/20261231260000_reconcile_driver_set_fare_payouts.sql
 
 INSERT INTO public.drivers(id) VALUES
  ('20000000-0000-4000-8000-000000000002');
@@ -181,6 +182,56 @@ INSERT INTO public.driver_payout_transfers(
 SELECT set_config('request.jwt.claim.sub','20000000-0000-4000-8000-00000000000b',true);
 SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
 SELECT set_config('timovo.session_active','true',true);
+
+-- Preparation must not treat a passenger counteroffer as the driver's fare.
+INSERT INTO public.bookings(id,status,driver_id,agreed_fare,customer_id,vehicle_id,trip_completed_at,currency)
+VALUES(
+ '20000000-0000-4000-8000-00000000000e','completed',
+ '20000000-0000-4000-8000-000000000002',100.00,
+ '20000000-0000-4000-8000-000000000003',
+ '20000000-0000-4000-8000-000000000007',now(),'NGN'
+);
+INSERT INTO public.trip_payment_attempts(
+ id,booking_id,payer_id,provider,currency,status,amount,amount_refunded,paid_at,provider_reference
+) VALUES (
+ '20000000-0000-4000-8000-00000000000f',
+ '20000000-0000-4000-8000-00000000000e',
+ '20000000-0000-4000-8000-000000000003',
+ 'paystack','NGN','succeeded',100.00,0,now(),'charge_ref_counterfare_test'
+);
+INSERT INTO private.fairfare_quotes(
+ id,booking_id,driver_id,vehicle_id,consumed_offer_id,consumed_at,currency,commission_rate,required_driver_net
+) VALUES (
+ '20000000-0000-4000-8000-000000000010',
+ '20000000-0000-4000-8000-00000000000e',
+ '20000000-0000-4000-8000-000000000002',
+ '20000000-0000-4000-8000-000000000007',
+ '20000000-0000-4000-8000-000000000011',now(),'NGN',0.20,75.00
+);
+INSERT INTO public.driver_offers(
+ id,booking_id,driver_id,vehicle_id,status,offered_fare,passenger_counter_fare
+) VALUES (
+ '20000000-0000-4000-8000-000000000011',
+ '20000000-0000-4000-8000-00000000000e',
+ '20000000-0000-4000-8000-000000000002',
+ '20000000-0000-4000-8000-000000000007','accepted',95.00,100.00
+);
+DO $reject_counterfare_preparation$
+DECLARE rejected boolean:=false;
+BEGIN
+ BEGIN
+  PERFORM public.admin_prepare_trip_earnings_payout('20000000-0000-4000-8000-00000000000e');
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM<>'No accepted driver offer matches the completed trip and agreed fare' THEN RAISE; END IF;
+  rejected:=true;
+ END;
+ IF NOT rejected OR EXISTS(SELECT 1 FROM public.driver_payout_transfers
+  WHERE booking_id='20000000-0000-4000-8000-00000000000e' AND purpose='trip_earnings') THEN
+  RAISE EXCEPTION 'Payout preparation accepted a passenger counteroffer instead of the driver's submitted fare';
+ END IF;
+END
+$reject_counterfare_preparation$;
+
 INSERT INTO public.trip_refund_requests(id,payment_attempt_id,booking_id,passenger_id,amount,currency,status)
 VALUES(
  '20000000-0000-4000-8000-00000000000c',
