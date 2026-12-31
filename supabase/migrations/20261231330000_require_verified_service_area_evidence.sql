@@ -90,6 +90,12 @@ begin
     or p_issuing_authority is null or char_length(btrim(p_issuing_authority)) not between 2 and 160 then
   raise exception 'Document title and issuing authority are required';
  end if;
+ if p_issued_at is not null and p_issued_at > (now() at time zone 'Africa/Lagos')::date then
+  raise exception 'Evidence issue date cannot be in the future';
+ end if;
+ if p_issued_at is not null and p_valid_until is not null and p_issued_at > p_valid_until then
+  raise exception 'Evidence expiry cannot precede its issue date';
+ end if;
  if p_valid_until is not null and p_valid_until < (now() at time zone 'Africa/Lagos')::date then
   raise exception 'Expired evidence cannot be registered as current evidence';
  end if;
@@ -123,7 +129,7 @@ begin
   raise exception 'Active administrator session with MFA is required' using errcode='42501';
  end if;
  if p_decision not in ('verified','rejected') then raise exception 'Invalid evidence review decision'; end if;
- if char_length(coalesce(p_review_note,''))<10 or char_length(p_review_note)>1000 then
+ if char_length(btrim(coalesce(p_review_note,'')))<10 or char_length(p_review_note)>1000 then
   raise exception 'Provide a review note between 10 and 1,000 characters';
  end if;
  select * into v_evidence from public.service_area_compliance_evidence where id=p_evidence_id for update;
