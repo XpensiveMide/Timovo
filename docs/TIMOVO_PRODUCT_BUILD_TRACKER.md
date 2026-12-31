@@ -986,3 +986,11 @@ A fresh read-only query of the linked production role/catalog metadata corrects 
 - Branch-side targeted migrations/tests for driver-set fares, service compliance/evidence, Ekiti permit/VIO, dispatch, refund identity, financial RLS/MFA, trip lifecycle and support have passing CI coverage. These are not production deployments or real-world operating approvals.
 - PR #136 remains open, draft and unmerged. No production deployment, production database mutation, live dispatch, charge, refund or payout was performed.
 - **Release decision: NOT READY FOR PUBLIC OPERATIONS** until R0–R6 in the final release gate register are evidenced and the user explicitly authorizes any production release.
+
+
+## Live Supabase security-advisor recheck — 1 January 2027
+- Fresh read-only production advisor scan: security check completed with zero critical-severity findings.
+- Current warnings: 80 authenticated-executable SECURITY DEFINER functions requiring per-function role/session/MFA/ownership review; one intentionally public trip-share token resolver requiring ongoing entropy/hash/expiry/revocation/active-trip verification; leaked-password protection disabled in Auth.
+- Do not blanket-revoke function grants or switch to SECURITY INVOKER without reviewing each application call path. Leaked-password protection remains an account-level hardening follow-up; no setting was changed.
+- This is not a penetration test or release approval. Branch-only restrictive AAL2/session policy migrations remain undeployed. No production schema, policy, grant, Auth setting, data or deployment changed.
+- **R6 remains open.**
