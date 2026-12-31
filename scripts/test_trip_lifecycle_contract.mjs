@@ -214,8 +214,8 @@ const cancellationMfaReconciliation = fs.readFileSync(
 assert.match(cancellationMfaReconciliation, /cancelled_by_role in \('driver','passenger','admin_or_system','unknown'\)/);
 assert.match(cancellationMfaReconciliation, /drop policy if exists admin_manage_cancellation_reviews/);
 assert.match(cancellationMfaReconciliation, /drop policy if exists admin_manage_payment_disputes/);
-assert.equal((cancellationMfaReconciliation.match(/coalesce\(\(select auth\.jwt\(\)->>'aal'\),'aal1'\)='aal2'/g)||[]).length, 2,
-  "Both administrator review policies must require aal2");
+assert.equal((cancellationMfaReconciliation.match(/coalesce\(\(select auth\.jwt\(\)->>'aal'\),'aal1'\)='aal2'/g)||[]).length, 4,
+  "Both administrator review policies must require aal2 in USING and WITH CHECK");
 
 
 const declinedCompensationReconciliation = fs.readFileSync(
