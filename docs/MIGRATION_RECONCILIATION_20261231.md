@@ -1,0 +1,115 @@
+# TIMOVO migration reconciliation — 31 December 2026
+
+## Current read-only snapshot
+
+Checked the connected production Supabase migration registry and the recursive Git tree for branch `product/complete-workspace-structure`.
+
+- Production registry: **310 applied records**; latest is `20261223065554 improve_scheduled_reminder_reliability`.
+- Development branch: **251 SQL migration files**.
+- Normalized migration-name comparison: **191 exact matches, 60 unmatched branch filenames**.
+- Development migration filename collision audit: **13 duplicate version prefixes affecting 31 files**.
+- The 13 collision groups are unchanged from the known-debt register in `scripts/check_migration_version_collisions.mjs`; no new collision group or malformed prefix was found.
+- No production migration, SQL, policy, function, grant, Auth setting, Storage object, payment, payout or customer data was changed during this inventory.
+
+Normalization removes a leading 12- or 14-digit filename prefix and `.sql`, and applies the same prefix removal to production registry names that themselves contain a timestamp prefix. This is a name comparison only, not a schema diff.
+
+## The 60 unmatched branch filenames
+
+### Earlier unmatched set (16)
+
+```text
+202612100009_nationwide_university_town_recruitment.sql
+202612100013_admin_mfa_aal2_enforcement.sql
+202612100015_serialize_vehicle_detail_edits.sql
+20261214015500_clear_driver_presence_when_unavailable.sql
+20261214140000_enforce_one_active_trip_per_driver.sql
+20261214140000_restrict_internal_verification_helpers.sql
+20261214141000_withdraw_offers_when_driver_unavailable.sql
+20261214150000_exclude_busy_drivers_from_nearby_matching.sql
+20261215084000_align_driver_fare_offer_identity_with_registered_driver.sql
+20261215150000_add_booking_pickup_coordinates.sql
+20261215180000_validate_trip_chat_message_length.sql
+20261223112000_allow_cleanup_of_unrecorded_parcel_evidence.sql
+20261223150000_passenger_vehicle_approval_gate.sql
+20261223160000_evidence_based_trip_no_show_disputes.sql
+20261223170000_advanced_platform_foundations.sql
+20261223180000_optimize_auth_rls_initplans.sql
+```
+
+The earlier read-only triage is documented in `MIGRATION_RECONCILIATION_20261230.md`. Some effects are represented by differently named migrations or live catalog definitions; passenger vehicle approval, evidence-based no-show reports and advanced platform foundations were previously identified as absent/unlaunched; campus seed and RLS equivalence still require exact comparison. Do not infer current status from the filename alone.
+
+### Late-December unmatched set (44)
+
+```text
+20261228190000_per_market_operational_readiness_detail.sql
+20261228193000_scope_motorcycle_pilot_readiness_to_first_market.sql
+20261228200000_require_core_service_controls_approval.sql
+20261229050400_block_expired_service_compliance_evidence.sql
+20261229060000_validate_service_compliance_expiry_on_write.sql
+20261229070000_require_mfa_for_direct_admin_payout_ledger_reads.sql
+20261229080000_require_mfa_for_direct_payout_transfer_reads.sql
+20261229090000_require_mfa_for_direct_payment_dispute_reads.sql
+20261229100000_require_active_session_for_compensation_reads.sql
+20261229110000_secure_refund_request_reads_and_audit.sql
+20261229120000_guard_payout_transfer_status_transitions.sql
+20261229130000_snapshot_payout_recipient_for_transfer_reconciliation.sql
+20261229140000_require_complete_trip_payout_snapshots.sql
+20261229150000_require_active_session_mfa_for_payout_recipient_reads.sql
+20261229160000_revalidate_payout_before_transfer_claim.sql
+20261229170000_require_active_session_for_refund_rpcs.sql
+20261229180000_serialize_refund_submission_with_payout_claim.sql
+20261229190000_require_current_documents_before_driver_online.sql
+20261229200000_require_current_service_area_compliance_before_trip_start.sql
+20261229200100_serialize_safety_document_submission_with_dispatch.sql
+20261229210000_prevent_superseded_vehicle_safety_document_approval.sql
+20261230110000_require_active_session_for_payout_recipient_reads.sql
+20261230120000_revoke_excess_payout_recipient_table_privileges.sql
+20261230130000_restrict_scheduled_booking_reminder_function_execute.sql
+20261230140000_require_active_session_for_route_quota.sql
+20261230150000_require_compliance_before_motorcycle_parcel_booking.sql
+20261230160000_gate_driver_online_status_on_service_compliance.sql
+20261230170000_gate_driver_discovery_and_notifications_on_service_compliance.sql
+20261230180000_gate_driver_offers_on_service_compliance.sql
+20261230190000_withdraw_offers_when_service_readiness_is_lost.sql
+20261230200000_withdraw_offers_when_driver_documents_unready.sql
+20261230210000_require_dispatch_readiness_for_passenger_offer_summary.sql
+20261230220000_cleanup_stale_driver_presence.sql
+20261230230000_fail_closed_existing_paystack_refund_identity.sql
+20261230235000_serialize_trip_share_creation_quota.sql
+20261231001000_gate_new_booking_notifications_on_service_compliance.sql
+20261231002000_offline_drivers_when_service_compliance_is_revoked.sql
+20261231003000_revalidate_parcel_rider_before_pickup.sql
+20261231004000_require_active_sessions_for_financial_direct_reads.sql
+20261231220000_require_exact_service_vehicle_pair_for_driver_offers.sql
+20261231230000_reconcile_driver_cancellation_mfa_and_actor_role.sql
+20261231240000_reconcile_declined_driver_compensation_amount.sql
+20261231250000_reconcile_fairfare_readiness_rpc.sql
+20261231260000_reconcile_driver_set_fare_payouts.sql
+```
+
+The five final files are new forward corrections added after the earlier 246-file inventory. Their names are not present in the production registry because they are branch-only forward migrations; they have only been validated in development CI/disposable PostgreSQL so far. They have **not** been applied to production.
+
+## Duplicate-version groups remain a release blocker
+
+The collision guard currently verifies the same 13 known duplicate prefixes across 31 files. The 31 intended effects were previously checked against production: 28 have normalized migration-name matches under unique production versions and three are represented by live catalog/function checks. This does **not** make the development migration history replayable, nor does it prove every source file is byte-for-byte identical to the deployed migration.
+
+Do not:
+- run `supabase db push` or a complete CLI replay while duplicate versions remain;
+- rename colliding migrations without mapping every source file to its production registry record and intended dependency order;
+- replay the 31 duplicate-group effects just because filenames are unmatched;
+- treat the 60 unmatched names as 60 definitely missing production changes;
+- apply any of the 44 late-December migrations to production without per-migration effect comparison, dependency review, isolated integration tests and explicit approval.
+
+## Required reconciliation method
+
+1. Build a per-file ledger with: branch filename, parsed version, normalized name, production registry version/name match, exact source/effect equivalence evidence, dependency order, and disposition (`already represented`, `branch-only/unlaunched`, `superseded`, or `needs investigation`).
+2. For the 31 collision-group files, map each to the exact production migration record or catalog-equivalence evidence. Preserve historical source files; do not silently rewrite already-applied history.
+3. For the 60 unmatched files, compare SQL effects and current production catalog definitions. Mark the five newest forward corrections as branch-only until separately reviewed and approved.
+4. Create a versioned schema-only baseline in an isolated Supabase environment. Do not use the live production database as a replay target.
+5. Repair the branch's migration history with a reviewed unique-version strategy and explicit baseline/registry mapping. A simple timestamp rename is not sufficient.
+6. Run a complete isolated migration replay plus integrated Auth, Storage, RLS, concurrency, Edge Function and application tests. The existing selected-migration schema workflow is not a complete replay.
+7. Only after the ledger and isolated replay are independently reviewed should any production migration plan be proposed. No production execution is authorized by this document.
+
+## Release posture
+
+This inventory does not certify production launch readiness. Prior read-only operational snapshot remains: zero approved drivers, zero approved vehicles, zero city/service compliance approvals, zero compliance-ready city/service modes and zero live driver presence. Recruitment may continue; live dispatch must remain blocked until legal, safety, supply, support and server-side controls are verified market by market.
