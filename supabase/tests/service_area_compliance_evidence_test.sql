@@ -18,6 +18,8 @@ CREATE TEMP TABLE evidence_test_ids(id uuid primary key);
 GRANT SELECT,INSERT ON evidence_test_ids TO authenticated;
 GRANT EXECUTE ON FUNCTION auth.uid(),auth.jwt(),private.timovo_session_is_active() TO authenticated;
 CREATE TABLE public.admin_users(user_id uuid primary key);
+-- The storage RLS policy checks administrator membership as authenticated.
+GRANT SELECT ON public.admin_users TO authenticated;
 CREATE TABLE public.service_cities(id uuid primary key,country text not null);
 CREATE TABLE public.service_area_compliance(
  id uuid primary key default gen_random_uuid(),
