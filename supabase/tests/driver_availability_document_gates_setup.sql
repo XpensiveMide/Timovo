@@ -25,13 +25,14 @@ returns boolean language sql stable set search_path='pg_catalog'
 as 'select current_setting(''request.jwt.claim.timovo_session_active'',true) is distinct from ''false''';
 create table public.vehicles(
  id uuid primary key, driver_id uuid not null references public.drivers(id),
- verification_status text not null, vehicle_type text not null default 'car'
+ verification_status text not null, vehicle_type text not null default 'car',
+ review_note text, reviewed_at timestamptz, reviewed_by uuid, verified_at timestamptz
 );
 create table public.service_cities(
  state text not null, city text not null, country text not null, is_active boolean not null
 );
 create table public.bookings(
- id uuid primary key, driver_id uuid, status text not null
+ id uuid primary key, driver_id uuid, vehicle_id uuid, status text not null
 );
 create table public.driver_verification_documents(
  id uuid primary key, driver_id uuid not null, document_type text not null,
@@ -41,8 +42,9 @@ create table public.driver_verification_documents(
 create or replace function public.assert_admin_mfa()
 returns void language plpgsql as $ begin return; end $;
 create table public.vehicle_verification_documents(
- id uuid primary key, vehicle_id uuid not null, document_type text not null,
- review_status text not null, valid_until date, submitted_at timestamptz not null default now()
+ id uuid primary key, vehicle_id uuid not null, driver_id uuid, document_type text not null,
+ review_status text not null, valid_until date, submitted_at timestamptz not null default now(),
+ object_path text, review_note text, reviewed_at timestamptz, reviewed_by uuid
 );
 
 create or replace function public.driver_has_current_driver_documents(p_driver_id uuid)
