@@ -80,6 +80,7 @@ checks.update({
  "motorcycle parcel compliance snapshot rejects legal and permit waivers": "p_service_mode<>'motorcycle_parcel'" in evidence_migration and "coalesce(" in evidence_migration and "),\n    false\n   ) as complete" in evidence_migration,
  "evidence registration RPC grants the exact text object-name signature": "grant execute on function public.admin_register_service_area_compliance_evidence(uuid,text,text,text,text,text,text,date,date) to authenticated" in evidence_migration and "grant execute on function public.admin_register_service_area_compliance_evidence(uuid,text,text,uuid" not in evidence_migration,
  "readiness snapshot safely compares malformed evidence IDs without UUID cast": "e.id::text=(c.checks->r.key->>'evidence_id')" in evidence_migration,
+ "dispatch readiness rechecks current insurance and roadworthiness expiry": "e.valid_until is not null" in evidence_migration and "c.checks->r.key->>'valid_until' <= e.valid_until::text" in evidence_migration,
 })
 
 failed=[]
