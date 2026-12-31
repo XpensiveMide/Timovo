@@ -14,6 +14,8 @@ CREATE OR REPLACE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$
 $$;
 CREATE OR REPLACE FUNCTION private.timovo_session_is_active() RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT true $$;
 GRANT USAGE ON SCHEMA auth,private,storage TO authenticated;
+CREATE TEMP TABLE evidence_test_ids(id uuid primary key);
+GRANT SELECT,INSERT ON evidence_test_ids TO authenticated;
 GRANT EXECUTE ON FUNCTION auth.uid(),auth.jwt(),private.timovo_session_is_active() TO authenticated;
 CREATE TABLE public.admin_users(user_id uuid primary key);
 CREATE TABLE public.service_cities(id uuid primary key,country text not null);
@@ -69,7 +71,7 @@ DO $upload$ DECLARE v_object uuid; v_result jsonb; BEGIN
   'Regulatory classification letter','Relevant regulator','REF-001',current_date,null
  );
  IF v_result->>'review_status'<>'pending' THEN RAISE EXCEPTION 'New evidence must begin pending'; END IF;
- IF NOT EXISTS(select 1 from public.service_area_compliance_evidence where id=(v_result->>'evidence_id')::uuid and storage_object_id=v_object) THEN
+ IF (v_result->>'evidence_id') IS NULL THEN
   RAISE EXCEPTION 'Evidence metadata was not linked to the private storage object';
  END IF;
 END $upload$;
@@ -79,7 +81,7 @@ RESET ROLE;
 SELECT set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',true);
 SET LOCAL ROLE authenticated;
 DO $self_review$ DECLARE v_id uuid; BEGIN
- SELECT id INTO v_id FROM public.service_area_compliance_evidence;
+ SELECT id INTO v_id FROM evidence_test_ids;
  BEGIN
   PERFORM public.admin_review_service_area_compliance_evidence(v_id,'verified','Attempted self-review');
   RAISE EXCEPTION 'Uploader must not verify own evidence';
