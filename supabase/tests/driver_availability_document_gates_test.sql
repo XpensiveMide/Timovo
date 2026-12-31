@@ -100,6 +100,21 @@ do $$ begin
  if not (select is_available from public.drivers where id='11111111-1111-4111-8111-111111111111') then raise exception 'valid driver could not go online'; end if;
 end $;
 
+-- A superseded Ekiti inspection submission cannot be approved by a direct row update.
+insert into public.vehicle_verification_documents(id,vehicle_id,driver_id,document_type,review_status,valid_until,submitted_at) values
+ ('17181818-1718-4718-8718-171818181818','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','ekiti_vehicle_inspection','pending',(now() at time zone 'Africa/Lagos')::date+90,now()-interval '1 second');
+do $ekiti_vio_superseded$ begin
+ begin
+  update public.vehicle_verification_documents
+  set review_status='approved'
+  where id='17181818-1718-4718-8718-171818181818';
+  raise exception 'Superseded Ekiti inspection evidence was approved';
+ exception when others then
+  if sqlerrm='Superseded Ekiti inspection evidence was approved' then raise; end if;
+  if sqlerrm not like 'A newer vehicle safety document exists%' then raise; end if;
+ end;
+end $ekiti_vio_superseded$;
+
 -- A newer pending Ekiti permit supersedes the previous approval.
 begin;
 set local role authenticated;
