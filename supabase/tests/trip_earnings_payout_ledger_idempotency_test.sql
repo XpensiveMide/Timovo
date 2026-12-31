@@ -227,7 +227,7 @@ BEGIN
  END;
  IF NOT rejected OR EXISTS(SELECT 1 FROM public.driver_payout_transfers
   WHERE booking_id='20000000-0000-4000-8000-00000000000e' AND purpose='trip_earnings') THEN
-  RAISE EXCEPTION 'Payout preparation accepted a passenger counteroffer instead of the driver's submitted fare';
+  RAISE EXCEPTION 'Payout preparation accepted a passenger counteroffer instead of the driver submitted fare';
  END IF;
 END;
 $reject_counterfare_preparation$;
