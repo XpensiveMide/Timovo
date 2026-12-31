@@ -116,3 +116,6 @@ The development branch now supports a private driver verification document type 
 This is intentionally scoped to an approved Ekiti motorcycle. A car-only Ekiti driver is not required by this gate to upload a motorcycle riding permit. The application check is a software safeguard based on the state directive, not confirmation that a specific rider's permit is authentic or that all other state/legal requirements are satisfied.
 
 Migration: `20261231270000_require_ekiti_motorcycle_riding_permit.sql`. Automated static regression coverage is added to `scripts/check-driver-activation-readiness.py` and the driver-activation workflow now runs when `index.html` changes. The migration remains branch-only and has not been applied to production.
+
+
+**Newer Ekiti vehicle-inspection publication checked:** the state's revised process PDF signed 29 December 2025 reiterates that private and commercial vehicles require a Vehicle Inspection Certificate, and lists the Ekiti State Internal Revenue Service contact route. Use this newer publication as the starting point, then confirm the current fees and checklist directly before onboarding vehicles: https://ekitistate.gov.ng/wp-content/uploads/saber/New/Regulatory_process_for_registration_for_Vehicle_Inspection_Certificate.pdf
