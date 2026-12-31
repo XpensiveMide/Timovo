@@ -834,3 +834,17 @@ See [REGULATORY_GATE_EKITI_AND_NIPOST_20261231.md](REGULATORY_GATE_EKITI_AND_NIP
 - Keep FORCE RLS as an explicit unresolved security decision. Before changing it, inspect table ownership, SECURITY DEFINER functions, service-role paths, background jobs, and any owner-dependent maintenance flows. Add isolated tests for table-owner behavior and service-role behavior before proposing a forward-only migration. Never alter production RLS force settings as part of this branch-only review.
 - The session fixture now defaults missing `timovo.session_active` to false in both payout and dispute integration tests. The latest 27/27 CI result includes those changes.
 - No production schema, grants, policies, migration history, customer data, Auth settings, payments, payouts, deployment, or dispatch state was changed.
+
+
+## Hosted financial table-owner and privileged-function review — 31 December 2026
+
+A further read-only production catalog review was completed against the linked TIMOVO Supabase project. It inspected catalog metadata and function definitions only; it did not query application rows or change the database.
+
+- All six audited financial tables are owned by `postgres`, have RLS enabled, and have `FORCE ROW LEVEL SECURITY` disabled: payout ledger, payout transfers, payout recipients, payment disputes, cancellation compensations, and trip refund requests.
+- The live database contains SECURITY DEFINER routines that directly read or write these tables. Reviewed examples include driver earnings statement, admin payout/dispute/refund queues and decisions, payout preparation/claim, verified Paystack transfer/payout recording, cancellation-compensation recording, and pilot/fairfare readiness functions.
+- The inspected admin RPCs explicitly check an active TIMOVO session, `admin_users` membership and JWT AAL2 before returning or changing financial data. The payment-provider recording routines explicitly require the `service_role` claim. These are important execution paths, not incidental helpers.
+- The live function inventory confirms that table-owner and privileged execution behavior must be tested before any FORCE RLS proposal. Enabling FORCE RLS on tables owned by `postgres` can change how owner-executed SECURITY DEFINER routines interact with RLS; do not assume their current behavior remains valid.
+- **Decision: do not enable FORCE RLS in this change.** First build isolated tests that cover ordinary authenticated users, active/revoked driver sessions, admin AAL1/AAL2, table-owner execution, each relevant SECURITY DEFINER RPC, and the trusted service-role webhook path. Confirm whether any function requires a deliberate, narrowly scoped bypass and document the authorization boundary.
+- No production SQL writes, policy/grant changes, function changes, migration-history changes, Auth settings, customer-row reads, payment/payout actions, deployment or dispatch activation occurred.
+
+This read-only review narrows the unresolved FORCE RLS question: it is not merely a missing test flag; it affects an existing privileged-function execution model. Keep production unchanged until the isolated behavior matrix and full migration reconciliation are complete.
