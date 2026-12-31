@@ -199,6 +199,14 @@ INSERT INTO public.trip_payment_attempts(
  '20000000-0000-4000-8000-000000000003',
  'paystack','NGN','succeeded',100.00,0,now(),'charge_ref_counterfare_test'
 );
+INSERT INTO public.driver_offers(
+ id,booking_id,driver_id,vehicle_id,status,offered_fare,passenger_counter_fare
+) VALUES (
+ '20000000-0000-4000-8000-000000000011',
+ '20000000-0000-4000-8000-00000000000e',
+ '20000000-0000-4000-8000-000000000002',
+ '20000000-0000-4000-8000-000000000007','accepted',95.00,100.00
+);
 INSERT INTO private.fairfare_quotes(
  id,booking_id,driver_id,vehicle_id,consumed_offer_id,consumed_at,currency,commission_rate,required_driver_net
 ) VALUES (
@@ -207,14 +215,6 @@ INSERT INTO private.fairfare_quotes(
  '20000000-0000-4000-8000-000000000002',
  '20000000-0000-4000-8000-000000000007',
  '20000000-0000-4000-8000-000000000011',now(),'NGN',0.20,75.00
-);
-INSERT INTO public.driver_offers(
- id,booking_id,driver_id,vehicle_id,status,offered_fare,passenger_counter_fare
-) VALUES (
- '20000000-0000-4000-8000-000000000011',
- '20000000-0000-4000-8000-00000000000e',
- '20000000-0000-4000-8000-000000000002',
- '20000000-0000-4000-8000-000000000007','accepted',95.00,100.00
 );
 DO $reject_counterfare_preparation$
 DECLARE rejected boolean:=false;
