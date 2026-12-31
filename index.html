@@ -13371,7 +13371,8 @@ async function loadDriverVehiclesInternal() {
       const line=document.createElement("div");line.className="muted";
       const statusText=doc?doc.review_status.toUpperCase():"NOT SUBMITTED";
       const expiryText=doc?.valid_until?" · "+documentExpiryLabel(doc.valid_until,type,true):"";
-      line.textContent=type.replaceAll("_"," ")+": "+statusText+expiryText;
+      const documentLabel=type==="ekiti_vehicle_inspection"?"Ekiti Vehicle Inspection Certificate":type.replaceAll("_"," ");
+      line.textContent=documentLabel+": "+statusText+expiryText;
       documentStatusList.appendChild(line);
       if(doc?.review_status==="rejected"&&String(doc.review_note||"").trim()){
         const feedback=document.createElement("p");feedback.className="muted";
