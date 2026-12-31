@@ -12,7 +12,9 @@ $$;
 CREATE OR REPLACE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$
  SELECT coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb
 $$;
-CREATE OR REPLACE FUNCTION private.timovo_session_is_active() RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT true $$;
+CREATE OR REPLACE FUNCTION private.timovo_session_is_active() RETURNS boolean LANGUAGE sql STABLE AS $
+ SELECT coalesce(current_setting('timovo.session_active',true),'false')='true'
+$;
 GRANT USAGE ON SCHEMA auth,private,storage TO authenticated;
 CREATE TEMP TABLE evidence_test_ids(id uuid primary key);
 GRANT SELECT,INSERT ON evidence_test_ids TO authenticated;
@@ -52,7 +54,8 @@ ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 GRANT SELECT,INSERT ON storage.objects TO authenticated;
 INSERT INTO auth.users VALUES
  ('20000000-0000-4000-8000-000000000001'),
- ('30000000-0000-4000-8000-000000000001');
+ ('30000000-0000-4000-8000-000000000001'),
+ ('40000000-0000-4000-8000-000000000001');
 INSERT INTO public.admin_users VALUES
  ('20000000-0000-4000-8000-000000000001'),
  ('30000000-0000-4000-8000-000000000001');
@@ -62,6 +65,53 @@ INSERT INTO public.service_cities VALUES('10000000-0000-4000-8000-000000000001',
 -- The migration commits its own transaction; start a fresh one so SET LOCAL
 -- and the authenticated administrator claims remain active for the RPC tests.
 BEGIN;
+
+-- Storage uploads must fail closed for AAL1 admins, non-admin AAL2 users,
+-- and administrators whose TIMOVO session has been revoked.
+SELECT set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',true);
+SELECT set_config('request.jwt.claims','{"aal":"aal1"}',true);
+SELECT set_config('timovo.session_active','true',true);
+SET LOCAL ROLE authenticated;
+DO $aal1_upload$ BEGIN
+ BEGIN
+  INSERT INTO storage.objects(bucket_id,name,owner,metadata)
+  VALUES('service-area-compliance-evidence','denied/aal1.pdf','20000000-0000-4000-8000-000000000001','{"mimetype":"application/pdf"}');
+  RAISE EXCEPTION 'AAL1 administrator must not upload compliance evidence';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
+END $aal1_upload$;
+RESET ROLE;
+
+SELECT set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000001',true);
+SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
+SELECT set_config('timovo.session_active','true',true);
+SET LOCAL ROLE authenticated;
+DO $nonadmin_upload$ BEGIN
+ BEGIN
+  INSERT INTO storage.objects(bucket_id,name,owner,metadata)
+  VALUES('service-area-compliance-evidence','denied/nonadmin.pdf','40000000-0000-4000-8000-000000000001','{"mimetype":"application/pdf"}');
+  RAISE EXCEPTION 'Non-administrator must not upload compliance evidence';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
+END $nonadmin_upload$;
+RESET ROLE;
+
+SELECT set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',true);
+SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
+SELECT set_config('timovo.session_active','false',true);
+SET LOCAL ROLE authenticated;
+DO $revoked_upload$ BEGIN
+ BEGIN
+  INSERT INTO storage.objects(bucket_id,name,owner,metadata)
+  VALUES('service-area-compliance-evidence','denied/revoked.pdf','20000000-0000-4000-8000-000000000001','{"mimetype":"application/pdf"}');
+  RAISE EXCEPTION 'Revoked administrator session must not upload compliance evidence';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
+END $revoked_upload$;
+RESET ROLE;
+
+SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
+SELECT set_config('timovo.session_active','true',true);
 SELECT set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',true);
 SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
 SET LOCAL ROLE authenticated;
@@ -85,6 +135,7 @@ RESET ROLE;
 
 -- The uploader cannot approve their own evidence; a second MFA administrator can.
 SELECT set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',true);
+SELECT set_config('timovo.session_active','true',true);
 SET LOCAL ROLE authenticated;
 DO $self_review$ DECLARE v_id uuid; BEGIN
  SELECT id INTO v_id FROM evidence_test_ids;
@@ -98,6 +149,7 @@ END $self_review$;
 RESET ROLE;
 
 SELECT set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000001',true);
+SELECT set_config('timovo.session_active','true',true);
 SET LOCAL ROLE authenticated;
 -- Verified evidence must be attached to the matching check before approval can be saved.
 DO $approval$ DECLARE v_id uuid; v_checks jsonb; v_result jsonb; BEGIN
