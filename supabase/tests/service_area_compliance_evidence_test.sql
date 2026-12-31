@@ -109,8 +109,12 @@ DO $approval$ DECLARE v_id uuid; v_checks jsonb; v_result jsonb; BEGIN
   '10000000-0000-4000-8000-000000000001','car_ride',v_checks,'Evidence-backed test'
  );
  IF (v_result->>'saved')::boolean IS DISTINCT FROM true THEN RAISE EXCEPTION 'Verified evidence-backed approval did not save'; END IF;
- IF (private.timovo_service_area_compliance_snapshot('10000000-0000-4000-8000-000000000001','car_ride')->>'ready')::boolean IS DISTINCT FROM false THEN
+END $approval$;
+RESET ROLE;
+DO $snapshot$ DECLARE v_result jsonb; BEGIN
+ v_result:=private.timovo_service_area_compliance_snapshot('10000000-0000-4000-8000-000000000001','car_ride');
+ IF (v_result->>'ready')::boolean IS DISTINCT FROM false THEN
   RAISE EXCEPTION 'A city must remain not ready while seven mandatory checks are pending';
  END IF;
-END $approval$;
+END $snapshot$;
 ROLLBACK;
