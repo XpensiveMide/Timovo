@@ -35,6 +35,7 @@ checks={
  "payout candidate list excludes duplicate passenger charges and invalid FairFare rates": "select count(*) from public.trip_payment_attempts" in candidates and ")=1" in candidates and "q.commission_rate is not null" in candidates and "q.commission_rate between 0 and 0.25" in candidates,
  "only completed NGN trips qualify": "v_booking.status<>'completed'" in prepare and "v_booking.currency<>'NGN'" in prepare,
  "accepted offer, driver, vehicle and fare must match": "o.driver_id=v_booking.driver_id" in prepare and "o.vehicle_id=v_booking.vehicle_id" in prepare and "o.status='accepted'" in prepare,
+ "payout preparation and transfer claim accept only the driver-submitted fare": "v_booking.agreed_fare = o.offered_fare" in prepare and "v_booking.agreed_fare IN (o.offered_fare" not in prepare and "v_booking.agreed_fare=o.offered_fare" in claim_revalidation and "v_booking.agreed_fare IN (o.offered_fare" not in claim_revalidation,
  "consumed FairFare quote must match accepted offer": "q.consumed_offer_id=v_offer.id" in prepare and "q.consumed_at is not null" in prepare,
  "exactly one successful passenger payment is required": "if v_success_count<>1" in prepare and "v_payment.amount<>v_booking.agreed_fare" in prepare,
  "refunded or incomplete payments cannot fund payout": "v_payment.amount_refunded<>0" in prepare and "v_payment.paid_at is null" in prepare,
