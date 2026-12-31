@@ -57,6 +57,9 @@ INSERT INTO public.admin_users VALUES
 INSERT INTO public.service_cities VALUES('10000000-0000-4000-8000-000000000001','Nigeria');
 \ir ../migrations/20261231330000_require_verified_service_area_evidence.sql
 
+-- The migration commits its own transaction; start a fresh one so SET LOCAL
+-- and the authenticated administrator claims remain active for the RPC tests.
+BEGIN;
 SELECT set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',true);
 SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
 SET LOCAL ROLE authenticated;
