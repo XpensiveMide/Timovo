@@ -25,6 +25,7 @@ CREATE TABLE public.service_area_compliance(
  updated_at timestamptz not null default now(),
  unique(service_city_id,service_mode)
 );
+GRANT SELECT ON public.service_area_compliance TO authenticated;
 CREATE TABLE public.service_area_compliance_audit(
  id uuid primary key default gen_random_uuid(),
  service_city_id uuid not null references public.service_cities(id),
