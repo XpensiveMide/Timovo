@@ -119,3 +119,12 @@ Migration: `20261231270000_require_ekiti_motorcycle_riding_permit.sql`. Automate
 
 
 **Newer Ekiti vehicle-inspection publication checked:** the state's revised process PDF signed 29 December 2025 reiterates that private and commercial vehicles require a Vehicle Inspection Certificate, and lists the Ekiti State Internal Revenue Service contact route. Use this newer publication as the starting point, then confirm the current fees and checklist directly before onboarding vehicles: https://ekitistate.gov.ng/wp-content/uploads/saber/New/Regulatory_process_for_registration_for_Vehicle_Inspection_Certificate.pdf
+
+
+## 9. TIMOVO Ekiti vehicle-inspection implementation (development branch)
+
+The driver vehicle-document workflow now includes `ekiti_vehicle_inspection`. For any vehicle linked to a driver whose operating state is Ekiti, the latest inspection certificate must be approved and have a future expiry date before the vehicle can satisfy the server-side current-document gate. This applies regardless of whether the vehicle is used for car rides or motorcycle parcel delivery; the state's published inspection process covers private and commercial vehicles.
+
+The upload form requires a future expiry date and refuses this Ekiti-specific document type when the driver's operating state is not Ekiti. The administrator review RPC retains active-session and MFA checks, rejects superseded/expired evidence, and takes a rejected vehicle and its driver offline. A pending or expired latest certificate fails closed. The client display is informational; the database helper remains authoritative.
+
+Migration: `20261231280000_require_ekiti_vehicle_inspection_certificate.sql`. PostgreSQL regression scenarios cover missing/pending/current/expired evidence, non-Ekiti exemption, and administrator rejection. This is development-branch code only and has not been applied to production. Confirm the current Ekiti VIO certificate process, renewal period, issuing authority and acceptable evidence before approving any real applicant.
