@@ -11994,8 +11994,13 @@ async function loadDriverDashboard() {
     if(!["vehicle_registration","insurance","roadworthiness","ekiti_vehicle_inspection"].includes(type)){
       status.textContent="Choose a valid vehicle document type.";return;
     }
-    if(type==="ekiti_vehicle_inspection"&&String(driver.operating_state||"").trim().toLowerCase()!=="ekiti"){
-      status.textContent="The Ekiti Vehicle Inspection Certificate applies to vehicles registered for Ekiti operations. Select the applicable state document instead.";return;
+    if(type==="ekiti_vehicle_inspection"){
+      const {data:vehicleDriverContext,error:vehicleDriverContextError}=await db.from("drivers").select("operating_state").eq("id",uploadUserId).maybeSingle();
+      if(!isVehicleUploadContextCurrent())return;
+      if(vehicleDriverContextError||!vehicleDriverContext){status.textContent="Your operating state could not be confirmed. Refresh before uploading this document.";return;}
+      if(String(vehicleDriverContext.operating_state||"").trim().toLowerCase()!=="ekiti"){
+        status.textContent="The Ekiti Vehicle Inspection Certificate applies to vehicles registered for Ekiti operations. Select the applicable state document instead.";return;
+      }
     }
     if(["insurance","roadworthiness","ekiti_vehicle_inspection"].includes(type)&&(!validUntil||validUntil<=localDateString())){
       status.textContent="Enter a future expiry date for this document.";return;
@@ -13320,6 +13325,10 @@ async function loadDriverVehiclesInternal() {
   const requestId=++latestDriverVehicleListRequest;
   const isCurrent=()=>requestId===latestDriverVehicleListRequest&&currentUser?.id===ownerId&&window.timovoAccountRole==="driver";
   if(!area||!ownerId||window.timovoAccountRole!=="driver")return 0;
+  const {data:driverContext,error:driverContextError}=await db.from("drivers").select("operating_state").eq("id",ownerId).maybeSingle();
+  if(!isCurrent())return 0;
+  if(driverContextError||!driverContext){area.textContent="Your operating state could not be confirmed. Refresh before reviewing vehicle requirements.";return 0;}
+  const operatingState=String(driverContext.operating_state||"").trim().toLowerCase();
   area.innerHTML="<h3>Your registered vehicles</h3>";
   const {data,error}=await db.from("vehicles")
     .select("id,vehicle_type,make,model,color,plate_number,verification_status,review_note,created_at,vehicle_verification_documents(id,vehicle_id,document_type,review_status,review_note,submitted_at,valid_until)")
@@ -13554,7 +13563,7 @@ async function loadDriverVehiclesInternal() {
     const ekitiInspection=latest("ekiti_vehicle_inspection");
     const current=(doc,expiryRequired)=>!!doc&&doc.review_status==="approved"
       &&(expiryRequired?!!doc.valid_until&&doc.valid_until>today:(!doc.valid_until||doc.valid_until>today));
-    const isEkiti=String(driver?.operating_state||"").trim().toLowerCase()==="ekiti";
+    const isEkiti=operatingState==="ekiti";
     return current(registration,false)
       && current(insurance,true)
       && (!road||current(road,true))
