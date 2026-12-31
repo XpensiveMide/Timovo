@@ -72,7 +72,7 @@ revoke all on public.service_area_compliance_evidence from public,anon,authentic
 
 create or replace function public.admin_register_service_area_compliance_evidence(
  p_city_id uuid,p_service_mode text,p_check_key text,p_storage_object_id uuid,
- p_document_title text,p_issuing_authority text,p_reference_number text,
+ p_object_name text,p_document_title text,p_issuing_authority text,p_reference_number text,
  p_issued_at date,p_valid_until date
 ) returns jsonb language plpgsql security definer set search_path='' as $$
 declare v_object storage.objects%rowtype; v_id uuid;
@@ -95,7 +95,7 @@ begin
   raise exception 'Expired evidence cannot be registered as current evidence';
  end if;
  select * into v_object from storage.objects
- where id=p_storage_object_id and bucket_id='service-area-compliance-evidence';
+ where name=p_object_name and bucket_id='service-area-compliance-evidence' and owner=auth.uid();
  if not found then raise exception 'Uploaded private evidence file was not found'; end if;
  if lower(coalesce(v_object.metadata->>'mimetype','')) not in ('application/pdf','image/jpeg','image/png') then
   raise exception 'Evidence must be a PDF, JPEG or PNG file';
@@ -110,7 +110,7 @@ begin
  return jsonb_build_object('evidence_id',v_id,'review_status','pending');
 end;
 $$;
-revoke all on function public.admin_register_service_area_compliance_evidence(uuid,text,text,uuid,text,text,text,date,date) from public,anon;
+revoke all on function public.admin_register_service_area_compliance_evidence(uuid,text,text,text,text,text,text,date,date) from public,anon;
 grant execute on function public.admin_register_service_area_compliance_evidence(uuid,text,text,uuid,text,text,text,date,date) to authenticated;
 
 create or replace function public.admin_review_service_area_compliance_evidence(
@@ -143,6 +143,38 @@ end;
 $$;
 revoke all on function public.admin_review_service_area_compliance_evidence(uuid,text,text) from public,anon;
 grant execute on function public.admin_review_service_area_compliance_evidence(uuid,text,text) to authenticated;
+
+
+create or replace function public.admin_list_service_area_compliance_evidence(p_city_id uuid,p_service_mode text)
+returns jsonb language plpgsql security definer set search_path='' as $
+declare v_result jsonb;
+begin
+ if not private.timovo_session_is_active()
+    or coalesce((auth.jwt()->>'aal'),'aal1')<>'aal2'
+    or not exists(select 1 from public.admin_users where user_id=auth.uid()) then
+  raise exception 'Active administrator session with MFA is required' using errcode='42501';
+ end if;
+ if p_service_mode not in ('car_ride','motorcycle_parcel')
+    or not exists(select 1 from public.service_cities where id=p_city_id and country='Nigeria') then
+  raise exception 'Invalid city or service';
+ end if;
+ select coalesce(jsonb_agg(jsonb_build_object(
+  'id',e.id,'check_key',e.check_key,'document_title',e.document_title,
+  'issuing_authority',e.issuing_authority,'reference_number',e.reference_number,
+  'issued_at',e.issued_at,'valid_until',e.valid_until,'review_status',e.review_status,
+  'uploaded_by',e.uploaded_by,'uploaded_at',e.uploaded_at,
+  'reviewed_by',e.reviewed_by,'reviewed_at',e.reviewed_at,'review_note',e.review_note,
+  'object_name',o.name
+ ) order by e.uploaded_at desc),'[]'::jsonb)
+ into v_result
+ from public.service_area_compliance_evidence e
+ join storage.objects o on o.id=e.storage_object_id
+ where e.service_city_id=p_city_id and e.service_mode=p_service_mode;
+ return v_result;
+end;
+$;
+revoke all on function public.admin_list_service_area_compliance_evidence(uuid,text) from public,anon;
+grant execute on function public.admin_list_service_area_compliance_evidence(uuid,text) to authenticated;
 
 create or replace function private.timovo_service_area_compliance_snapshot(
  p_city_id uuid,p_service_mode text
@@ -208,7 +240,7 @@ begin
   end if;
   if v_status='approved' then
    v_expiry_text:=nullif(btrim(v_value->>'valid_until'),'');
-   if v_key in ('insurance_liability','vehicle_roadworthiness') and v_expiry_text is null then raise exception 'A valid expiry date is required for approved %',v_key; end if;
+   if v_key in ('insurance_liability','vehicle_roadworthiness') and (v_expiry_text is null or v_evidence.valid_until is null) then raise exception 'A valid expiry date on both the compliance record and uploaded evidence is required for approved %',v_key; end if;
    if v_expiry_text is not null then
     if v_expiry_text !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then raise exception 'Expiry date for % must use YYYY-MM-DD',v_key; end if;
     begin v_expiry:=v_expiry_text::date; exception when datetime_field_overflow or invalid_datetime_format then raise exception 'Expiry date for % is invalid',v_key; end;
