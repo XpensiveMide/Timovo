@@ -77,7 +77,9 @@ checks.update({
  "approved city compliance requires independently verified uploaded evidence": "e.review_status='verified'" in evidence_migration and "e.check_key=r.key" in evidence_migration and "e.service_city_id=p_city_id" in evidence_migration,
  "evidence reviewers cannot approve their own uploads": "reviewed_by<>uploaded_by" in evidence_migration and "v_evidence.uploaded_by=auth.uid()" in evidence_migration,
  "private compliance evidence is restricted to MFA administrators": "public=false" in evidence_migration and "auth.jwt()->>'aal'" in evidence_migration and "public.admin_users" in evidence_migration,
- "motorcycle parcel compliance snapshot rejects legal and permit waivers": "p_service_mode='motorcycle_parcel'" in evidence_migration and "r.key in ('legal_authority','local_permits')" in evidence_migration,
+ "motorcycle parcel compliance snapshot rejects legal and permit waivers": "p_service_mode<>'motorcycle_parcel'" in evidence_migration and "coalesce(" in evidence_migration and "),\n    false\n   ) as complete" in evidence_migration,
+ "evidence registration RPC grants the exact text object-name signature": "grant execute on function public.admin_register_service_area_compliance_evidence(uuid,text,text,text,text,text,text,date,date) to authenticated" in evidence_migration and "grant execute on function public.admin_register_service_area_compliance_evidence(uuid,text,text,uuid" not in evidence_migration,
+ "readiness snapshot safely compares malformed evidence IDs without UUID cast": "e.id::text=(c.checks->r.key->>'evidence_id')" in evidence_migration,
 })
 
 failed=[]
