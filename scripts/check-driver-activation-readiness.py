@@ -30,6 +30,18 @@ checks.update({
 })
 
 
+ekiti_permit = Path("supabase/migrations/20261231270000_require_ekiti_motorcycle_riding_permit.sql").read_text()
+app = Path("index.html").read_text(encoding="utf-8")
+checks.update({
+ "Ekiti motorcycle operators need a latest approved permit with future expiry": "'ekiti_riding_permit'" in ekiti_permit and "l.valid_until > ((now() at time zone 'Africa/Lagos')::date)" in ekiti_permit,
+ "Ekiti permit is required only when the driver has an approved motorcycle": "p.operating_state = 'ekiti'" in ekiti_permit and "lower(btrim(v.vehicle_type)) = 'motorcycle'" in ekiti_permit and "v.verification_status = 'approved'" in ekiti_permit,
+ "permit review uses the existing active-session and MFA safeguards": "private.timovo_session_is_active()" in ekiti_permit and "perform public.assert_admin_mfa()" in ekiti_permit,
+ "rejected Ekiti permit forces the driver offline": "'ekiti_riding_permit')" in ekiti_permit and "set is_available = false" in ekiti_permit,
+ "driver app offers a dedicated Ekiti riding-permit upload": '<option value="ekiti_riding_permit">' in app,
+ "driver app requires a future expiry date for the Ekiti permit": 'type==="ekiti_riding_permit"' in app and 'validUntil<=localDateString()' in app,
+ "client readiness checks current permit for approved Ekiti motorcycles": "requiresEkitiRidingPermit" in app and "hasCurrentEkitiPermit" in app,
+})
+
 failed=[]
 for name, ok in checks.items():
  print(("PASS" if ok else "FAIL") + " — " + name)
