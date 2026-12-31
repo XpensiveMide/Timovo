@@ -858,3 +858,12 @@ This read-only review narrows the unresolved FORCE RLS question: it is not merel
 - The trip-earnings payout idempotency test exercises the privileged provider-event path and verifies single ledger insertion, reversal recording, and resistance to stale/replayed events. The authenticated RLS integration tests separately verify owner visibility, revoked-session denial, unrelated-user denial and administrator MFA gating.
 - **FORCE ROW LEVEL SECURITY remains intentionally disabled and unresolved.** Do not add it based only on a security preference: the audited tables are postgres-owned and the current payout design uses owner-executed SECURITY DEFINER functions plus a trusted service-role provider-event path. Any future proposal must test table-owner behavior, each affected SECURITY DEFINER routine, and the service-role path in an isolated database first.
 - PR #136 remains draft, open and unmerged. The 27/27 result applies to the exact commit above. No production deployment, migration, grant/policy change, payment, payout, market activation or dispatch was performed. Physical Android device testing remains outstanding.
+
+
+## Final CI checkpoint for documentation commit 960f73f — 31 December 2026
+
+- All **27/27 pull-request workflow runs completed successfully**, with zero failed, cancelled or pending workflows for commit `960f73f38bee5ff38030dcb6cbc6bfcdbf031a04`.
+- The run includes passing financial RLS integration, private service-area evidence and independent-review tests, per-market launch-readiness PostgreSQL regression, Paystack refund reconciliation, trip-lifecycle security, profile-save refresh regression, driver application flow regression, migration collision guard, and support/admin recovery checks.
+- Android debug APK build, packaged APK smoke test and artifact upload all passed. The workflow's Android emulator install/launch step was **skipped**; physical-device install, launch, permissions, background-location behavior and real passenger/driver journeys remain unverified.
+- These results validate the exact development-branch commit only. They do not prove a full Supabase migration-chain replay, production deployment readiness, legal operating approval, live dispatch readiness, or live payment/payout readiness.
+- PR #136 remains open, draft and unmerged. No production deployment, production database/storage change, live payment, payout, market activation or dispatch was performed.
