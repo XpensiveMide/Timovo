@@ -30,6 +30,7 @@ Before approving a vehicle, check that its record contains:
 - An approved vehicle-registration document.
 - An approved, current insurance document.
 - If a roadworthiness document has been submitted, it must also be approved and current.
+- For vehicles linked to a driver whose operating state is Ekiti, the Ekiti Vehicle Inspection Certificate must also be submitted under `ekiti_vehicle_inspection`, approved, and unexpired. The expiry date is mandatory. A pending, rejected, superseded or expired latest certificate blocks vehicle readiness.
 
 The current database approval function requires make, model, colour, plate number, and the required current documents. A rejected required vehicle document can return an approved vehicle to pending and take its driver offline.
 
