@@ -99,7 +99,7 @@ do $ekiti_vio_rejected$ begin
 end $ekiti_vio_rejected$;
 do $$ begin
  if not (select is_available from public.drivers where id='11111111-1111-4111-8111-111111111111') then raise exception 'valid driver could not go online'; end if;
-end $;
+ end $$;
 
 -- A superseded Ekiti inspection submission cannot be approved by a direct row update.
 insert into public.vehicle_verification_documents(id,vehicle_id,driver_id,document_type,review_status,valid_until,submitted_at) values
