@@ -963,3 +963,9 @@ A fresh read-only query of the linked production role/catalog metadata corrects 
 - Confirmed remaining live gaps: direct financial read policies lack active-session/MFA coverage; payout-recipient TRUNCATE/REFERENCES/TRIGGER grants remain; passenger offer summaries do not recheck service compliance; scheduled stale-presence cleanup is absent; trip-share quota has no per-passenger serialization.
 - **67/67 unmatched branch migration files classified.** This does not mean all 67 should be replayed: classifications distinguish already-present, stronger/superseded, partial, missing and deferred features. Full details are in `docs/MIGRATION_EFFECT_LEDGER_20261231.md`.
 - Production schema, data, grants, cron, payments, payouts and dispatch were not changed.
+
+## Admin driver-update MFA correction — branch-only
+- Corrected the permissive-policy OR-composition gap with `20270101000100_enforce_aal2_for_admin_driver_updates.sql`, adding a restrictive UPDATE policy requiring AAL2 and an active TIMOVO session for admin users.
+- Added `supabase/tests/admin_driver_update_aal2_rls_test.sql`: admin AAL1 denied, admin AAL2+active session allowed, ordinary driver AAL1 self-update preserved, admin AAL2+inactive session denied.
+- Wired the fixture into core service-controls CI and the migration into the curated schema replay after session-security migrations.
+- **CI pending.** Branch-only; no production policy, migration or data changed.
