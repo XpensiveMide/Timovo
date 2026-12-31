@@ -117,7 +117,7 @@ BEGIN
       AND o.driver_id=v.driver_id
       AND o.vehicle_id=v_booking.vehicle_id
       AND o.status='accepted'
-      AND v_booking.agreed_fare IN (o.offered_fare,o.passenger_counter_fare,o.driver_counter_fare)
+      AND v_booking.agreed_fare=o.offered_fare
     ORDER BY o.created_at DESC
     LIMIT 1
     FOR SHARE;
