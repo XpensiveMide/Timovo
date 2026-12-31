@@ -969,3 +969,10 @@ A fresh read-only query of the linked production role/catalog metadata corrects 
 - Added `supabase/tests/admin_driver_update_aal2_rls_test.sql`: admin AAL1 denied, admin AAL2+active session allowed, ordinary driver AAL1 self-update preserved, admin AAL2+inactive session denied.
 - Wired the fixture into core service-controls CI and the migration into the curated schema replay after session-security migrations.
 - **CI pending.** Branch-only; no production policy, migration or data changed.
+
+## Financial direct-read policy composition correction — branch-only
+- Added `20270101000200_enforce_financial_read_restrictions.sql`: restrictive SELECT policies across payout ledger, payout transfers, payout recipients, payment disputes, cancellation compensation and refund requests.
+- The restrictive policy requires an active TIMOVO session and requires AAL2 whenever the caller is an administrator. It is ANDed with existing permissive policies, preventing a broad admin policy from bypassing the MFA/session boundary.
+- Added `supabase/tests/financial_read_restrictions_test.sql` covering broad permissive admin policies, admin AAL1 denial, admin AAL2 access, ordinary owner AAL1 access, and inactive-session denial across all six tables.
+- Added the fixture to core service-controls CI and the migration to the curated schema-replay sequence.
+- **CI pending.** Branch-only; production policies and data unchanged.
