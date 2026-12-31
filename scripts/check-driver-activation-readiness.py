@@ -42,6 +42,17 @@ checks.update({
  "client readiness checks current permit for approved Ekiti motorcycles": "requiresEkitiRidingPermit" in app and "hasCurrentEkitiPermit" in app,
 })
 
+ekiti_vio = Path("supabase/migrations/20261231280000_require_ekiti_vehicle_inspection_certificate.sql").read_text()
+checks.update({
+ "Ekiti vehicles require latest approved inspection certificate with future expiry": "'ekiti_vehicle_inspection'" in ekiti_vio and "l.valid_until > ((now() at time zone 'Africa/Lagos')::date)" in ekiti_vio,
+ "Ekiti inspection requirement is based on driver's operating state": "lower(btrim(d.operating_state)) as operating_state" in ekiti_vio and "operating_state = 'ekiti'" in ekiti_vio,
+ "Ekiti inspection approval retains active-session and MFA checks": "private.timovo_session_is_active()" in ekiti_vio and "perform public.assert_admin_mfa()" in ekiti_vio,
+ "rejected Ekiti inspection evidence takes vehicle and driver offline": "'ekiti_vehicle_inspection')" in ekiti_vio and "set is_available = false" in ekiti_vio and "set verification_status = 'pending'" in ekiti_vio,
+ "driver app offers Ekiti Vehicle Inspection Certificate upload": '<option value="ekiti_vehicle_inspection">' in app,
+ "driver app requires future expiry and state match for Ekiti inspection": 'type==="ekiti_vehicle_inspection"' in app and 'validUntil<=localDateString()' in app and 'vehicleDriverContext.operating_state' in app,
+ "client vehicle readiness requires current Ekiti inspection evidence": 'latest("ekiti_vehicle_inspection")' in app and '(!isEkiti||current(ekitiInspection,true))' in app,
+})
+
 failed=[]
 for name, ok in checks.items():
  print(("PASS" if ok else "FAIL") + " — " + name)
