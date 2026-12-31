@@ -307,7 +307,7 @@ do $$ begin
 end $$;
 commit;
 update public.service_cities set is_active=true;
-insert into public.bookings values('18181818-1818-4818-8818-181818181818','11111111-1111-4111-8111-111111111111','in_progress');
+insert into public.bookings(id,driver_id,vehicle_id,status) values('18181818-1818-4818-8818-181818181818','11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','in_progress');
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
