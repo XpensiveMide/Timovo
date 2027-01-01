@@ -105,3 +105,16 @@ Re-read branch migration `20261223141000_scheduled_trip_participant_reminders.sq
 ## Remaining hash and semantic-review boundary
 
 The manifest contains 387 branch migration entries. SHA-256 is populated for the 119 exact recovered historical source files; SHA-256 remains blank for 268 pre-existing branch migration files. Their Git blob SHA-1 values are recorded, but those are not substitutes for SHA-256. The 21 token-different pairs have individual classifications and notes in the drift-review CSV; focused semantic/dependency inspections now include the Paystack payout contract and cancellation-review privilege boundary. The remaining cases must not be called fully semantically verified merely because each has a classification. A complete hash pass and remaining object/function/policy dependency review are still open.
+
+
+## Branch migration source changed after inventory — route quota ACL — 1 January 2027
+
+The manifest's originally inventoried Git blob for `20261230140000_require_active_session_for_route_quota.sql` was `2296ba3e625740307c0b54e7a8b4f86cfd59f0bb`, but the current branch blob is `1f28c249b7dd254997c7eef846ed1cc199052022`. The mismatch was verified against the GitHub commit history, not treated as a hash-tool error.
+
+- Original migration commit: `945c0c429e3419c7efef61ac54e6a7347af96c64`.
+- Follow-up commit `07b62c551e8110cbbe3a0f7e28a50ad588392da3` added explicit revocation of the default PUBLIC/anon EXECUTE path and a grant to authenticated.
+- Follow-up commit `62e67ee00d51884f3864ab976a6686374638bedf` clarified why revoking PUBLIC is necessary: otherwise anon inherits EXECUTE even without a direct anon grant.
+- The current migration requires an active TIMOVO session inside the SECURITY DEFINER function, revokes EXECUTE from PUBLIC and anon, and grants it to authenticated. This is a security-relevant correction to the branch migration source.
+- The migration has no production registry match in the manifest. Do not infer that the historical version was applied to production. Keep both original and current Git blob identities in the audit trail; hash the exact current branch text separately. Do not silently overwrite the original inventory evidence.
+
+Disposition: current branch source is the candidate for disposable from-zero replay; confirm its effective function ACL and active-session behavior in the isolated replay. This is a branch-source revision, not permission to modify production or replay against production.
