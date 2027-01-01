@@ -1241,3 +1241,8 @@ Scope limitation: this is the custom curated feature replay, **not** a replay of
 - All 31 duplicate-group files have baseline dispositions (28 normalized registry-name matches, three direct catalog/function-effect confirmations). The earlier 67 unmatched branch files have per-file classifications in the effect ledger; nine newer migrations have per-file dispositions in `docs/MIGRATION_HISTORY_RECONCILIATION_20270101.md`.
 - Remaining R0: recover and verify missing historical SQL sources or approve a formal immutable schema baseline + forward-only migration manifest with source hashes, dependencies and explicit replay actions. Do not rewrite production history or bulk apply the 76 unmatched files.
 - PR #136 remains open, draft and unmerged. Production remains unchanged. Physical Android acceptance, staging E2E, CAC/legal, driver/city operations, Paystack sandbox and independent production security/release gates remain open.
+
+
+### Migration inventory artifacts — 1 January 2027
+
+Created `docs/MIGRATION_BRANCH_INVENTORY_20270101.csv` (267 branch SQL rows) and `docs/MIGRATION_PRODUCTION_SOURCE_GAP_20270101.csv` (119 production registry entries without a same-named branch source). Git blob SHA-1 is recorded accurately; SHA-256 source hashes remain blank pending hashing exact source bytes. All replay dispositions remain HOLD or baseline-skip until source/effect/dependency review is approved. This is not yet an executable manifest and does not close R0.
