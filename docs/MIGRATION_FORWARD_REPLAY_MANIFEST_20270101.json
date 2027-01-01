@@ -5061,5 +5061,31 @@
       "matching_branch_filename": "",
       "recovery_status": "RECOVERED_EXACT_FROM_PRODUCTION_REGISTRY_STATEMENTS_BASELINE_PRESENT_EXCLUDE_FROM_FORWARD_REPLAY"
     }
-  ]
+  ],
+  "validation": {
+    "fresh_curated_schema_replay": {
+      "status": "passed",
+      "run_id": 53095568482,
+      "job_id": 164417441839,
+      "commit": "2e03e5ae1f8bc678963507d5540d0c9568d2237f",
+      "completed_at": "2027-01-01",
+      "schema_baseline": "read-only production schema and Storage settings restored into disposable local Supabase",
+      "curated_feature_migrations": "passed",
+      "single_active_session": "passed",
+      "vehicle_arrangement_dispatch_presence": "passed",
+      "fairfare_active_session_route_quota": "passed",
+      "held_financial_direct_read_migration": "passed in rollback-only transaction",
+      "financial_policy_assertions": "9 expected policies; active session checks; admin membership and AAL2; restrictive refund policy preserved",
+      "disposable_stack_shutdown": "passed",
+      "historical_scope": "not a from-zero replay of all historical migrations; recovered baseline-present migrations excluded from forward replay"
+    },
+    "pull_request_checks": {
+      "commit": "2e03e5ae1f8bc678963507d5540d0c9568d2237f",
+      "pull_request_number": 136,
+      "event": "pull_request",
+      "successful": 28,
+      "failed": 0,
+      "pending": 0
+    }
+  }
 }
