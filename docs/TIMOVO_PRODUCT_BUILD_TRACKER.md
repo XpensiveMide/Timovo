@@ -1204,3 +1204,11 @@ The two payout functions are the exception: deployed `admin-initiate-driver-payo
 GitHub Actions run **53062250616** completed successfully on feature-branch commit `c1d8eb25833614281acf5e4d6cfc9f1e24f4abd1`. It confirmed the read-only production schema snapshot and Storage policy capture, started a disposable local Supabase stack, restored the schema-only baseline, replayed the curated feature migrations not already present in the live schema, applied the single-active-session controls, and passed the configured Auth/TOTP MFA/private Storage, passenger/driver booking, FairFare, trip-chat, public trip-share, motorcycle parcel PIN/evidence, safety-compliance and launch-readiness checks. The stack was stopped successfully.
 
 Scope limitation: this is the custom curated feature replay, **not** a replay of every historical branch migration or proof that all 258 branch migration files can be replayed in canonical order. The run did not apply migrations to production. Later branch-only payout Edge Function live-lock changes are covered by their separate payout safety CI, which remains pending.
+
+
+## Isolated schema replay workflow correction and executable gate assertions — 1 January 2027
+
+- Added a disposable-database SQL assertion step that checks the actual replayed `private.timovo_can_view_booking(uuid)` and `public.customer_get_driver_offer_summary(uuid,uuid)` definitions contain exact `car_ride`/`motorcycle_parcel` compliance gates plus current driver licence and vehicle-document checks. It also verifies the passenger offer RPC is executable by authenticated users and not anonymous users.
+- The first schema-replay workflow invocation after this addition failed before creating a job. Inspection found two duplicate top-level YAML `concurrency` keys in the workflow. Removed the duplicate and retained one non-cancelling per-PR/ref concurrency group. This is a workflow-definition correction; the corrected run is now queued and must still complete.
+- Latest branch commit: `0b399d08a847de7022e853a1ecc44d40d7dca38e`. Current PR checks and the corrected schema-replay runs are queued; no new pass is claimed.
+- No production database, grants, data, payment or deployment changed.
