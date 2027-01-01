@@ -3,7 +3,7 @@
   "generated_on": "2027-01-01",
   "repository": "XpensiveMide/Timovo",
   "branch": "product/complete-workspace-structure",
-  "verified_head": "40f1552319dc93a0f216cb8513f6df2d900b2e19",
+  "verified_head": "bb5e3e9901dd9cd943a3c028b5b42b783fa67f84",
   "evidence": {
     "branch_migration_file_count": 268,
     "production_registry_record_count": 310,
@@ -30,7 +30,9 @@
     "post_latest_dispatch_arrangement_guard": {
       "migration": "20270101001000_require_vehicle_arrangement_for_dispatch_presence.sql",
       "git_blob_sha1": "87d322641f43656044b1a013d86ff77036ff3afa",
-      "status": "branch_only_not_replayed_or_ci_verified"
+      "status": "migration_included_in_curated_replay_and_behavioral_assertions_added; fresh_run_pending",
+      "replay_workflow": "TIMOVO custom schema replay (feature branch only)",
+      "behavioral_test": "temporary-table trigger test checks invalid online insert/update rejected and offline no_vehicle intake accepted"
     }
   },
   "hash_semantics": {
