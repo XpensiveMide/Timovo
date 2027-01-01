@@ -466,3 +466,14 @@ These are fresh production observations from read-only queries. No SQL, Auth con
 ### Follow-up: RLS no-policy advisory classification
 
 A read-only privilege check covered all 16 tables returned by the `rls_enabled_no_policy` advisory. Every table had RLS enabled, zero policies, and **no direct SELECT/INSERT/UPDATE/DELETE grants to either `anon` or `authenticated`**. This supports classifying the current no-policy warnings as deny-by-default rather than a direct-client exposure. This does not assess service-role access or privileged function paths; those remain governed by the function and server-side review. No grants or policies were changed.
+
+
+### Follow-up: production financial-table policy composition
+
+A fresh read-only `pg_policies` inspection confirms the production gap documented for migration `20261231004000_require_active_sessions_for_financial_direct_reads.sql`:
+
+- `driver_payout_ledger`: two permissive SELECT policies. Driver-own reads check only `driver_id = auth.uid()`; admin reads check only membership in `admin_users`. Neither checks the active TIMOVO session; the admin policy also lacks AAL2. Because the policies are permissive, their predicates are OR-combined.
+- `driver_payout_transfers`, `driver_payout_recipients`, and `driver_cancellation_compensations`: owner-only SELECT policies lack active-session checks.
+- `driver_payment_disputes`: owner-only SELECT uses a scalar auth.uid subquery but lacks active-session validation.
+
+The branch migration `20261231004000_require_active_sessions_for_financial_direct_reads.sql` replaces these owner policies with active-session checks and requires active session + admin membership + AAL2 for direct admin ledger/transfer/recipient reads. It is held from production rollout pending the full migration-effect/dependency approval process; no production policy was changed. The earlier `20261229070000` ledger-only migration is superseded by this broader five-table migration and must not be applied independently.
