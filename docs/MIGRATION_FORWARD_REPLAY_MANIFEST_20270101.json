@@ -185,7 +185,7 @@
   },
   "hash_semantics": {
     "branch_blob_sha1": "Git blob object identifier (SHA-1); not a SHA-256 digest",
-    "source_sha256": "Computed and independently checked against exact current branch SQL text for 355 of 387 branch migration files; remaining hashes are pending. Where source drift was found, original inventory blob identity is retained separately."
+    "source_sha256": "Computed and independently checked against exact current branch SQL text for 360 of 387 branch migration files; remaining hashes are pending. Where source drift was found, original inventory blob identity is retained separately."
   },
   "replay_policy": {
     "preserve_historical_files": true,
@@ -4113,7 +4113,7 @@
       "production_registry_match": "no",
       "production_registry_version": "",
       "duplicate_version_group": "no",
-      "source_sha256": "",
+      "source_sha256": "d512dd9f41a2467f61e2b9d7e217264a485b61f6e020b5dec1399e5dd1354023",
       "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
     },
     {
@@ -4124,7 +4124,7 @@
       "production_registry_match": "no",
       "production_registry_version": "",
       "duplicate_version_group": "no",
-      "source_sha256": "",
+      "source_sha256": "2e2ea77942f71c387e79eb0f66c23e78f926b7ef40ef640c4021c861c35a5973",
       "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
     },
     {
@@ -4135,7 +4135,7 @@
       "production_registry_match": "no",
       "production_registry_version": "",
       "duplicate_version_group": "no",
-      "source_sha256": "",
+      "source_sha256": "26d98ff7357e17dd46a654d64d5244e7b5fc17e768983f9bc522edb25dac513b",
       "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
     },
     {
@@ -4146,7 +4146,7 @@
       "production_registry_match": "no",
       "production_registry_version": "",
       "duplicate_version_group": "no",
-      "source_sha256": "",
+      "source_sha256": "568ef94975f787e1f01fc9412c0257ee6654adf5205f5992821611ba7dfd1a3c",
       "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
     },
     {
@@ -4157,7 +4157,7 @@
       "production_registry_match": "no",
       "production_registry_version": "",
       "duplicate_version_group": "no",
-      "source_sha256": "",
+      "source_sha256": "b99039a56d9bfca03188fc73c587f94ef637186f371415834067d7dd8bf3dba6",
       "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
     },
     {
