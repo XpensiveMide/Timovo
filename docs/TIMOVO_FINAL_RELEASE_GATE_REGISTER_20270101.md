@@ -445,6 +445,5 @@ The curated schema replay now explicitly applies `20270101001000_require_vehicle
 
 ## R0 corrected replay and current PR checks — 1 January 2027
 
-<success>Not applicable</success>
 
 Fresh corrected custom schema replay run `53093097751` / job `164409054780` passed all steps, including the explicit vehicle-arrangement migration and PostgreSQL behavioral assertions, Auth/TOTP, Storage, RLS, fare, booking, trip-share, parcel and compliance checks, and clean disposable-stack shutdown. All 28/28 PR workflows for tested code head `3afdf8edde69c4248333ff1229970de7359e4876` completed successfully; zero failed. This validates the curated baseline-forward replay only. The 119 historical production migration source gaps remain unresolved; R0 is not a from-zero historical replay. No production DB changes, merge or deployment occurred.
