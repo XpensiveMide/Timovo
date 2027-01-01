@@ -40,7 +40,7 @@ assert.ok(app.includes('db.rpc("admin_review_driver_cancellation"'),"Admin cance
 assert.ok(app.includes('db.rpc("admin_review_driver_payment_dispute"'),"Admin payment review is not wired.");
 assert.ok(app.includes('if(target==="adminDriverProtection")'),"Existing Driver Protection admin navigation must remain connected.");
 assert.ok(app.includes('"adminCancelReviewRows","adminPaymentDisputeRows"'),"Admin review queue data must clear when MFA locks.");
-console.log("Admin driver protection review contract tests passed.");
+
 
 const paidGuard=readFileSync("supabase/migrations/20261223030500_block_paid_dispute_closure_without_payout_ledger.sql","utf8").toLowerCase();
 assert.ok(paidGuard.includes("driver-paid closure is unavailable until timovo has a verified payout record"),"Do not allow a paid closure without a verified payout ledger.");
@@ -68,3 +68,5 @@ assert.ok(actorClassification.includes("new.cancelled_by=old.customer_id"),"Pass
 assert.ok(actorClassification.includes("admin_or_system"),"Admin/system cancellations must be classified.");
 assert.ok(actorClassification.includes("unknown"),"Unknown cancellation actors must remain representable.");
 assert.ok(actorNormalization.includes("admin_or_system"),"Final actor constraint must allow admin/system classification.");
+
+console.log("Admin driver protection review contract tests passed.");
