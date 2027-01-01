@@ -9,7 +9,9 @@ on:
       - "supabase/migrations/20261223043600_support_case_admin_activity_timeline.sql"
       - "supabase/migrations/20261223043700_preserve_support_internal_notes_after_admin_deletion.sql"
       - "supabase/migrations/20261223043800_support_case_high_priority_tier.sql"
+      - "supabase/migrations/20270101000800_rate_limit_customer_support_case_intake.sql"
       - "supabase/tests/support_case_triage_test.sql"
+      - "supabase/tests/support_case_intake_rate_limit_test.sql"
       - ".github/workflows/support-case-triage-regression.yml"
   pull_request:
     paths:
@@ -18,7 +20,9 @@ on:
       - "supabase/migrations/20261223043500_support_case_audit_and_admin_triage.sql"
       - "supabase/migrations/20261223043600_support_case_admin_activity_timeline.sql"
       - "supabase/migrations/20261223043700_preserve_support_internal_notes_after_admin_deletion.sql"
+      - "supabase/migrations/20270101000800_rate_limit_customer_support_case_intake.sql"
       - "supabase/tests/support_case_triage_test.sql"
+      - "supabase/tests/support_case_intake_rate_limit_test.sql"
       - ".github/workflows/support-case-triage-regression.yml"
 permissions:
   contents: read
@@ -67,12 +71,14 @@ jobs:
           psql "$DB" -v ON_ERROR_STOP=1 -f supabase/migrations/20261223043600_support_case_admin_activity_timeline.sql
           psql "$DB" -v ON_ERROR_STOP=1 -f supabase/migrations/20261223043700_preserve_support_internal_notes_after_admin_deletion.sql
           psql "$DB" -v ON_ERROR_STOP=1 -f supabase/migrations/20261223043800_support_case_high_priority_tier.sql
-      - name: Verify customer isolation and support lifecycle
+          psql "$DB" -v ON_ERROR_STOP=1 -f supabase/migrations/20270101000800_rate_limit_customer_support_case_intake.sql
+      - name: Verify customer isolation, support lifecycle and intake rate limit
         env:
           PGPASSWORD: postgres
         run: |
           DB="postgresql://postgres@localhost:5432/timovo_test"
           psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/support_case_test.sql
           psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/support_case_triage_test.sql
+          psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/support_case_intake_rate_limit_test.sql
       - name: Verify front-end support controls
         run: node scripts/test_support_triage.mjs
