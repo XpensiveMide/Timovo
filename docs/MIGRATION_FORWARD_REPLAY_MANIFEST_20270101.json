@@ -185,7 +185,7 @@
   },
   "hash_semantics": {
     "branch_blob_sha1": "Git blob object identifier (SHA-1); not a SHA-256 digest",
-    "source_sha256": "Computed and independently checked against exact current branch SQL text for 387 of 387 branch migration files; remaining hashes are pending. Post-inventory branch edits retain initial_inventory_git_blob_sha1 separately and are re-hashed against current exact text."
+    "source_sha256": "Computed and independently checked against the exact current branch SQL text for all 387 of 387 branch migration files. Where a branch source changed after initial inventory, the original Git blob identity is retained in initial_inventory_git_blob_sha1 and source_sha256 is recomputed from the current exact text."
   },
   "replay_policy": {
     "preserve_historical_files": true,
