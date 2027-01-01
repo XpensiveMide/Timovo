@@ -402,3 +402,8 @@ A source review caught a test-harness privilege-context error: the regression at
 - The complete source gap remains open: recover and verify the 119 missing historical migration bodies, or formally adopt an immutable schema baseline plus a reviewed forward-only manifest with dependencies and source hashes. No migration history rewriting, production DB mutation, or blind bulk replay.
 - PR #136 remains open, draft and unmerged. Production Cloudflare Pages, Supabase, Edge Functions, payment settings and live operations remain unchanged.
 - R0 is **partially advanced**: curated replay passed and collision/unmatched dispositions are documented; canonical historical source/manifest reconciliation remains open. R1–R6 remain as previously registered. No physical Android device acceptance is claimed.
+
+
+### Machine-readable migration inventories — 1 January 2027
+
+Added `docs/MIGRATION_BRANCH_INVENTORY_20270101.csv` (267 branch migration rows) and `docs/MIGRATION_PRODUCTION_SOURCE_GAP_20270101.csv` (119 production registry rows without same-named branch sources). The branch inventory includes Git blob SHA-1, normalized registry mapping, collision flags and fail-closed HOLD/skip dispositions. It does **not** claim SHA-256: the `source_sha256` column is intentionally blank pending hashing of exact source bytes. These are audit inventories, not an executable migration manifest. R0 remains open until source recovery/baseline approval, dependency review, hashes and complete isolated replay evidence are finished.
