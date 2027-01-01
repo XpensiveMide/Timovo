@@ -93,7 +93,7 @@ The feature-branch head `f5497d0161ae910c1f9638cd4072902cb4768e00` completed all
 
 The custom schema replay was run as workflow `53104006842`, job `164443766083`. It restored a read-only production public/private schema and Storage settings into disposable local Supabase, replayed only feature migrations absent from the baseline, ran the session, dispatch-arrangement, scheduled-reminder, FairFare, financial rollback-only, and payout webhook integration checks, and shut down the disposable stack successfully. This is a curated baseline-forward replay; it is not a from-zero replay of every historical migration. No production migration was applied.
 
-The forward replay manifest has been refreshed to this exact head and records the 28/28 check cycle, replay run/job IDs, and Android build outcome. Its existing historical inventory and per-file dispositions remain unchanged. The manifest still explicitly records that SHA-256 digests for the 268 pre-existing branch migration files have not been computed; do not describe the full 387-file inventory as SHA-256 verified.
+The forward replay manifest was refreshed at that earlier checkpoint. Its hash state has since advanced: the current manifest records SHA-256 digests for all 387 of 387 current branch migration SQL files. The earlier 268-unhashed statement below is historical and superseded by the latest manifest; it must not be used as the current hash status.
 
 The branch remains open and unmerged. The historical token-difference review still has 21 cases requiring semantic/dependency review beyond lexical classification; the latest payout and cancellation-boundary notes are additional focused inspections, not a claim that all 21 are closed.
 
@@ -104,7 +104,7 @@ Re-read branch migration `20261223141000_scheduled_trip_participant_reminders.sq
 
 ## Remaining hash and semantic-review boundary
 
-The manifest contains 387 branch migration entries. SHA-256 is populated for the 119 exact recovered historical source files; SHA-256 remains blank for 268 pre-existing branch migration files. Their Git blob SHA-1 values are recorded, but those are not substitutes for SHA-256. The 21 token-different pairs have individual classifications and notes in the drift-review CSV; focused semantic/dependency inspections now include the Paystack payout contract and cancellation-review privilege boundary. The remaining cases must not be called fully semantically verified merely because each has a classification. A complete hash pass and remaining object/function/policy dependency review are still open.
+The current manifest contains 387 branch migration entries and non-empty SHA-256 values for all 387 exact current branch SQL texts. Git blob SHA-1 values are retained separately; post-inventory source edits preserve the original blob identity in initial_inventory_git_blob_sha1 and hash the current branch text independently. Hash completion does not close semantic review: the 21 token-different source pairs remain classified individually, and unresolved function/policy/dependency questions must be closed with object-level evidence and isolated tests before replay approval.
 
 
 ## Branch migration source changed after inventory — route quota ACL — 1 January 2027
@@ -175,3 +175,16 @@ Disposition: this is a required schema/function dependency alignment, not a cosm
 Compared the branch function `admin_upsert_service_area_compliance` in `20261223090000_safety_rate_limits_and_area_compliance_register.sql` with the exact archived production registry source. The historical function declares `v_existing jsonb`, but never reads or assigns it. The branch removes only that unused declaration. The active-session/AAL2/admin checks, service-mode validation, Nigerian service-area validation, eight compliance-key checks, status/evidence-note validation, upsert, audit insert and return value remain the same.
 
 Disposition: semantically neutral cleanup. No behavior change, test change or production migration is required for this difference.
+
+## Payout candidate read-model consistency correction — 1 January 2027
+
+A follow-up review found that 20261223064000_admin_trip_earnings_payout_candidates.sql still allowed agreed_fare to match any of offered_fare, passenger_counter_fare, or driver_counter_fare, while the later payout preparation and transfer-claim functions had been tightened to require the driver's original offered_fare. This could expose a passenger/driver counteroffer booking as an apparent payout candidate even though preparation would reject it.
+
+The feature-branch migration 20261231260000_reconcile_driver_set_fare_payouts.sql now also replaces admin_list_trip_earnings_payout_candidates with the same exact b.agreed_fare = o.offered_fare condition, while retaining the commission-range and exactly-one-successful-Paystack-payment filters. Its SQL regression fixture now loads the original candidate-list migration and asserts:
+- one valid driver-set fare with one successful payment is listed, including the 25% commission boundary;
+- duplicate successful payment attempts are excluded;
+- a refunded successful attempt plus another successful attempt is excluded;
+- commission above 25% is excluded; and
+- a passenger counteroffer is not exposed as a driver-set payout candidate.
+
+The migration and test were committed to the feature branch; the manifest's current source hash for the modified migration was refreshed, retaining its original inventory blob separately. The new regression has not yet been reported as CI-passed. No production database, payout, payment configuration, Edge Function or deployment was changed. Live payouts remain disabled pending full CI, staging and release approval.
