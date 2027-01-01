@@ -232,3 +232,8 @@ Added development-branch migration `20270101000200_enforce_financial_read_restri
 Added `supabase/tests/financial_read_restrictions_test.sql` with deliberately broad permissive admin policies and checks for admin AAL1 denial, admin AAL2 access, ordinary owner AAL1 access, and inactive-session denial across all six tables. Wired the fixture into core service-controls CI and the migration into curated schema replay.
 
 **Status: branch-only, CI pending.** No production policies, grants, data, or financial records were changed.
+ 
+
+## Driver payment-dispute concurrency correction — 1 January 2027
+
+Production read-only inspection found no existing active duplicate driver payment disputes, but the table had no partial unique index for active states. The RPC performed a check-then-insert without locking the completed booking, so concurrent submissions could race. Development branch migration `20270101000300_prevent_duplicate_active_driver_payment_disputes.sql` adds a partial unique index on `(booking_id, driver_id)` for `open`, `investigating`, and `needs_information`; it fails safely rather than deleting or rewriting any pre-existing duplicate records. The replacement RPC locks the driver's completed booking before checking for an active dispute and maps a unique-index race to a clear duplicate-dispute error. The migration is included in the curated isolated schema-replay workflow. Branch-only; no production database change.
