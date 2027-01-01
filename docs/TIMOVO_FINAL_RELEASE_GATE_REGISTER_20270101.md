@@ -412,3 +412,12 @@ Added `docs/MIGRATION_BRANCH_INVENTORY_20270101.csv` (267 branch migration rows)
 ### Final three historical migration dispositions — 1 January 2027
 
 The inventory-to-ledger cross-check identified three older unmatched files not explicitly named in the earlier ledger batches. Read-only source/catalog review is now recorded in `docs/MIGRATION_EFFECT_LEDGER_20261231.md`: (1) the legacy fare-offer migration must **not** be applied because it would replace the production FairFare quote-bound flow with a weaker no-quote RPC; (2) pickup coordinate columns, range/pair constraint and pending-booking index already exist; (3) the trimmed 1–1000 trip-message constraint already exists. With these dispositions, all 67 older unmatched branch files are individually classified; the nine newer migrations are separately classified in the migration-history reconciliation. This is effect classification only, not a bulk replay authorization.
+
+
+### Latest documentation-head PR verification — 1 January 2027
+
+- PR head `9f297e6be285d298712b07ac2fb6178d54714f48`: **28/28 PR checks completed successfully, zero failures, zero cancellations, zero unfinished checks**.
+- The latest custom schema replay was run `53087978878`, job `164393706813`. All replay steps passed: read-only schema/Storage baseline capture, disposable local stack startup, schema-only restore, curated feature migration replay, single-active-session validation, all configured Auth/TOTP/private Storage, privacy, RLS, passenger/driver/FairFare/trip chat, trip-share, motorcycle parcel, launch/compliance/dispatch and booking-visibility tests, plus successful stack shutdown.
+- Scope limitation: this is a curated feature replay against a read-only production schema-only baseline, not a canonical from-zero replay of every historical migration. It does not close the 119-source recovery/baseline-manifest portion of R0.
+- The latest Android build/package smoke workflow also passed; it does not constitute emulator or physical-device acceptance. Physical Android acceptance remains open.
+- PR #136 remains open, draft and unmerged. Production Cloudflare Pages, production Supabase, Edge Functions, Paystack configuration, dispatch and live money movement remain unchanged.
