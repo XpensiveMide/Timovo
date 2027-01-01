@@ -194,10 +194,89 @@ jobs:
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270101000700_gate_passenger_offer_summary_on_service_compliance.sql
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270101000800_rate_limit_customer_support_case_intake.sql
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270101000900_audit_and_lock_trip_safety_report_review_states.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270101001000_require_vehicle_arrangement_for_dispatch_presence.sql
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000300_disable_legacy_counteroffer_rpcs.sql
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/single_session_guard_assertions.sql
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/single_session_rls_integration.sql
           echo "Single-session migrations, catalog assertions, and live/revoked RLS tests passed against the schema-only production snapshot."
+
+      - name: Verify vehicle arrangement is required for dispatch presence
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $catalog$
+          DECLARE
+            guard oid := to_regprocedure('private.timovo_guard_dispatch_vehicle_arrangement()');
+          BEGIN
+            IF guard IS NULL THEN
+              RAISE EXCEPTION 'Vehicle-arrangement dispatch guard function is missing';
+            END IF;
+            IF has_function_privilege('anon', guard, 'EXECUTE')
+              OR has_function_privilege('authenticated', guard, 'EXECUTE') THEN
+              RAISE EXCEPTION 'Trigger-only vehicle-arrangement guard must not be client-executable';
+            END IF;
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_trigger t
+              WHERE t.tgrelid='public.drivers'::regclass
+                AND t.tgname='timovo_guard_dispatch_vehicle_arrangement'
+                AND NOT t.tgisinternal
+            ) THEN
+              RAISE EXCEPTION 'Driver vehicle-arrangement dispatch trigger is missing';
+            END IF;
+          END
+          $catalog$;
+
+          CREATE TEMP TABLE timovo_vehicle_arrangement_probe (
+            id integer PRIMARY KEY,
+            is_available boolean NOT NULL,
+            vehicle_arrangement text
+          );
+          CREATE TRIGGER timovo_vehicle_arrangement_probe_guard
+          BEFORE INSERT OR UPDATE OF is_available, vehicle_arrangement
+          ON timovo_vehicle_arrangement_probe
+          FOR EACH ROW
+          EXECUTE FUNCTION private.timovo_guard_dispatch_vehicle_arrangement();
+
+          DO $behavior$
+          BEGIN
+            BEGIN
+              INSERT INTO timovo_vehicle_arrangement_probe
+                VALUES (1,true,'no_vehicle');
+              RAISE EXCEPTION 'Invalid no_vehicle online insert unexpectedly succeeded';
+            EXCEPTION WHEN OTHERS THEN
+              IF SQLERRM='Invalid no_vehicle online insert unexpectedly succeeded' THEN RAISE; END IF;
+              IF SQLERRM NOT LIKE 'A valid vehicle arrangement is required%' THEN RAISE; END IF;
+            END;
+
+            INSERT INTO timovo_vehicle_arrangement_probe
+              VALUES (1,true,'own_vehicle');
+
+            BEGIN
+              UPDATE timovo_vehicle_arrangement_probe
+              SET vehicle_arrangement='no_vehicle'
+              WHERE id=1;
+              RAISE EXCEPTION 'Invalid online arrangement update unexpectedly succeeded';
+            EXCEPTION WHEN OTHERS THEN
+              IF SQLERRM='Invalid online arrangement update unexpectedly succeeded' THEN RAISE; END IF;
+              IF SQLERRM NOT LIKE 'A valid vehicle arrangement is required%' THEN RAISE; END IF;
+            END;
+
+            UPDATE timovo_vehicle_arrangement_probe
+            SET is_available=false, vehicle_arrangement='no_vehicle'
+            WHERE id=1;
+
+            IF NOT EXISTS (
+              SELECT 1 FROM timovo_vehicle_arrangement_probe
+              WHERE id=1 AND is_available=false AND vehicle_arrangement='no_vehicle'
+            ) THEN
+              RAISE EXCEPTION 'Offline no_vehicle application-intake state was not preserved';
+            END IF;
+          END
+          $behavior$;
+          SQL
+          echo "Dispatch presence trigger catalog, ACL and behavior checks passed."
 
       - name: Verify scheduled reminder function client execution is revoked
         if: steps.source.outputs.available == 'true'
