@@ -242,5 +242,104 @@ DO $nonwaivable_checks$ DECLARE v_checks jsonb; BEGIN
   IF SQLERRM NOT LIKE 'This compliance category cannot be waived for this service%' THEN RAISE; END IF;
  END;
 END $nonwaivable_checks$;
+
+RESET ROLE;
+
+-- Evidence registration must reject an invalid MIME type, a file owned by
+-- another administrator, and evidence that was already expired at registration.
+SELECT set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000001',true);
+SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
+SELECT set_config('timovo.session_active','true',true);
+SET LOCAL ROLE authenticated;
+DO $invalid_evidence$ DECLARE v_name text; BEGIN
+ INSERT INTO storage.objects(bucket_id,name,owner,metadata)
+ VALUES('service-area-compliance-evidence','test/invalid.txt','30000000-0000-4000-8000-000000000001','{"mimetype":"text/plain"}')
+ RETURNING name INTO v_name;
+ BEGIN
+  PERFORM public.admin_register_service_area_compliance_evidence(
+   '10000000-0000-4000-8000-000000000001','car_ride','local_permits',v_name,
+   'Invalid file','Relevant authority',null,current_date,null
+  );
+  RAISE EXCEPTION 'Unsupported evidence MIME type must be rejected';
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM NOT LIKE 'Evidence must be a PDF, JPEG or PNG%' THEN RAISE; END IF;
+ END;
+
+ INSERT INTO storage.objects(bucket_id,name,owner,metadata)
+ VALUES('service-area-compliance-evidence','test/wrong-owner.pdf','20000000-0000-4000-8000-000000000001','{"mimetype":"application/pdf"}')
+ RETURNING name INTO v_name;
+ BEGIN
+  PERFORM public.admin_register_service_area_compliance_evidence(
+   '10000000-0000-4000-8000-000000000001','car_ride','local_permits',v_name,
+   'Wrong owner file','Relevant authority',null,current_date,null
+  );
+  RAISE EXCEPTION 'Evidence uploaded by another account must be rejected';
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM NOT LIKE 'Uploaded private evidence file was not found%' THEN RAISE; END IF;
+ END;
+
+ INSERT INTO storage.objects(bucket_id,name,owner,metadata)
+ VALUES('service-area-compliance-evidence','test/expired.pdf','30000000-0000-4000-8000-000000000001','{"mimetype":"application/pdf"}')
+ RETURNING name INTO v_name;
+ BEGIN
+  PERFORM public.admin_register_service_area_compliance_evidence(
+   '10000000-0000-4000-8000-000000000001','car_ride','local_permits',v_name,
+   'Expired permit','Relevant authority','EXPIRED-001',current_date-30,current_date-1
+  );
+  RAISE EXCEPTION 'Expired evidence must not be registered as current';
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM NOT LIKE 'Expired evidence cannot be registered as current evidence%' THEN RAISE; END IF;
+ END;
+END $invalid_evidence$;
+RESET ROLE;
+
+-- Evidence from another city or service must not be attached to a compliance
+-- decision, even when it was independently verified by a different admin.
+INSERT INTO public.service_cities(id,country)
+VALUES('10000000-0000-4000-8000-000000000002','Nigeria');
+
+SELECT set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',true);
+SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
+SELECT set_config('timovo.session_active','true',true);
+SET LOCAL ROLE authenticated;
+DO $upload_other_city$ DECLARE v_name text; v_result jsonb; BEGIN
+ INSERT INTO storage.objects(bucket_id,name,owner,metadata)
+ VALUES('service-area-compliance-evidence','other-city/car-ride/legal-authority/letter.pdf',
+ '20000000-0000-4000-8000-000000000001','{"mimetype":"application/pdf"}')
+ RETURNING name INTO v_name;
+ v_result:=public.admin_register_service_area_compliance_evidence(
+  '10000000-0000-4000-8000-000000000002','car_ride','legal_authority',v_name,
+  'Other city authority letter','Relevant regulator','CITY-002',current_date,null
+ );
+ INSERT INTO evidence_test_ids VALUES((v_result->>'evidence_id')::uuid);
+END $upload_other_city$;
+RESET ROLE;
+
+SELECT set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000001',true);
+SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
+SELECT set_config('timovo.session_active','true',true);
+SET LOCAL ROLE authenticated;
+DO $wrong_city_link$ DECLARE v_id uuid; v_checks jsonb; BEGIN
+ SELECT id INTO v_id FROM evidence_test_ids ORDER BY id DESC LIMIT 1;
+ PERFORM public.admin_review_service_area_compliance_evidence(v_id,'verified','Second administrator checked issuing authority');
+ v_checks:=jsonb_build_object(
+  'legal_authority',jsonb_build_object('status','approved','note','Evidence intentionally linked to the wrong city','evidence_id',v_id),
+  'local_permits',jsonb_build_object('status','pending','note','','evidence_id',null),
+  'insurance_liability',jsonb_build_object('status','pending','note','','evidence_id',null),
+  'driver_verification',jsonb_build_object('status','pending','note','','evidence_id',null),
+  'vehicle_roadworthiness',jsonb_build_object('status','pending','note','','evidence_id',null),
+  'safety_plan',jsonb_build_object('status','pending','note','','evidence_id',null),
+  'emergency_response',jsonb_build_object('status','pending','note','','evidence_id',null),
+  'customer_support',jsonb_build_object('status','pending','note','','evidence_id',null)
+ );
+ BEGIN
+  PERFORM public.admin_upsert_service_area_compliance(
+   '10000000-0000-4000-8000-000000000001','car_ride',v_checks,'Wrong-city evidence must fail'
+  );
+  RAISE EXCEPTION 'Evidence for another city must not be accepted';
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM NOT LIKE 'Evidence for legal_authority must be verified, current and linked to this city and service%' THEN RAISE; END IF;
+ END;
+END $wrong_city_link$;
 RESET ROLE;
 ROLLBACK;
