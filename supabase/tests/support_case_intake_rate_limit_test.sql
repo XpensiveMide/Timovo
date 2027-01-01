@@ -1,0 +1,49 @@
+-- Support intake rate limit: three customer-originated cases per hour.
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+select set_config('request.jwt.claims','{"aal":"aal1","session_id":"f0000000-0000-4000-8000-000000000002"}',false);
+set role authenticated;
+do $support_intake_rate_limit$
+declare v_count integer;
+begin
+  if not exists (
+    select 1 from pg_trigger
+    where tgname='support_case_intake_rate_limit_before_insert'
+      and tgrelid='public.support_cases'::regclass
+      and not tgisinternal
+  ) then
+    raise exception 'Support intake rate-limit trigger is missing';
+  end if;
+  if has_table_privilege('authenticated','private.support_case_intake_rate_limits','SELECT')
+    or has_table_privilege('authenticated','private.support_case_intake_rate_limits','INSERT')
+    or has_table_privilege('anon','private.support_case_intake_rate_limits','SELECT') then
+    raise exception 'Support intake counters must not be directly accessible';
+  end if;
+
+  -- support_case_test has already opened one case for this customer.
+  perform public.customer_open_support_case(
+    null,'other','Second synthetic issue','A second synthetic support request.'
+  );
+  perform public.customer_open_support_case(
+    null,'other','Third synthetic issue','A third synthetic support request.'
+  );
+  begin
+    perform public.customer_open_support_case(
+      null,'other','Fourth synthetic issue','A fourth synthetic support request.'
+    );
+    raise exception 'Fourth customer support case unexpectedly succeeded';
+  exception when sqlstate 'P0001' then
+    if sqlerrm not like 'For abuse prevention, you can open up to three new support cases per hour%' then
+      raise;
+    end if;
+  end;
+
+  select request_count into v_count
+  from private.support_case_intake_rate_limits
+  where user_id='11111111-1111-4111-8111-111111111111';
+  if v_count<>3 then
+    raise exception 'Expected exactly three accepted support cases in the active window, found %',v_count;
+  end if;
+end;
+$support_intake_rate_limit$;
+reset role;
+select 'PASS: support intake is atomically limited to three cases per user per hour' as test_result;
