@@ -4,7 +4,7 @@ This is the consolidated release decision register for PR #136. It separates bra
 
 ## Current engineering baseline
 
-- PR: [#136](https://github.com/XpensiveMide/Timovo/pull/136), branch `product/complete-workspace-structure`, latest verified head `a1a4d17c71f62a52514eee22ed89f2195ad138f9`.
+- PR: [#136](https://github.com/XpensiveMide/Timovo/pull/136), branch `product/complete-workspace-structure`, last fully validated head `a1a4d17c71f62a52514eee22ed89f2195ad138f9`; later dispatch-arrangement changes are pending fresh CI.
 - Latest pull-request workflow inventory: **28 completed, 28 successful, zero failures**. The custom schema replay completed successfully after all baseline restore, selected feature migration, Auth/TOTP, Storage, RLS, passenger/driver, fare, parcel, compliance and dispatch checks passed; disposable stack shutdown also succeeded.
 - The final three pending workflows were inspected individually and completed successfully: inline JavaScript/single-session validation, support-case triage security, and TIMOVO syntax/safety checks.
 - The Android workflow compiled a debug APK, passed the packaged APK smoke test and uploaded the artifact. Its emulator install/launch step was skipped because the workflow input `run_emulator=true` was not enabled. No physical Android handset test has been evidenced.
@@ -430,3 +430,9 @@ The inventory-to-ledger cross-check identified three older unmatched files not e
 - The schema replay workflow assertion now documents that the anon privilege check also detects inherited PUBLIC EXECUTE. Latest branch commit: `9b0db44e283fb4a37d4e8c0a99035d2155ffb161`.
 - GitHub returned no push- or pull_request-triggered workflow run for that commit at the time of inspection. The earlier replay run `53091114058` remains failed at the FairFare ACL step; all later steps were skipped. Therefore the ACL correction and downstream replay tests are **not yet verified** on the latest head. Do not count the previous 28/28 result from an older head as current.
 - PR #136 remains open, draft and unmerged. No production database, Cloudflare Pages deployment, payment configuration, live dispatch or money movement was changed.
+
+
+
+## Dispatch presence arrangement guard — follow-up update
+
+The branch now includes `20270101001000_require_vehicle_arrangement_for_dispatch_presence.sql` and static regression assertions in `scripts/test_dispatch_service_area_gate.mjs`. The trigger prevents online status when the declared arrangement is missing or `no_vehicle`; the cleanup avoids taking drivers offline while they have an accepted, arrived or in-progress booking. This is a branch-only change and has not been replayed or validated by a fresh CI run. The prior 28/28 CI result and curated schema replay result refer to the earlier verified head `a1a4d17c71f62a52514eee22ed89f2195ad138f9`, not this new change. R0 therefore remains open.
