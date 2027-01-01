@@ -3,7 +3,7 @@
   "generated_on": "2027-01-01",
   "repository": "XpensiveMide/Timovo",
   "branch": "product/complete-workspace-structure",
-  "verified_head": "9b83ce177902ddbdfbc004eea2d356752a822d9e",
+  "verified_head": "e53bbc69d0cf2659ce72252abd3bbe813e3429a1",
   "evidence": {
     "branch_migration_file_count": 387,
     "production_registry_record_count": 310,
@@ -14,23 +14,26 @@
     "files_in_duplicate_groups": 31,
     "malformed_timestamp_prefixes": 0,
     "latest_pr_checks": {
-      "completed": 28,
-      "passed": 28,
+      "completed": 26,
+      "passed": 26,
       "failed": 0,
-      "conclusion": "success",
-      "verified_head": "d17bed3a6a5d8d09069030e8cef9a74a0ef9a1f1"
+      "in_progress": 1,
+      "pending": 1,
+      "conclusion": "in_progress",
+      "verified_head": "e53bbc69d0cf2659ce72252abd3bbe813e3429a1"
     },
     "curated_schema_replay": {
       "conclusion": "success",
-      "workflow_run_id": 53097200915,
-      "job_id": 164422341287,
-      "verified_head": "d17bed3a6a5d8d09069030e8cef9a74a0ef9a1f1",
+      "workflow_run_id": 53100008451,
+      "job_id": 164430661929,
+      "verified_head": "c61cdcdee719add6cc50bb506787e2539d41b54e",
       "baseline": "read-only production schema-only dump",
       "environment": "disposable local Supabase",
       "full_historical_replay": false,
       "held_financial_direct_read_migration": "20261231004000_require_active_sessions_for_financial_direct_reads.sql",
       "held_financial_direct_read_rollback_test": "passed; nine policy assertions; active-session and admin AAL2 checks; restrictive refund policy preserved; explicit transaction rollback",
       "vehicle_arrangement_migration_included": true,
+      "payout_webhook_integration_test": "passed in a separately created disposable database; generated driver_net column, successful ledger insert, duplicate success, reversal, duplicate reversal, stale events, earnings statement totals, and transaction rollback",
       "all_replay_steps": "passed",
       "disposable_stack_shutdown": "passed"
     },
@@ -128,6 +131,17 @@
       "branch_fix": "supabase/migrations/20261223065000_idempotent_trip_earnings_transfer_webhooks.sql",
       "branch_status_guard_helper": "supabase/migrations/20261229120000_guard_payout_transfer_status_transitions.sql",
       "release_blocker": "Do not enable live driver payouts until this correction is approved, deployed, and verified end-to-end in staging."
+    },
+    "payout_transfer_integration_test": {
+      "test_file": "supabase/tests/trip_earnings_payout_ledger_idempotency_test.sql",
+      "workflow_file": ".github/workflows/full-schema-replay.yml",
+      "status": "passed",
+      "workflow_run_id": 53100008451,
+      "job_id": 164430661929,
+      "code_head": "c61cdcdee719add6cc50bb506787e2539d41b54e",
+      "database": "timovo_payout_integration_test",
+      "disposable_database_dropped": true,
+      "assertions": "generated driver_net is computed by PostgreSQL; duplicate success is idempotent; reversal is recorded once; stale pending cannot reopen failed/reversed transfer; earnings statement separates reversed net; transaction rolled back"
     }
   },
   "hash_semantics": {
@@ -5142,6 +5156,16 @@
       "successful": 28,
       "failed": 0,
       "pending": 0
+    },
+    "latest_pr_check_snapshot": {
+      "commit": "e53bbc69d0cf2659ce72252abd3bbe813e3429a1",
+      "pull_request_number": 136,
+      "event": "pull_request",
+      "successful": 26,
+      "failed": 0,
+      "in_progress": 1,
+      "pending": 1,
+      "conclusion": "in_progress"
     }
   }
 }
