@@ -161,9 +161,32 @@ Deno.serve(async (req) => {
     if (data.id != null) update.provider_refund_id = String(data.id);
     if (refundReference) update.provider_refund_reference = refundReference;
     if (refundStatus === "processed") update.processed_at = data.refunded_at ?? new Date().toISOString();
-    const { error: updateError } = await admin.from("trip_refund_requests").update(update)
-      .eq("id", request.id).neq("status", "processed");
+    // Compare-and-set the exact status we matched above. This closes the
+    // read/check/write race where an older provider event could otherwise
+    // overwrite a newer transition after both handlers read the same row.
+    const { data: updatedRequest, error: updateError } = await admin.from("trip_refund_requests")
+      .update(update)
+      .eq("id", request.id)
+      .eq("status", request.status)
+      .select("id,status")
+      .maybeSingle();
     if (updateError) return new Response("Could not update refund status", { status: 500 });
+    if (!updatedRequest) {
+      // Another webhook may have won the compare-and-set. Re-read before
+      // deciding whether this is a harmless duplicate/stale event or retryable.
+      const { data: currentRequest, error: currentRequestError } = await admin.from("trip_refund_requests")
+        .select("id,status")
+        .eq("id", request.id)
+        .maybeSingle();
+      if (currentRequestError || !currentRequest) {
+        return new Response("Could not confirm refund status after concurrent update", { status: 503 });
+      }
+      if (currentRequest.status === refundStatus ||
+          !canApplyRefundWebhookTransition(currentRequest.status, refundStatus)) {
+        return new Response("Duplicate or stale refund event ignored", { status: 200 });
+      }
+      return new Response("Refund status changed concurrently; retry webhook", { status: 409 });
+    }
 
     if (refundStatus === "processed") {
       let providerTotals;
