@@ -17,7 +17,8 @@ CREATE OR REPLACE FUNCTION private.timovo_session_is_active() RETURNS boolean LA
 $session$;
 GRANT USAGE ON SCHEMA auth,private,storage TO authenticated;
 CREATE TEMP TABLE evidence_test_ids(id uuid primary key);
-GRANT SELECT,INSERT ON evidence_test_ids TO authenticated;
+CREATE TEMP TABLE evidence_test_other_city(id uuid primary key);
+GRANT SELECT,INSERT ON evidence_test_ids,evidence_test_other_city TO authenticated;
 GRANT EXECUTE ON FUNCTION auth.uid(),auth.jwt(),private.timovo_session_is_active() TO authenticated;
 CREATE TABLE public.admin_users(user_id uuid primary key);
 -- The storage RLS policy checks administrator membership as authenticated.
@@ -311,7 +312,7 @@ DO $upload_other_city$ DECLARE v_name text; v_result jsonb; BEGIN
   '10000000-0000-4000-8000-000000000002','car_ride','legal_authority',v_name,
   'Other city authority letter','Relevant regulator','CITY-002',current_date,null
  );
- INSERT INTO evidence_test_ids VALUES((v_result->>'evidence_id')::uuid);
+ INSERT INTO evidence_test_other_city VALUES((v_result->>'evidence_id')::uuid);
 END $upload_other_city$;
 RESET ROLE;
 
@@ -320,7 +321,7 @@ SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
 SELECT set_config('timovo.session_active','true',true);
 SET LOCAL ROLE authenticated;
 DO $wrong_city_link$ DECLARE v_id uuid; v_checks jsonb; BEGIN
- SELECT id INTO v_id FROM evidence_test_ids ORDER BY id DESC LIMIT 1;
+ SELECT id INTO v_id FROM evidence_test_other_city;
  PERFORM public.admin_review_service_area_compliance_evidence(v_id,'verified','Second administrator checked issuing authority');
  v_checks:=jsonb_build_object(
   'legal_authority',jsonb_build_object('status','approved','note','Evidence intentionally linked to the wrong city','evidence_id',v_id),
