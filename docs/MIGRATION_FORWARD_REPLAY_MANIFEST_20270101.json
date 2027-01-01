@@ -3,7 +3,7 @@
   "generated_on": "2027-01-01",
   "repository": "XpensiveMide/Timovo",
   "branch": "product/complete-workspace-structure",
-  "verified_head": "e671542a4e18c65eeacca740ee6cfc917f090d5d",
+  "verified_head": "334bf0d8f3eb3dbf94a9604a7fdec7362d176589",
   "evidence": {
     "branch_migration_file_count": 387,
     "production_registry_record_count": 310,
@@ -183,10 +183,7 @@
       "emulator_install_and_launch": "skipped"
     }
   },
-  "hash_semantics": {
-    "branch_blob_sha1": "Git blob object identifier (SHA-1); not a SHA-256 digest",
-    "source_sha256": "Computed and independently checked against the exact current branch SQL text for all 387 of 387 branch migration files. Where a branch source changed after initial inventory, the original Git blob identity is retained in initial_inventory_git_blob_sha1 and source_sha256 is recomputed from the current exact text."
-  },
+  "hash_semantics": "SHA-256 values are computed from exact UTF-8 text for all 387 branch migration files. Each recorded Git blob SHA-1 was independently compared with the branch tree at verified_head; all 387 matched. The one source changed after the prior hash inventory (20261231230000_reconcile_driver_cancellation_mfa_and_actor_role.sql) was rehashed from current exact text and its current Git blob recorded; the original inventory blob remains in initial_inventory_git_blob_sha1.",
   "replay_policy": {
     "preserve_historical_files": true,
     "rewrite_or_reprefix_duplicate_versions": false,
