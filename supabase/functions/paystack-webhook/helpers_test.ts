@@ -1,6 +1,7 @@
 import {
   aggregateProcessedRefunds,
   canApplyRefundWebhookTransition,
+  isConcurrentRefundEventStale,
   matchUniqueRefundRequest,
   parseRefundWebhookAmount,
   fetchAuthoritativeProcessedRefundTotal,
@@ -287,4 +288,17 @@ Deno.test("uses legacy HMAC only when the modern signature header is absent", as
   const headers = new Headers({ "x-paystack-signature": legacyDigest });
   const accepted = await verifyPaystackSignature(raw, headers, undefined, "legacy-secret", 1796900000);
   if (!accepted) throw new Error("Expected legacy-only signature to remain supported");
+});
+
+
+Deno.test("concurrent refund compare-and-set losers ignore duplicate and stale events", () => {
+  if (!isConcurrentRefundEventStale("processed", "pending")) {
+    throw new Error("A stale pending event must not overwrite processed");
+  }
+  if (!isConcurrentRefundEventStale("processing", "processing")) {
+    throw new Error("A duplicate event is harmless");
+  }
+  if (isConcurrentRefundEventStale("processing", "processed")) {
+    throw new Error("A valid forward transition should remain retryable");
+  }
 });
