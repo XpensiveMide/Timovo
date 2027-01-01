@@ -1027,3 +1027,14 @@ A fresh read-only query of the linked production role/catalog metadata corrects 
 - Added regression tests for modern-header downgrade rejection and legacy-only compatibility. Commits: `bcec2738`, `1af012da`, `605a1119`.
 - No GitHub Actions workflow run was returned for the new test commit in push or PR event queries. Tests are added but not yet CI-verified. No deployment or production secret/configuration change.
 - Persistent event ID dedupe, concurrent refund transition atomicity, request bounds, provider retry behavior and isolated Edge Runtime tests remain open. R0/R2/R5/R6 remain open.
+
+
+## Paystack refund webhook concurrency and payload bounds — 1 January 2027
+
+The refund handler previously read a request status, checked the transition in application code, then updated by request ID while excluding only `processed`. Concurrent out-of-order notifications could therefore race between the read and write. The branch now performs a compare-and-set update constrained by both refund request ID and the exact previously-read status. If the conditional update loses, it re-reads the row and classifies a duplicate/stale event as safely ignored, a valid forward transition as retryable (409), and read failure as retryable (503). Added a pure regression test for duplicate/stale/forward concurrent outcomes.
+
+The webhook body is now streamed with a 1 MiB hard cap; declared oversized bodies are rejected and streamed bodies exceeding the cap are cancelled with HTTP 413 before signature verification/JSON parsing. Content-length decimal validation is corrected. This limits memory exposure from oversized webhook requests.
+
+Commits: compare-and-set handler `d9241b12`; bounded-body handler `ec4b4511`; transition helper `6a001c3a`; regression tests `f05015cf`; integrated handler `3680a2d8` (current code head at review time). GitHub Actions returned no push or pull-request workflow runs for the integrated handler commit, so the new tests and runtime changes are not yet CI-verified. No deployment or production database change occurred.
+
+Still open: durable Paystack event-ID receipt/deduplication, isolated Edge Runtime execution, verified Paystack test-mode webhook delivery/retry, and review of transfer-event out-of-order transitions. State-based refund idempotency and compare-and-set now reduce race risk but are not a substitute for durable event receipt storage. R0/R2/R5/R6 remain open.
