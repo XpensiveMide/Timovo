@@ -1126,3 +1126,17 @@ Read-only inspection covered all five production Storage buckets and the `storag
 Positive findings: driver and vehicle documents are private, owner-scoped for driver reads, and administrator reads require AAL2 plus an active TIMOVO session. Drivers may delete only their own unrecorded uploads; recorded verification evidence cannot be removed through that policy. Vehicle-document uploads additionally validate the path's driver and vehicle ownership/vehicle-arrangement evidence through the private helper. Parcel evidence is private; only assigned non-admin drivers can upload while an express trip is active, participants can read only evidence recorded against their shared booking, and admin reads require MFA. Voice-note uploads are limited to active trip participants and the authenticated-session restrictive policy applies to all authenticated object operations. Profile-photo writes/updates/deletes are owner-folder scoped; public reads are intentional.
 
 No broad cross-user document read/write policy was identified in this pass. This is policy-source inspection, not an object-level adversarial test or MIME-content validation test. No bucket settings, Storage policies, objects or files were changed.
+
+
+## Remaining administrative workflow RPC review — 1 January 2027
+
+Inspected six further production administrative SECURITY DEFINER RPCs: driver-cancellation review, driver-payment-dispute review, trip-safety-report review, service-city activation/deactivation, support-case triage and service-area compliance upsert. The individually reviewed sample is now **67 of 86** authenticated-executable SECURITY DEFINER functions; **19 remain**. All six have explicit function-level search_path settings.
+
+Positive findings: all six require an active TIMOVO session and administrator MFA/AAL2, directly or via the shared assertion. Driver cancellation decisions use a conditional update limited to pending/needs-information states. Payment-dispute decisions lock the dispute and only mark a driver-paid resolution when a matching successful payout ledger record exists. Safety-report review locks the report and notifies the reporter when status changes. City deactivation also takes matching drivers offline. Support triage locks the open case, writes a private internal note and creates a corresponding audit event.
+
+Two material controls remain open:
+
+- Live `admin_upsert_service_area_compliance` still treats free-text notes as evidence for `approved` and permits `not_required` for all eight controls. This is not independently verified evidence. The branch evidence workflow and explicit parcel compliance migrations are the required correction; do not activate services from the live free-text status alone.
+- Live `admin_review_trip_safety_report` locks and updates the report and notifies the reporter, but this function body does not append a dedicated immutable status-transition audit event or enforce a one-way review state machine. Add explicit transition rules and an append-only audit event in branch staging, preserving authorized re-review if policy requires it.
+
+No production changes were made. R0/R2/R6 remain open.
