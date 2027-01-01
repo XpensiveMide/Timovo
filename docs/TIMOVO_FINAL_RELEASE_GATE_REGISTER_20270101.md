@@ -436,3 +436,8 @@ The inventory-to-ledger cross-check identified three older unmatched files not e
 ## Dispatch presence arrangement guard — follow-up update
 
 The branch now includes `20270101001000_require_vehicle_arrangement_for_dispatch_presence.sql` and static regression assertions in `scripts/test_dispatch_service_area_gate.mjs`. The trigger prevents online status when the declared arrangement is missing or `no_vehicle`; the cleanup avoids taking drivers offline while they have an accepted, arrived or in-progress booking. This is a branch-only change and has not been replayed or validated by a fresh CI run. The prior 28/28 CI result and curated schema replay result refer to the earlier verified head `a1a4d17c71f62a52514eee22ed89f2195ad138f9`, not this new change. R0 therefore remains open.
+
+
+## R0 dispatch vehicle-arrangement replay update — 1 January 2027
+
+The curated schema replay now explicitly applies `20270101001000_require_vehicle_arrangement_for_dispatch_presence.sql` and runs a disposable PostgreSQL trigger behavior test for invalid online insert/update rejection and offline `no_vehicle` application intake. The new replay run for commit `bb5e3e9901dd9cd943a3c028b5b42b783fa67f84` is pending; do not mark this migration validated until its job completes successfully. R0 remains open; 119 historical production migration source gaps remain unresolved. No production migration, merge or deployment has been performed.
