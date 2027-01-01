@@ -447,3 +447,17 @@ The curated schema replay now explicitly applies `20270101001000_require_vehicle
 
 
 Fresh corrected custom schema replay run `53093097751` / job `164409054780` passed all steps, including the explicit vehicle-arrangement migration and PostgreSQL behavioral assertions, Auth/TOTP, Storage, RLS, fare, booking, trip-share, parcel and compliance checks, and clean disposable-stack shutdown. All 28/28 PR workflows for tested code head `3afdf8edde69c4248333ff1229970de7359e4876` completed successfully; zero failed. This validates the curated baseline-forward replay only. The 119 historical production migration source gaps remain unresolved; R0 is not a from-zero historical replay. No production DB changes, merge or deployment occurred.
+
+
+## Fresh read-only production Supabase advisory review — 1 January 2027
+
+Project `xgtqeoeuxlvqwyqyolki` reports `ACTIVE_HEALTHY`. The Supabase security linter reports no critical security findings. Its warning/info inventory is not a penetration-test result and must be reviewed by category:
+
+- **SECURITY DEFINER grants:** 80 public SECURITY DEFINER functions are executable by authenticated. 78 contain `private.timovo_session_is_active()`; one of the remaining functions is the intentional token-based public trip-share resolver; the other is `fairfare_consume_route_quota()`, which only checks `auth.uid()` in production. The branch contains `20261230140000_require_active_session_for_route_quota.sql` to close this stale-session quota-consumption gap. It remains branch-only and has not been applied to production. All 80 have function-level search_path configuration. The trip-share resolver is the one anon-executable SECURITY DEFINER function and is intentionally public, with strict token format/hash, expiry/revocation, trip-state and fresh-location checks.
+- **Auth setting:** leaked-password protection is disabled. Enablement is an Auth configuration change and remains an external production release action; it was not changed during this review.
+- **RLS/performance:** Supabase reports 13 auth-initplan warnings. They map exactly to the 13 policies recreated with scalar subqueries in branch migration `20261223180000_optimize_auth_rls_initplans.sql`. Production still reports the warnings, so the branch fix is not deployed.
+- **Multiple permissive policies:** two SELECT policy pairs are reported on `driver_payout_ledger` and `parcel_delivery_claims`. These appear to represent separate admin and owner/participant access paths; preserve their OR semantics if optimizing. No policy consolidation was performed.
+- **RLS enabled without policies:** 16 tables are flagged. This can be intentional for private/internal tables or tables whose direct client privileges are revoked; each table's grants and access path must be checked before treating the advisory as a defect.
+- **Health:** no health findings were returned. Critical-severity security query returned no findings.
+
+These are fresh production observations from read-only queries. No SQL, Auth configuration, grants, policies, keys, records or deployment settings were changed. The fixes noted above remain branch-side evidence only. Production release remains blocked on the documented gates and explicit authorization.
