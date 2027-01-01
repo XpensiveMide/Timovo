@@ -63,4 +63,5 @@ assert.match(passengerOfferSummary,/b\.service_type='ride'/i);
 assert.match(passengerOfferSummary,/b\.service_type='express'/i);
 assert.match(passengerOfferSummary,/public\.driver_has_current_license\(d\.id\)/i);
 assert.match(passengerOfferSummary,/public\.vehicle_has_current_documents\(v\.id\)/i);
+assert.match(passengerOfferSummary,/d\.vehicle_arrangement = ANY\s*\(\s*ARRAY\['own_vehicle','partner_vehicle','rented_leased'\]::text\[\]\s*\)/i);
 assert.match(passengerOfferSummary,/revoke all on function public\.customer_get_driver_offer_summary\(uuid,uuid\) from public,anon/i);
