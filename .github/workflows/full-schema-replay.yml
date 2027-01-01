@@ -246,6 +246,7 @@ jobs:
             IF position('private.timovo_session_is_active()' in definition) = 0 THEN
               RAISE EXCEPTION 'FairFare route quota routine is missing the active-session check';
             END IF;
+            -- The anon check also detects an inherited PUBLIC EXECUTE grant.
             IF NOT has_function_privilege('authenticated', routine, 'EXECUTE')
               OR has_function_privilege('anon', routine, 'EXECUTE') THEN
               RAISE EXCEPTION 'FairFare route quota EXECUTE grants are incorrect';
