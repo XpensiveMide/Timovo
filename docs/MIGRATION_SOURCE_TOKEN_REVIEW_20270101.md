@@ -74,3 +74,14 @@ The earlier note about a possible `pending/otp → rejected` webhook transition 
 Therefore, the previously suggested `pending/otp → rejected` test is **not justified by the documented Paystack flow** and should not be added as an assumed valid transition. The concrete review question is instead whether TIMOVO actually configures Paystack URL approval. If it does not, remove or explicitly quarantine the unsupported `rejected` webhook input and keep the standard webhook status contract limited to the documented events/statuses. If URL approval is configured, model and test `received → pending/rejected/blocked` explicitly, including timeout and retry behavior. Confirm this from TIMOVO's actual Paystack configuration before changing the state machine. No production configuration or database was changed.
 
 Official references checked: Paystack Developers, “How Transfers Work” (https://paystack.com/docs/transfers/how-transfers-work/) and “Single Transfers” (https://paystack.com/docs/transfers/single-transfers/). The docs distinguish the merchant URL-approval response from the standard transfer webhook event set.
+
+
+## Cancellation-review migration boundary security review — 1 January 2027
+
+Inspected the exact branch SQL for `20261223023000_driver_cancellation_protection_review_ledger.sql`, `20261223025500_admin_mfa_driver_protection_review_workflow.sql`, and `20261223030000_store_driver_payment_resolution_reference.sql`.
+
+- The first migration grants authenticated users SELECT/INSERT/UPDATE/DELETE and installs an `admin_manage_cancellation_reviews FOR ALL` RLS policy based only on membership in `admin_users`; that policy does not check active session or AAL2.
+- The immediately following migration revokes authenticated INSERT/UPDATE/DELETE, removes the broad admin policy, and replaces administrator review with SECURITY DEFINER RPCs that require an active TIMOVO session and AAL2.
+- The subsequent migration adds the dispute resolution reference and defines the payment-dispute review RPC with the same active-session/AAL2 gate.
+
+This confirms the recorded issue is a **migration-boundary exposure**, not a missing final-state control. Preserve the existing production final state. For any true from-empty rebuild, do not expose the intermediate broad DML policy to application traffic: use a reviewed, transactionally safe rebuild/maintenance sequence or a new forward-only hardening plan. Do not rewrite already-applied migration history or replay these baseline-present migrations over production. No live database was queried or changed in this follow-up inspection.
