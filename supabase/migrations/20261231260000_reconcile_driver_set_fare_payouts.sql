@@ -319,3 +319,73 @@ END;
 $function$;
 REVOKE ALL ON FUNCTION public.admin_claim_driver_payout_transfer(uuid) FROM public,anon;
 GRANT EXECUTE ON FUNCTION public.admin_claim_driver_payout_transfer(uuid) TO authenticated;
+
+
+-- Keep the admin candidate read model aligned with preparation and claim:
+-- only the fare originally submitted by the driver is eligible. Legacy
+-- counteroffer columns remain for historical compatibility, never payout.
+CREATE OR REPLACE FUNCTION public.admin_list_trip_earnings_payout_candidates(p_limit integer default 50)
+RETURNS TABLE(booking_id uuid,driver_id uuid,agreed_fare numeric,trip_completed_at timestamptz,pickup text,destination text,city text)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path=''
+AS $function$
+BEGIN
+ IF NOT private.timovo_session_is_active()
+    OR auth.uid() IS NULL
+    OR NOT EXISTS(SELECT 1 FROM public.admin_users a WHERE a.user_id=auth.uid())
+    OR coalesce(auth.jwt()->>'aal','aal1')<>'aal2' THEN
+  RAISE EXCEPTION 'Administrator MFA required' USING errcode='42501';
+ END IF;
+ RETURN QUERY
+ SELECT b.id,b.driver_id,b.agreed_fare,b.trip_completed_at,b.pickup,b.destination,b.city
+ FROM public.bookings b
+ WHERE b.status='completed'
+   AND b.trip_completed_at IS NOT NULL
+   AND b.driver_id IS NOT NULL
+   AND b.vehicle_id IS NOT NULL
+   AND b.currency='NGN'
+   AND EXISTS(
+     SELECT 1 FROM public.driver_offers o
+     JOIN private.fairfare_quotes q ON q.consumed_offer_id=o.id
+     WHERE o.booking_id=b.id AND o.driver_id=b.driver_id
+       AND o.vehicle_id=b.vehicle_id AND o.status='accepted'
+       AND b.agreed_fare=o.offered_fare
+       AND q.booking_id=b.id AND q.driver_id=b.driver_id
+       AND q.vehicle_id=b.vehicle_id AND q.consumed_at IS NOT NULL
+       AND q.currency='NGN' AND q.required_driver_net>0
+       AND q.commission_rate IS NOT NULL
+       AND q.commission_rate BETWEEN 0 AND 0.25
+   )
+   AND EXISTS(
+     SELECT 1 FROM public.trip_payment_attempts p
+     WHERE p.booking_id=b.id AND p.payer_id=b.customer_id
+       AND p.provider='paystack' AND p.currency='NGN'
+       AND p.status='succeeded' AND p.amount=b.agreed_fare
+       AND p.amount_refunded=0 AND p.paid_at IS NOT NULL
+       AND nullif(btrim(p.provider_reference),'') IS NOT NULL
+   )
+   AND (
+     SELECT count(*) FROM public.trip_payment_attempts p
+     WHERE p.booking_id=b.id AND p.payer_id=b.customer_id
+       AND p.provider='paystack' AND p.currency='NGN'
+       AND p.status='succeeded'
+   )=1
+   AND EXISTS(
+     SELECT 1 FROM public.driver_payout_recipients r
+     WHERE r.driver_id=b.driver_id AND r.provider='paystack'
+       AND r.currency='NGN' AND r.status='active'
+   )
+   AND NOT EXISTS(
+     SELECT 1 FROM public.driver_payout_transfers t
+     WHERE t.booking_id=b.id AND t.purpose='trip_earnings'
+   )
+   AND NOT EXISTS(
+     SELECT 1 FROM public.driver_payout_ledger l WHERE l.booking_id=b.id
+   )
+ ORDER BY b.trip_completed_at ASC
+ LIMIT greatest(1,least(coalesce(p_limit,50),100));
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.admin_list_trip_earnings_payout_candidates(integer) FROM public,anon;
+GRANT EXECUTE ON FUNCTION public.admin_list_trip_earnings_payout_candidates(integer) TO authenticated;
