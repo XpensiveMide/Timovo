@@ -1220,3 +1220,14 @@ Scope limitation: this is the custom curated feature replay, **not** a replay of
 - Added regression coverage for quota boundary, rejection, private counter permissions and a fresh synthetic active session. Updated the support-triage workflow to run on the feature branch and execute the new test; added the migration to isolated schema replay.
 - Commit chain: `34cbcb2`, `dfd0372`, `7d73577`, `fc076e0`, `86ff30b`, `9b992dc`.
 - CI and replay remain unverified on this new head. Production remains unchanged.
+
+
+## Latest isolated replay and PR reconciliation — 1 January 2027
+
+- On exact branch head `21e349ae60d660c674b42f58cae10900d0c8ad49`, GitHub Actions push workflow run **53086420695** completed successfully. Its disposable Supabase replay passed every step: read-only production schema and Storage capture; disposable stack startup; schema-only restore; curated feature migration replay; single-active-session/RLS validation; expected-object and privilege assertions; passenger vehicle approval, profile persistence, no-show dispute, driver-location privacy, driver-set fare, local Auth/TOTP MFA/private Storage, trip/FairFare/chat, trip-share, motorcycle parcel evidence/PIN, safety-compliance and dispatch-readiness tests; clean stack shutdown.
+- The dedicated safety-report review state-machine/private-audit regression also passed in workflow run **53086425792** on the same head. The Android debug build and packaged-APK smoke test passed in workflow run **53086425797**; no physical Android handset acceptance is claimed.
+- The curated replay is **not** a canonical replay of all 258 historical branch migration files and does not resolve the 13 duplicate-version groups / 67 unmatched branch migration filenames. R0 historical migration reconciliation remains open.
+- The pull-request-triggered duplicate schema-replay run (53086426089) was still reported in progress at the last inspection, even though the push-triggered replay for the exact same commit had fully passed. Its runner remained at disposable Supabase startup; its logs were unavailable. Do not count the PR check as completed until GitHub reports its terminal result.
+- Latest PR check snapshot: 27 successful, zero failed, one in progress (custom schema replay). PR #136 remains open, draft and unmerged.
+- External/physical gates remain open: physical Android acceptance, isolated staging user-journey E2E, CAC incorporation and legal/regulatory evidence, verified driver/vehicle and city/service operations, Paystack sandbox/webhook/refund/payout acceptance, and final production security/release/rollback approval.
+- Production Cloudflare Pages, Supabase schema/data/grants, Edge Functions, payment settings and live operations remain unchanged. No merge, deployment, live dispatch or money movement occurred.
