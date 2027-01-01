@@ -202,5 +202,6 @@ for(const part of [
  "when unique_violation",
  "an active payment dispute already exists for this trip"
 ]) assert.ok(duplicateGuard.includes(part),"Missing database duplicate-dispute safeguard: "+part);
-assert.ok(duplicateGuard.indexOf("for update") < duplicateGuard.indexOf("if exists ("),"Driver dispute RPC must lock the completed booking before checking active disputes.");
+const duplicateGuardRpc=duplicateGuard.slice(duplicateGuard.indexOf("create or replace function"));
+assert.ok(duplicateGuardRpc.indexOf("for update") < duplicateGuardRpc.indexOf("if exists ("),"Driver dispute RPC must lock the completed booking before checking active disputes.");
 console.log("Database-level active driver payment dispute concurrency safeguards passed.");
