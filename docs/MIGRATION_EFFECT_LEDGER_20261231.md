@@ -242,3 +242,14 @@ Production read-only inspection found no existing active duplicate driver paymen
 ## Passenger-facing driver verification badge correction — 1 January 2027
 
 The production review found that two passenger-facing RPCs used the driver's approved review status alone for the verified badge, even though current licence validity is enforced separately before trip start and dispatch. Development-branch migration `20270101000400_align_passenger_driver_verification_badges.sql` now requires both approved driver status and `public.driver_has_current_license(driver_id)` before returning a verified flag. Assigned trip-partner details remain visible; only the verification label changes when licence evidence is no longer current. The trip-lifecycle static regression checks now assert this predicate, and the isolated schema replay workflow applies the migration after the duplicate-dispute guard. Branch-only; no production change.
+
+
+## FairFare and demand aggregate privacy hardening — 1 January 2027
+
+The read-only review found two aggregate-disclosure paths: both FairFare guide RPCs returned exact route sample counts below the ten-trip availability threshold, and the driver demand pulse exposed the exact total alongside independently suppressed category counts, allowing subtraction to infer a hidden category with fewer than three requests.
+
+Development branch migration `20270101000500_minimize_route_and_demand_aggregate_disclosure.sql` now returns a null FairFare sample count below ten while keeping all fare quantiles unavailable; the passenger UI explains the ten-trip minimum without displaying the exact low count. Driver demand exact counts are now shown only when car rides and motorcycle parcels each meet the threshold and the residual other-service bucket is either zero or also meets the threshold. The broad demand level remains a coarse band. Added `scripts/test_fairfare_aggregate_privacy.mjs`, wired it into FairFare CI, and included the migration in the custom isolated schema replay. Branch-only; no production functions or data were changed.
+
+## Completed function inventory status
+
+The direct production catalog inventory of authenticated-executable SECURITY DEFINER functions remains **86**, and all 86 have now been individually inspected at source level. All 86 have explicit function-level `search_path` settings (70 empty and 16 pinned to `pg_catalog`). This does not mean all findings are fixed or that the functions have passed runtime/penetration testing. The remaining release work is to validate the branch migrations in isolated schema replay, run staging authorization and journey tests, and resolve the documented production-vs-branch gaps. No production database mutation has occurred.
