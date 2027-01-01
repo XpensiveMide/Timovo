@@ -54,3 +54,13 @@ assert.match(pendingVisibility,/b\.service_type = 'ride'/i);
 assert.match(pendingVisibility,/b\.service_type = 'express'/i);
 assert.match(pendingVisibility,/pg_catalog\.lower\(pg_catalog\.btrim\(v\.vehicle_type\)\) = 'car'/i);
 assert.match(pendingVisibility,/pg_catalog\.lower\(pg_catalog\.btrim\(v\.vehicle_type\)\) = 'motorcycle'/i);
+
+const passengerOfferSummary=fs.readFileSync(new URL("supabase/migrations/20270101000700_gate_passenger_offer_summary_on_service_compliance.sql",root),"utf8");
+assert.match(passengerOfferSummary,/create or replace function public\.customer_get_driver_offer_summary/i);
+assert.match(passengerOfferSummary,/private\.timovo_service_area_dispatch_approved\(b\.city,b\.state,'car_ride'\)/i);
+assert.match(passengerOfferSummary,/private\.timovo_service_area_dispatch_approved\(b\.city,b\.state,'motorcycle_parcel'\)/i);
+assert.match(passengerOfferSummary,/b\.service_type='ride'/i);
+assert.match(passengerOfferSummary,/b\.service_type='express'/i);
+assert.match(passengerOfferSummary,/public\.driver_has_current_license\(d\.id\)/i);
+assert.match(passengerOfferSummary,/public\.vehicle_has_current_documents\(v\.id\)/i);
+assert.match(passengerOfferSummary,/revoke all on function public\.customer_get_driver_offer_summary\(uuid,uuid\) from public,anon/i);
