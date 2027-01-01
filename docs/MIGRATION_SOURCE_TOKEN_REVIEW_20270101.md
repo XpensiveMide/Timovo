@@ -188,3 +188,7 @@ The feature-branch migration 20261231260000_reconcile_driver_set_fare_payouts.sq
 - a passenger counteroffer is not exposed as a driver-set payout candidate.
 
 The migration and test were committed to the feature branch; the manifest's current source hash for the modified migration was refreshed, retaining its original inventory blob separately. The new regression has not yet been reported as CI-passed. No production database, payout, payment configuration, Edge Function or deployment was changed. Live payouts remain disabled pending full CI, staging and release approval.
+
+## Support-case authorization SQLSTATE — client-consumer follow-up — 1 January 2027
+
+Inspected the current branch support-case submit handler in index.html and the RPC definition in 20261215190000_create_secure_support_case_center.sql. The client does not branch on the error message or SQLSTATE: it displays the returned error.message with a generic fallback, and it performs a separate RLS-scoped booking lookup before invoking the RPC. The added SQLSTATE 42501 therefore changes structured error classification without changing the client control flow or its authorization decision. The database RPC remains the authoritative ownership/admin-account guard. This closes the client-compatibility question for the inspected call path; it is not a substitute for server-side authorization, which remains enforced in SQL.
