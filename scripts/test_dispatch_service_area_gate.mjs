@@ -70,10 +70,12 @@ assert.doesNotMatch(passengerOfferSummary,/ARRAY\[[^\]]*'no_vehicle'[^\]]*\]/i);
 assert.match(passengerOfferSummary,/revoke all on function public\.customer_get_driver_offer_summary\(uuid,uuid\) from public,anon/i);
 
 const arrangementDispatchGate=fs.readFileSync(new URL("supabase/migrations/20270101001000_require_vehicle_arrangement_for_dispatch_presence.sql",root),"utf8");
+const vehicleAccessSave=fs.readFileSync(new URL("supabase/migrations/20261213231500_driver_vehicle_access_details.sql",root),"utf8");
+assert.match(vehicleAccessSave,/SET vehicle_arrangement = v_arrangement,[\s\S]*?is_available = false/i);
 assert.match(arrangementDispatchGate,/create or replace function private\.timovo_guard_dispatch_vehicle_arrangement\(\)/i);
 assert.match(arrangementDispatchGate,/new\.is_available is true/i);
 assert.match(arrangementDispatchGate,/new\.vehicle_arrangement not in/i);
 assert.match(arrangementDispatchGate,/\('own_vehicle','partner_vehicle','rented_leased'\)/i);
 assert.match(arrangementDispatchGate,/before insert or update of is_available, vehicle_arrangement[\s\S]*?on public\.drivers/i);
-assert.match(arrangementDispatchGate,/set is_available = false[\s\S]*?vehicle_arrangement not in/i);
+assert.match(arrangementDispatchGate,/set is_available = false[\s\S]*?verification_status = 'approved'[\s\S]*?vehicle_arrangement not in/i);
 assert.match(arrangementDispatchGate,/active_trip|b\.status in \('accepted','arrived','in_progress'\)/i);
