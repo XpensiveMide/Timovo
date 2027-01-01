@@ -1231,3 +1231,13 @@ Scope limitation: this is the custom curated feature replay, **not** a replay of
 - Latest PR check snapshot: 27 successful, zero failed, one in progress (custom schema replay). PR #136 remains open, draft and unmerged.
 - External/physical gates remain open: physical Android acceptance, isolated staging user-journey E2E, CAC incorporation and legal/regulatory evidence, verified driver/vehicle and city/service operations, Paystack sandbox/webhook/refund/payout acceptance, and final production security/release/rollback approval.
 - Production Cloudflare Pages, Supabase schema/data/grants, Edge Functions, payment settings and live operations remain unchanged. No merge, deployment, live dispatch or money movement occurred.
+
+
+## Fresh PR checks and historical migration reconciliation — 1 January 2027
+
+- Latest verified PR code/documentation head before this update: `dc439625da5dbfb8605738a43180562e884d9237`. All **28/28** PR workflows passed; zero failed; zero remained queued/in progress.
+- The previously pending PR-triggered schema replay (run `53087212188`) completed successfully through schema-only baseline restore, curated feature migration replay, session-security controls, configured integration/security assertions and clean disposable stack shutdown.
+- This is not a full historical migration replay. Fresh inventory: 267 branch SQL files; 310 production registry records; 191 normalized-name matches; 76 unmatched branch files; 249 unique prefixes; 13 duplicate-version groups / 31 files. Additionally, 119 production registry records have no same-named source file in this branch.
+- All 31 duplicate-group files have baseline dispositions (28 normalized registry-name matches, three direct catalog/function-effect confirmations). The earlier 67 unmatched branch files have per-file classifications in the effect ledger; nine newer migrations have per-file dispositions in `docs/MIGRATION_HISTORY_RECONCILIATION_20270101.md`.
+- Remaining R0: recover and verify missing historical SQL sources or approve a formal immutable schema baseline + forward-only migration manifest with source hashes, dependencies and explicit replay actions. Do not rewrite production history or bulk apply the 76 unmatched files.
+- PR #136 remains open, draft and unmerged. Production remains unchanged. Physical Android acceptance, staging E2E, CAC/legal, driver/city operations, Paystack sandbox and independent production security/release gates remain open.
