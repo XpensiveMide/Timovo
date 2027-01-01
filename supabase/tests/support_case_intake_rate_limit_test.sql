@@ -52,4 +52,25 @@ begin
   end if;
 end;
 $support_intake_counter_assertion$;
+-- Expired windows reset atomically and permit a fresh three-case window.
+update private.support_case_intake_rate_limits
+set window_started_at=clock_timestamp()-interval '1 hour 1 second',
+    request_count=3
+where user_id='11111111-1111-4111-8111-111111111111';
+set role authenticated;
+select public.customer_open_support_case(
+  null,'other','Fresh-window synthetic issue','A request after the one-hour window expired.'
+);
+reset role;
+do $support_intake_window_reset$
+declare v_count integer;
+begin
+  select request_count into v_count
+  from private.support_case_intake_rate_limits
+  where user_id='11111111-1111-4111-8111-111111111111';
+  if v_count<>1 then
+    raise exception 'Expired support intake window did not reset to one accepted case; found %',v_count;
+  end if;
+end;
+$support_intake_window_reset$;
 select 'PASS: support intake is atomically limited to three cases per user per hour' as test_result;
