@@ -1,6 +1,7 @@
 -- Support intake rate limit: three customer-originated cases per hour.
+insert into auth.sessions(id,user_id) values ('f0000000-0000-4000-8000-000000000007','11111111-1111-4111-8111-111111111111');
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
-select set_config('request.jwt.claims','{"aal":"aal1","session_id":"f0000000-0000-4000-8000-000000000002"}',false);
+select set_config('request.jwt.claims','{"aal":"aal1","session_id":"f0000000-0000-4000-8000-000000000007"}',false);
 set role authenticated;
 do $support_intake_rate_limit$
 declare v_count integer;
