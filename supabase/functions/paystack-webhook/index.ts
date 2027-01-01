@@ -29,7 +29,10 @@ Deno.serve(async (req) => {
   const newSignature = req.headers.get("Paystack-Signature");
   const legacySignature = req.headers.get("x-paystack-signature");
   let valid = false;
-  if (newSignature && webhookSecret) {
+  if (newSignature) {
+    // A modern signature header must never fall back to legacy HMAC. If its
+    // dedicated secret is missing, fail closed as a configuration error.
+    if (!webhookSecret) return new Response("Webhook signature configuration missing", { status: 503 });
     const parts = newSignature.split(",");
     const timestamp = parts.find((p) => p.startsWith("t="))?.slice(2);
     const signatures = parts.filter((p) => p.startsWith("v1=")).map((p) => p.slice(3).split(":").pop() ?? "");
