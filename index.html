@@ -16032,21 +16032,34 @@ async function loadAdminDashboard() {
     const driverDocs = (licenceDocs || []).filter(doc => doc.driver_id === driver.id);
     const identityDoc = latestReviewDocument(driverDocs, "identity");
     const licenceDoc = latestReviewDocument(driverDocs, "drivers_license");
+    const ridingPermitDoc = latestReviewDocument(driverDocs, "ekiti_riding_permit");
+    const isEkitiDriver = String(driver.operating_state || "").trim().toLowerCase() === "ekiti";
+    const currentDocument = (doc, expiryRequired, inclusiveExpiry = false) => !!doc &&
+      doc.review_status === "approved" &&
+      (expiryRequired
+        ? !!doc.valid_until && (inclusiveExpiry ? doc.valid_until >= today : doc.valid_until > today)
+        : (!doc.valid_until || doc.valid_until >= today));
+    const currentIdentity = !licenceError && currentDocument(identityDoc, false, true);
+    const currentLicence = !licenceError && currentDocument(licenceDoc, true);
+    const requiresEkitiRidingPermit = isEkitiDriver && !vehicleRowsError &&
+      (vehicleRows || []).some(vehicle => vehicle.driver_id === driver.id &&
+        String(vehicle.vehicle_type || "").trim().toLowerCase() === "motorcycle" &&
+        vehicle.verification_status === "approved");
+    const currentRidingPermit = !requiresEkitiRidingPermit ||
+      (!licenceError && currentDocument(ridingPermitDoc, true));
     const eligibleVehicle = !vehicleRowsError && (vehicleRows || []).some(vehicle => {
       if (vehicle.driver_id !== driver.id || vehicle.verification_status !== "approved") return false;
       const docs = vehicle.vehicle_verification_documents || [];
       const registration = latestReviewDocument(docs, "vehicle_registration");
       const insurance = latestReviewDocument(docs, "insurance");
       const road = latestReviewDocument(docs, "roadworthiness");
+      const ekitiInspection = latestReviewDocument(docs, "ekiti_vehicle_inspection");
       const current = (doc, expiryRequired) => !!doc && doc.review_status === "approved" &&
-        (expiryRequired ? !!doc.valid_until && doc.valid_until > today : (!doc.valid_until || doc.valid_until > today));
+        (expiryRequired ? !!doc.valid_until && doc.valid_until > today : (!doc.valid_until || doc.valid_until >= today));
       return current(registration, false) && current(insurance, true) &&
-        (!road || current(road, true));
+        (!road || current(road, true)) &&
+        (!isEkitiDriver || current(ekitiInspection, true));
     });
-    const currentIdentity = !licenceError && identityDoc?.review_status === "approved" &&
-      (!identityDoc.valid_until || identityDoc.valid_until >= today);
-    const currentLicence = !licenceError && licenceDoc?.review_status === "approved" &&
-      !!licenceDoc.valid_until && licenceDoc.valid_until > today;
     const eligibleArrangement = ["own_vehicle","partner_vehicle","rented_leased"].includes(driver.vehicle_arrangement);
     const arrangementDetailsReady = driver.vehicle_arrangement === "own_vehicle" ||
       (driver.vehicle_arrangement === "partner_vehicle" &&
@@ -16063,6 +16076,7 @@ async function loadAdminDashboard() {
     readinessByDriver.set(driver.id, {
       identity: currentIdentity,
       licence: currentLicence,
+      ridingPermit: currentRidingPermit,
       vehicle: eligibleVehicle,
       application: driver.verification_status === "approved",
       arrangement: eligibleArrangement && arrangementDetailsReady && !vehicleArrangementConflict,
