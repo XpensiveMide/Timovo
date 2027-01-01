@@ -689,7 +689,7 @@
       "production_registry_match": "yes",
       "production_registry_version": "20261210124816",
       "duplicate_version_group": "no",
-      "source_sha256": "",
+      "source_sha256": "d19f6e08f792953dce35603552f98613933a7d877fd170facb5ac8c8266a40c6",
       "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
     },
     {
@@ -700,7 +700,7 @@
       "production_registry_match": "yes",
       "production_registry_version": "20261210124950",
       "duplicate_version_group": "no",
-      "source_sha256": "",
+      "source_sha256": "cffdc9d2032fb4853e42ae07f89bae6f051b93a31e763a3ef8ff552d745fa7c8",
       "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
     },
     {
@@ -711,7 +711,7 @@
       "production_registry_match": "yes",
       "production_registry_version": "20261210130532",
       "duplicate_version_group": "no",
-      "source_sha256": "",
+      "source_sha256": "71f97e13845fa37669da7bf314a7d0f9401e207bd623b40a8c5f98dbf1088b77",
       "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
     },
     {
@@ -722,7 +722,7 @@
       "production_registry_match": "no",
       "production_registry_version": "",
       "duplicate_version_group": "no",
-      "source_sha256": "",
+      "source_sha256": "55ce6c65bc8349f687fcd74b3b23bdff05471dc59a7f9f1ea35df0b69c07468f",
       "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
     },
     {
@@ -733,7 +733,7 @@
       "production_registry_match": "yes",
       "production_registry_version": "20261210143459",
       "duplicate_version_group": "no",
-      "source_sha256": "",
+      "source_sha256": "e9ddc9cc278fb98c0468e6dcaff9abe3f11bdd963915c445aae70bfb66ae56e4",
       "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
     },
     {
