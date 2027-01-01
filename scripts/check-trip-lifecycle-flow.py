@@ -8,6 +8,7 @@ trip=Path("supabase/migrations/20261214060000_trip_pickup_verification_pin.sql")
 lock=Path("supabase/migrations/20261216061000_lock_accepted_booking_driver_vehicle_and_fare.sql").read_text()
 fare=Path("supabase/migrations/20261216042651_enforce_driver_set_fares_only.sql").read_text()
 vehicle_review=Path("supabase/migrations/20261223150000_passenger_vehicle_approval_gate.sql").read_text()
+verification=Path("supabase/migrations/20270101000400_align_passenger_driver_verification_badges.sql").read_text()
 accept_start=dispatch.index("create or replace function public.customer_accept_driver_offer")
 accept_end=dispatch.index("$function$;",accept_start)
 accept=dispatch[accept_start:accept_end]
@@ -34,6 +35,8 @@ checks={
  "driver UI sends the pickup code to the secure status RPC": 'db.rpc("driver_update_trip_status"' in app and "p_pickup_code: pickupCode" in app,
  "driver-set fare controls disable passenger counteroffers": "new.negotiation_enabled := false" in fare and "new.passenger_counter_fare := null" in fare,
  "passenger vehicle confirmation remains safely feature-flagged off": "values ('passenger_vehicle_approval',false)" in vehicle_review and "if not private.timovo_passenger_vehicle_approval_enabled() then" in vehicle_review,
+ "passenger counterpart badge requires current driver licence": "public.driver_has_current_license(d.id)" in verification,
+ "assigned-driver details do not show verified after licence expiry": verification.count("public.driver_has_current_license(d.id)") >= 3,
 }
 failed=[]
 for label,ok in checks.items():
