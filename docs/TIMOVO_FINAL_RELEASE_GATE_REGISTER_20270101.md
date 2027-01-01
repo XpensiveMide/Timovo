@@ -146,3 +146,14 @@ A concrete verifier downgrade path was found in the branch webhook implementatio
 Commits: helper `bcec2738fcb47ca4b6e9c8b279dcff1b9957a947`; handler `1af012da6827fd14c4e530e8507d6da8df3e9765`; regression tests `605a1119f46ab2359e79a81e5cae86941ee92f3a` (current branch head at review time). GitHub Actions reported no workflow runs for this commit in the inspected push or pull-request event queries; therefore the new regression tests are **added but not yet CI-verified**. No Edge Function was deployed and no production secrets/configuration were changed.
 
 Remaining webhook review items: persistent event-ID deduplication versus state-based idempotency, conditional atomic refund status transitions under concurrent/out-of-order events, bounded request body/JSON parsing, provider rate limits/retry behavior, and full isolated Edge Runtime + Paystack test-mode delivery. This source patch does not prove live webhook configuration or production behavior. R0/R2/R5/R6 remain open.
+
+
+## Paystack refund webhook concurrency and payload bounds — 1 January 2027
+
+The refund handler previously read a request status, checked the transition in application code, then updated by request ID while excluding only `processed`. Concurrent out-of-order notifications could therefore race between the read and write. The branch now performs a compare-and-set update constrained by both refund request ID and the exact previously-read status. If the conditional update loses, it re-reads the row and classifies a duplicate/stale event as safely ignored, a valid forward transition as retryable (409), and read failure as retryable (503). Added a pure regression test for duplicate/stale/forward concurrent outcomes.
+
+The webhook body is now streamed with a 1 MiB hard cap; declared oversized bodies are rejected and streamed bodies exceeding the cap are cancelled with HTTP 413 before signature verification/JSON parsing. Content-length decimal validation is corrected. This limits memory exposure from oversized webhook requests.
+
+Commits: compare-and-set handler `d9241b12`; bounded-body handler `ec4b4511`; transition helper `6a001c3a`; regression tests `f05015cf`; integrated handler `3680a2d8` (current code head at review time). GitHub Actions returned no push or pull-request workflow runs for the integrated handler commit, so the new tests and runtime changes are not yet CI-verified. No deployment or production database change occurred.
+
+Still open: durable Paystack event-ID receipt/deduplication, isolated Edge Runtime execution, verified Paystack test-mode webhook delivery/retry, and review of transfer-event out-of-order transitions. State-based refund idempotency and compare-and-set now reduce race risk but are not a substitute for durable event receipt storage. R0/R2/R5/R6 remain open.
