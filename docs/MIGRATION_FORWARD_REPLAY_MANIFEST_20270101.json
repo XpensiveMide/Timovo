@@ -185,7 +185,7 @@
   },
   "hash_semantics": {
     "branch_blob_sha1": "Git blob object identifier (SHA-1); not a SHA-256 digest",
-    "source_sha256": "Computed and independently checked against exact current branch SQL text for 380 of 387 branch migration files; remaining hashes are pending. Where source drift was found, original inventory blob identity is retained separately."
+    "source_sha256": "Computed and independently checked against exact current branch SQL text for 385 of 387 branch migration files; remaining hashes are pending. Where source drift was found, original inventory blob identity is retained separately."
   },
   "replay_policy": {
     "preserve_historical_files": true,
@@ -4388,7 +4388,7 @@
       "production_registry_match": "no",
       "production_registry_version": "",
       "duplicate_version_group": "no",
-      "source_sha256": "",
+      "source_sha256": "02909cdcb4abb9e77e418309b4545712d560c94b856e32fdbc44cdd8c1c5ddd5",
       "replay_disposition": "BRANCH_ONLY_FORWARD_CANDIDATE_HOLD_FOR_DEPENDENCY_REVIEW"
     },
     {
@@ -4399,7 +4399,7 @@
       "production_registry_match": "no",
       "production_registry_version": "",
       "duplicate_version_group": "no",
-      "source_sha256": "",
+      "source_sha256": "1e2dca0eba2988d861d2e2327a9ef073052d52fb78ca88dea387083e18019fcb",
       "replay_disposition": "BRANCH_ONLY_FORWARD_CANDIDATE_HOLD_FOR_DEPENDENCY_REVIEW"
     },
     {
@@ -4410,7 +4410,7 @@
       "production_registry_match": "no",
       "production_registry_version": "",
       "duplicate_version_group": "no",
-      "source_sha256": "",
+      "source_sha256": "293c646f8f2856d590cbdbc93fe13ba3f27e604bbc30a6faf162391598e07791",
       "replay_disposition": "BRANCH_ONLY_FORWARD_CANDIDATE_HOLD_FOR_DEPENDENCY_REVIEW"
     },
     {
@@ -4432,7 +4432,7 @@
       "production_registry_match": "no",
       "production_registry_version": "",
       "duplicate_version_group": "no",
-      "source_sha256": "",
+      "source_sha256": "f524182ac152b0fd575794ef9e8f89941e47cb99be728400a445240e53959930",
       "replay_disposition": "BRANCH_ONLY_FORWARD_CANDIDATE_HOLD_FOR_DEPENDENCY_REVIEW"
     },
     {
@@ -4443,7 +4443,7 @@
       "production_registry_match": "no",
       "production_registry_version": "",
       "duplicate_version_group": "no",
-      "source_sha256": "",
+      "source_sha256": "0fcc8cba14c421a53ca8a483ef2555ea52c3cef3c8d9aff5a12bd775fec33e25",
       "replay_disposition": "BRANCH_ONLY_FORWARD_CANDIDATE_HOLD_FOR_DEPENDENCY_REVIEW"
     },
     {
