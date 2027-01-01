@@ -11,6 +11,22 @@ for(const token of ["private.timovo_session_is_active()","coalesce(auth.jwt()->>
  assert.ok(admin.includes(token.toLowerCase()),"Missing admin MFA safeguard: "+token);
 assert.ok(payout.includes("driver-paid closure is unavailable until timovo has a verified payout record"),"Paid closure must remain disabled until a real payout ledger exists.");
 
+const disputeResolution=readFileSync("supabase/migrations/20261223030000_store_driver_payment_resolution_reference.sql","utf8").toLowerCase();
+// The payment-dispute review RPC is intentionally split from the earlier
+// privilege-hardening migration. Between those migrations, direct DML is
+// revoked and no replacement write RPC exists; the final RPC is MFA-gated.
+assert.ok(admin.includes("revoke insert,update,delete on public.driver_payment_disputes from authenticated"),"The first protection migration must revoke direct dispute writes.");
+assert.ok(!admin.includes("create or replace function public.admin_review_driver_payment_dispute"),"The dispute-resolution RPC must not be assumed to exist before its later migration.");
+assert.ok(disputeResolution.includes("create or replace function public.admin_review_driver_payment_dispute(p_dispute_id uuid,p_status text,p_resolution_note text,p_resolution_reference text default null)"),"The later migration must install the complete dispute-resolution RPC signature.");
+assert.ok(disputeResolution.includes("private.timovo_session_is_active()"),"Dispute resolution must require an active TIMOVO session.");
+assert.ok(disputeResolution.includes("coalesce(auth.jwt()->>'aal','aal1')<>'aal2'"),"Dispute resolution must require administrator MFA.");
+assert.ok(disputeResolution.includes("p_status='resolved_driver_paid' and char_length"),"Paid closure must require a non-empty provider reference.");
+assert.ok(disputeResolution.includes("where id=p_dispute_id and status in ('open','investigating','needs_information')"),"Dispute resolution must use a conditional state claim.");
+assert.ok(disputeResolution.includes("case when p_status='resolved_driver_paid' then btrim(p_resolution_reference) else null end"),"Only a verified paid outcome may retain a resolution reference.");
+assert.ok(disputeResolution.includes("revoke all on function public.admin_review_driver_payment_dispute(uuid,text,text,text) from public,anon"),"Dispute resolution must not be callable by public or anon.");
+assert.ok(disputeResolution.includes("grant execute on function public.admin_review_driver_payment_dispute(uuid,text,text,text) to authenticated"),"The MFA-gated dispute RPC must remain callable by authenticated administrators.");
+
+
 // The reconciliation migration creates new permissive admin policies after the
 // global session-policy migration, so it must explicitly retain active-session
 // and AAL2 checks for both read and write policy paths.
