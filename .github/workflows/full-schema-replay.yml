@@ -719,7 +719,8 @@ jobs:
           trap cleanup EXIT
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS ${test_db}"
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE ${test_db}"
-          psql "$LOCAL_DB_URL" -d "${test_db}" -X -v ON_ERROR_STOP=1 \
+          test_db_url="${LOCAL_DB_URL%/postgres}/${test_db}"
+          psql "${test_db_url}" -X -v ON_ERROR_STOP=1 \
             -f supabase/tests/trip_earnings_payout_ledger_idempotency_test.sql
 
       - name: Stop disposable local Supabase stack
