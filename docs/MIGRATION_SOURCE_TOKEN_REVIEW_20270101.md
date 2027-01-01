@@ -1,0 +1,49 @@
+# TIMOVO production migration source token review — 1 January 2027
+
+## Result
+
+The 191 existing branch files whose normalized names match production registry entries were compared to the registry's exact stored SQL. 91 files are byte-identical; 100 are byte-different. All 100 production originals are preserved in `docs/MIGRATION_PRODUCTION_SOURCE_ARCHIVE_20270101.txt` and independently verified against the registry by SHA-256 and exact SQL text.
+
+A lexical token comparison was then run over the 100 byte-different pairs. It removes line/block comments, ignores whitespace, case-folds unquoted SQL words, and preserves string literals, quoted identifiers, dollar-quote delimiters and operators. It found **79 token-equivalent pairs and 21 token differences**. This is a lexical comparison, not a PostgreSQL parser and not proof of semantic equivalence. All 21 token differences remain manual-review items; none are silently accepted for replay.
+
+## The 21 token-different source pairs
+
+- `202612100007_add_osun_towns.sql`
+- `202612100014_paystack_refund_reconciliation.sql`
+- `20261214120000_prevent_duplicate_open_paystack_attempts.sql`
+- `20261214133000_require_fresh_driver_presence_for_dispatch.sql`
+- `20261214180000_add_automatic_expiry_for_unassigned_bookings.sql`
+- `20261215170000_notify_driver_offer_negotiation_changes.sql`
+- `20261215190000_create_secure_support_case_center.sql`
+- `20261215193000_add_destination_coordinates.sql`
+- `20261221000100_enforce_live_auth_session_for_rls.sql`
+- `20261223013804_fairfare_server_issued_quotes.sql`
+- `20261223023000_driver_cancellation_protection_review_ledger.sql`
+- `20261223025500_admin_mfa_driver_protection_review_workflow.sql`
+- `20261223031000_capture_assigned_driver_cancellation_when_assignment_cleared.sql`
+- `20261223031000_classify_assigned_trip_cancellation_actor.sql`
+- `20261223043500_reconcile_reversed_driver_transfers.sql`
+- `20261223043500_support_case_audit_and_admin_triage.sql`
+- `20261223062000_reconcile_trip_earnings_payouts.sql`
+- `20261223064000_admin_trip_earnings_payout_candidates.sql`
+- `20261223065000_idempotent_trip_earnings_transfer_webhooks.sql`
+- `20261223090000_safety_rate_limits_and_area_compliance_register.sql`
+- `20261223141000_scheduled_trip_participant_reminders.sql`
+
+## Specific reconciliation observations
+
+- `202612100014_paystack_refund_reconciliation.sql`: the original registry parameter name differs from the later branch version. The current production RPC exposes `p_observed_at`, matching the current Paystack webhook caller, so a later production change reconciled this particular interface difference.
+- `20261221000100_enforce_live_auth_session_for_rls.sql`: the branch version resolves `storage.objects` with `to_regclass` and uses the resolved relation, avoiding an unconditional regclass cast when Storage is absent. This is a forward hardening change; preserve both sources.
+- `20261223025500_admin_mfa_driver_protection_review_workflow.sql`: the production source defines `admin_review_driver_payment_dispute`; the branch splits that function into the later `20261223030000_store_driver_payment_resolution_reference.sql`. The function exists in the branch's later migration and in the current production catalog; this is a migration-boundary change, not a missing final function.
+- `20261223065000_idempotent_trip_earnings_transfer_webhooks.sql`: the production function explicitly inserts `driver_net` into `driver_payout_ledger`, while the current production column is `GENERATED ALWAYS`. The production function also lacks the branch's payout-transfer status-transition guard. The branch version omits the generated column and adds the guard (with its helper in `20261229120000_guard_payout_transfer_status_transitions.sql`). **This remains a production payout release blocker until the branch correction is approved, deployed, and verified in staging.** No payout was executed.
+- `202612100007_add_osun_towns.sql`: a city-name literal differs (`Ikire` versus `Ikirun`); keep this as a data-quality review item rather than silently choosing one.
+
+The remaining token-different pairs require individual object/function/policy and later-migration dependency review. The 79 token-equivalent pairs remain byte-different and are still archived; they are not overwritten or replayed.
+
+## Safety and release disposition
+
+- 310 production migration source texts are preserved: 119 recovered under `supabase/migrations/`, 91 byte-exact existing branch files, and 100 archived exact production originals.
+- The 100-source archive is outside `supabase/migrations/` and is excluded from migration discovery and replay.
+- Existing branch migration files were not overwritten. No historical migration was applied to production.
+- The current branch's disposable schema replay passed, including the held financial direct-read migration's rollback-only test. This remains a curated baseline-forward replay, not a complete from-zero historical replay.
+- PR #136 remains open and unmerged; production database, Cloudflare Pages and payment settings remain unchanged.

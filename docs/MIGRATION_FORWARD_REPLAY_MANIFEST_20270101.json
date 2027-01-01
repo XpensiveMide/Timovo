@@ -18,14 +18,13 @@
       "passed": 28,
       "failed": 0,
       "conclusion": "success",
-      "verified_head": "9b83ce177902ddbdfbc004eea2d356752a822d9e",
-      "run_set": "PR-triggered GitHub Actions workflows for tested code head; all 28 completed"
+      "verified_head": "d17bed3a6a5d8d09069030e8cef9a74a0ef9a1f1"
     },
     "curated_schema_replay": {
       "conclusion": "success",
-      "workflow_run_id": 53094283031,
-      "job_id": 164412653902,
-      "verified_head": "9b83ce177902ddbdfbc004eea2d356752a822d9e",
+      "workflow_run_id": 53097200915,
+      "job_id": 164422341287,
+      "verified_head": "d17bed3a6a5d8d09069030e8cef9a74a0ef9a1f1",
       "baseline": "read-only production schema-only dump",
       "environment": "disposable local Supabase",
       "full_historical_replay": false,
@@ -73,6 +72,61 @@
       "sample_exact_match": "Existing branch migration 202612100002_prevent_duplicate_open_payments.sql matched production registry statement byte-for-byte (828 bytes)",
       "branch_commit": "035891314d4738ceb69bbc745871c1a00011e9ae",
       "replay_disposition": "baseline-present; exclude from curated forward replay; do not reapply to production"
+    },
+    "existing_branch_source_comparison": {
+      "matched_records": 191,
+      "byte_exact_matches": 91,
+      "byte_different": 100,
+      "token_equivalent_after_comment_whitespace_normalization": 79,
+      "token_differences_requiring_manual_review": 21,
+      "normalization_method": "lexical token comparison: removes line/block comments outside quoted literals, ignores whitespace, case-folds unquoted SQL words, preserves string literals, quoted identifiers, dollar-quote delimiters and operators; not a PostgreSQL parser or semantic-equivalence proof",
+      "hash_method": "Git blob SHA-1 independently computed from exact production registry SQL bytes and compared with branch Git tree blob SHA"
+    },
+    "production_source_archive": {
+      "files": 100,
+      "path": "docs/MIGRATION_PRODUCTION_SOURCE_ARCHIVE_20270101.txt",
+      "records": 100,
+      "sha256_verified_against_registry": 100,
+      "exact_sql_texts_verified": 100,
+      "excluded_from_supabase_migrations_scan": true,
+      "excluded_from_forward_replay": true,
+      "existing_branch_files_overwritten": 0
+    },
+    "token_difference_review": {
+      "count": 21,
+      "files": [
+        "202612100007_add_osun_towns.sql",
+        "202612100014_paystack_refund_reconciliation.sql",
+        "20261214120000_prevent_duplicate_open_paystack_attempts.sql",
+        "20261214133000_require_fresh_driver_presence_for_dispatch.sql",
+        "20261214180000_add_automatic_expiry_for_unassigned_bookings.sql",
+        "20261215170000_notify_driver_offer_negotiation_changes.sql",
+        "20261215190000_create_secure_support_case_center.sql",
+        "20261215193000_add_destination_coordinates.sql",
+        "20261221000100_enforce_live_auth_session_for_rls.sql",
+        "20261223013804_fairfare_server_issued_quotes.sql",
+        "20261223023000_driver_cancellation_protection_review_ledger.sql",
+        "20261223025500_admin_mfa_driver_protection_review_workflow.sql",
+        "20261223031000_capture_assigned_driver_cancellation_when_assignment_cleared.sql",
+        "20261223031000_classify_assigned_trip_cancellation_actor.sql",
+        "20261223043500_reconcile_reversed_driver_transfers.sql",
+        "20261223043500_support_case_audit_and_admin_triage.sql",
+        "20261223062000_reconcile_trip_earnings_payouts.sql",
+        "20261223064000_admin_trip_earnings_payout_candidates.sql",
+        "20261223065000_idempotent_trip_earnings_transfer_webhooks.sql",
+        "20261223090000_safety_rate_limits_and_area_compliance_register.sql",
+        "20261223141000_scheduled_trip_participant_reminders.sql"
+      ],
+      "manual_review_required": true,
+      "token_equivalent_count": 79
+    },
+    "payout_transfer_production_gap": {
+      "production_driver_net_column": "GENERATED ALWAYS",
+      "production_record_paystack_driver_transfer_event_explicitly_inserts_driver_net": true,
+      "production_function_has_status_transition_guard": false,
+      "branch_fix": "supabase/migrations/20261223065000_idempotent_trip_earnings_transfer_webhooks.sql",
+      "branch_status_guard_helper": "supabase/migrations/20261229120000_guard_payout_transfer_status_transitions.sql",
+      "release_blocker": "Do not enable live driver payouts until this correction is approved, deployed, and verified end-to-end in staging."
     }
   },
   "hash_semantics": {
@@ -85,7 +139,8 @@
     "duplicate_group_files": "baseline_present_exclude_from_forward_replay",
     "unmatched_branch_files": "follow per-row disposition; do not blindly apply",
     "missing_production_sources": "All 119 historical SQL sources recovered exactly from production registry statements; files are baseline-present and excluded from curated forward replay unless separately approved.",
-    "production_apply_authorized": false
+    "production_apply_authorized": false,
+    "source_content_drift": "Preserve all existing branch migrations. Exact production originals for all 100 byte-different sources are archived and verified. Of these, 79 are token-equivalent after comment/whitespace normalization and 21 have token differences requiring manual review. No archived original is replayed or copied over a branch migration."
   },
   "branch_inventory": [
     {

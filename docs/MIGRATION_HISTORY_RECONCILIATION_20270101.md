@@ -203,3 +203,10 @@ No production SQL, Auth configuration, grants, policies, keys, records, payment 
 The 100 non-identical same-name cases are itemized in `docs/MIGRATION_SOURCE_DRIFT_20270101.csv`, with branch and production Git blob hashes, registry version, and byte lengths. This is a source-drift register only; it does not choose a winner or alter either source.
 
 The exact production SQL texts for all 100 source-drift cases have now been preserved in `docs/MIGRATION_PRODUCTION_SOURCE_ARCHIVE_20270101.txt`. This is a documentation archive outside `supabase/migrations/`, includes a SHA-256 digest per original SQL text, and is explicitly marked archival-only/do-not-execute. The branch migration files were not replaced or renamed; the archive preserves the production registry originals for deliberate future reconciliation.
+
+
+## Token-level review of the 100 byte-different migration sources — 1 January 2027
+
+A lexical tokenizer compared the 100 archived production originals with their existing branch counterparts. It ignores whitespace, removes line/block comments, case-folds unquoted SQL words, and preserves string literals, quoted identifiers, dollar-quote delimiters and operators. **79/100 are token-equivalent; 21/100 have token differences and remain manual-review items.** This is not a PostgreSQL parser or proof of semantic equivalence. The 21 filenames and the specific reviewed cases are recorded in `docs/MIGRATION_SOURCE_TOKEN_REVIEW_20270101.md`; the audit CSV now has per-file token-equivalence and manual-review columns.
+
+One production payout issue was confirmed during review: `driver_payout_ledger.driver_net` is generated always, but the current production `record_paystack_driver_transfer_event` function explicitly inserts that column and lacks the branch's status-transition guard. The branch migration corrects the insert and adds the guard. This is a release blocker for live payouts; no production change or payout was made.
