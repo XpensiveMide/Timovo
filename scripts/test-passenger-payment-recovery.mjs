@@ -5,6 +5,7 @@ const read = (path) => fs.readFileSync(new URL(path, import.meta.url), "utf8");
 const checkout = read("../supabase/functions/trip-payment-checkout/index.ts");
 const status = read("../supabase/functions/trip-payment-status/index.ts");
 const webhook = read("../supabase/functions/paystack-webhook/index.ts");
+const webhookHelpers = read("../supabase/functions/paystack-webhook/helpers.ts");
 const refundEdge = read("../supabase/functions/admin-submit-trip-refund/index.ts");
 const app = read("../index.html");
 const migrationsDir = new URL("../supabase/migrations/", import.meta.url);
@@ -53,8 +54,12 @@ assert.match(webhook, /tx\?\.reference !== reference/);
 assert.match(webhook, /Number\(tx\?\.amount\) !== expectedKobo/);
 assert.match(webhook, /metadata\?\.booking_id/);
 assert.match(webhook, /record_verified_paystack_success/);
-assert.match(webhook, /Paystack-Signature/);
-assert.match(webhook, /Math\.abs\(Date\.now\(\) \/ 1000 - ts\) <= 300/);
+assert.match(webhook, /import\s*\{[^}]*verifyPaystackSignature[^}]*\}\s*from\s*["']\.\/helpers\.ts["']/s);
+assert.match(webhook, /verifyPaystackSignature\(raw, req\.headers, webhookSecret, secretKey\)/);
+assert.match(webhookHelpers, /headers\.get\(["']Paystack-Signature["']\)/);
+assert.match(webhookHelpers, /Math\.abs\(nowSeconds - ts\) > 300/);
+assert.match(webhookHelpers, /constantTimeEqual\(expected, sig\.toLowerCase\(\)\)/);
+assert.match(webhookHelpers, /if \(!webhookSecret\) return false/);
 
 // Passenger-facing return messaging distinguishes final, pending and unknown states.
 const returnFlow = app.slice(app.indexOf("async function verifyReturnedPayment(){"), app.indexOf("async function start(){", app.indexOf("async function verifyReturnedPayment(){")));
