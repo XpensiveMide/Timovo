@@ -4,7 +4,7 @@ This is the consolidated release decision register for PR #136. It separates bra
 
 ## Current engineering baseline
 
-- PR: [#136](https://github.com/XpensiveMide/Timovo/pull/136), branch `product/complete-workspace-structure`, last fully validated head `a1a4d17c71f62a52514eee22ed89f2195ad138f9`; later dispatch-arrangement changes are pending fresh CI.
+- PR: [#136](https://github.com/XpensiveMide/Timovo/pull/136), branch `product/complete-workspace-structure`, tested code head `3afdf8edde69c4248333ff1229970de7359e4876`; the corrected dispatch-arrangement migration is now included in the successful curated replay.
 - Latest pull-request workflow inventory: **28 completed, 28 successful, zero failures**. The custom schema replay completed successfully after all baseline restore, selected feature migration, Auth/TOTP, Storage, RLS, passenger/driver, fare, parcel, compliance and dispatch checks passed; disposable stack shutdown also succeeded.
 - The final three pending workflows were inspected individually and completed successfully: inline JavaScript/single-session validation, support-case triage security, and TIMOVO syntax/safety checks.
 - The Android workflow compiled a debug APK, passed the packaged APK smoke test and uploaded the artifact. Its emulator install/launch step was skipped because the workflow input `run_emulator=true` was not enabled. No physical Android handset test has been evidenced.
@@ -435,12 +435,12 @@ The inventory-to-ledger cross-check identified three older unmatched files not e
 
 ## Dispatch presence arrangement guard — follow-up update
 
-The branch now includes `20270101001000_require_vehicle_arrangement_for_dispatch_presence.sql` and static regression assertions in `scripts/test_dispatch_service_area_gate.mjs`. The trigger prevents online status when the declared arrangement is missing or `no_vehicle`; the cleanup avoids taking drivers offline while they have an accepted, arrived or in-progress booking. This is a branch-only change and has not been replayed or validated by a fresh CI run. The prior 28/28 CI result and curated schema replay result refer to the earlier verified head `a1a4d17c71f62a52514eee22ed89f2195ad138f9`, not this new change. R0 therefore remains open.
+The branch now includes `20270101001000_require_vehicle_arrangement_for_dispatch_presence.sql` and static regression assertions in `scripts/test_dispatch_service_area_gate.mjs`. The trigger prevents online status when the declared arrangement is missing or `no_vehicle`; the cleanup avoids taking drivers offline while they have an accepted, arrived or in-progress booking. This is a branch-only change. Its corrected curated replay and all 28 PR checks passed on tested code head `3afdf8edde69c4248333ff1229970de7359e4876`, as recorded below. R0 remains open only for the unresolved historical source reconciliation and other release gates.
 
 
 ## R0 dispatch vehicle-arrangement replay update — 1 January 2027
 
-The curated schema replay now explicitly applies `20270101001000_require_vehicle_arrangement_for_dispatch_presence.sql` and runs a disposable PostgreSQL trigger behavior test for invalid online insert/update rejection and offline `no_vehicle` application intake. The new replay run for commit `bb5e3e9901dd9cd943a3c028b5b42b783fa67f84` is pending; do not mark this migration validated until its job completes successfully. R0 remains open; 119 historical production migration source gaps remain unresolved. No production migration, merge or deployment has been performed.
+The curated schema replay now explicitly applies `20270101001000_require_vehicle_arrangement_for_dispatch_presence.sql` and runs a disposable PostgreSQL trigger behavior test for invalid online insert/update rejection and offline `no_vehicle` application intake. The corrected replay subsequently completed successfully on tested code head `3afdf8edde69c4248333ff1229970de7359e4876`; see the completed replay record below. R0 remains open; 119 historical production migration source gaps remain unresolved. No production migration, merge or deployment has been performed.
 
 
 ## R0 corrected replay and current PR checks — 1 January 2027
