@@ -1525,7 +1525,7 @@
       "production_registry_match": "yes",
       "production_registry_version": "20261214062504",
       "duplicate_version_group": "no",
-      "source_sha256": "",
+      "source_sha256": "9380ff7600da9c29f41eb7e3ba04e12d496f37644531c016f523c0ea97c95c97",
       "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
     },
     {
@@ -1536,7 +1536,7 @@
       "production_registry_match": "yes",
       "production_registry_version": "20261214102322",
       "duplicate_version_group": "no",
-      "source_sha256": "",
+      "source_sha256": "2c6b31200bad34056fece479aecc7a1bc31d5fbafa23e32ea625f777e6427a65",
       "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
     },
     {
@@ -1547,7 +1547,7 @@
       "production_registry_match": "yes",
       "production_registry_version": "20261214062600",
       "duplicate_version_group": "no",
-      "source_sha256": "",
+      "source_sha256": "5b5f197c06eee75b2bacf80f3ff15dcf458f234ec3cc0b6c51fa7f4fda06e82d",
       "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
     },
     {
@@ -1558,7 +1558,7 @@
       "production_registry_match": "yes",
       "production_registry_version": "20261214062933",
       "duplicate_version_group": "no",
-      "source_sha256": "",
+      "source_sha256": "9cafe78d96d74bd1506df5d9a2075f5dc22d45de31e83ccf2a59b932c7cbb213",
       "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
     },
     {
@@ -1569,7 +1569,7 @@
       "production_registry_match": "yes",
       "production_registry_version": "20261214063308",
       "duplicate_version_group": "no",
-      "source_sha256": "",
+      "source_sha256": "61d2c0387379123a8181c2e044f5da510cd40e867f99c96eb24eecd87cf095d3",
       "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
     },
     {
