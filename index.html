@@ -16103,7 +16103,7 @@ async function loadAdminDashboard() {
   supplyGrid.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:9px;margin:12px 0";
   const readyDrivers = drivers.filter(driver => {
     const r = readinessByDriver.get(driver.id);
-    return !!r && r.application && r.identity && r.licence && r.vehicle && r.arrangement &&
+    return !!r && r.application && r.identity && r.licence && r.ridingPermit && r.vehicle && r.arrangement &&
       r.location && !r.vehicleArrangementConflict;
   });
   const supplyMetrics = [
@@ -16329,7 +16329,7 @@ async function loadAdminDashboard() {
       arrangementConflicts: drivers.filter(d => readinessByDriver.get(d.id)?.vehicleArrangementConflict).length,
       requirementsComplete: drivers.filter(d => {
         const r = readinessByDriver.get(d.id);
-        return !licenceError && !vehicleRowsError && !!(r && r.identity && r.licence && r.vehicle && r.application && r.arrangement && r.location);
+        return !licenceError && !vehicleRowsError && !!(r && r.identity && r.licence && r.ridingPermit && r.vehicle && r.application && r.arrangement && r.location);
       }).length
     };
     summary.textContent = "All applications: " + counts.total +
