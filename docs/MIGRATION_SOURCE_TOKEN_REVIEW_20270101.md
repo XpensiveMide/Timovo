@@ -135,3 +135,17 @@ Two more branch migration files no longer match their originally inventoried Git
    - Commit `16a1e21b2d827be476ba8af7f7b2fee37c5374a6` introduced a trigger preventing invalid vehicle arrangements from going online and cleaning up inconsistent presence while protecting active trips. Commit `96b242953a6299f324545087c3f03138f4e5313b` changed the allow-list check to a portable null/not-in expression. Commit `24406bc41c5f43c5bd94aefbfc524649494e25d4` narrowed the cleanup update to approved drivers, avoiding interference with the approval guard for unapproved drivers.
 
 The original inventory blob IDs are retained separately in the manifest; the current exact branch SQL texts are hashed independently. These are branch-only source revisions with no production registry match in the manifest. Treat the current versions as replay candidates, and test trigger behavior, legacy cleanup, active-trip preservation, and offer-summary consistency in the disposable from-zero replay. Do not apply these historical files to production.
+
+
+## Payout candidate eligibility — commission bounds and duplicate successful charges — 1 January 2027
+
+Reviewed branch migration `20261223064000_admin_trip_earnings_payout_candidates.sql` against the exact historical registry source archived under `20261223033622_admin_trip_earnings_payout_candidates` (archive SHA-256 `d4a6f3ab25a4471331ab32997736cc5b1b4f71cf66aa90fc5dbe805b5f70edd4`) and the FairFare quote table definition in `20261223013804_fairfare_server_issued_quotes.sql`.
+
+Two additional candidate filters are present in the branch function:
+
+- `q.commission_rate IS NOT NULL AND q.commission_rate BETWEEN 0 AND 0.25`. This is redundant under the exact quote-table definition in both archived and branch source: `commission_rate` is `NOT NULL` and has a CHECK constraint enforcing 0 through 0.25. It does not change eligibility for rows that satisfy the declared schema constraints.
+- A scalar count requires exactly one successful Paystack payment attempt for the booking. The historical function only requires at least one matching succeeded, fully unrefunded payment. The branch therefore excludes bookings with multiple successful attempts, including cases where one successful attempt was later refunded but remains in succeeded status. This is a meaningful conservative payout guard against ambiguous duplicate-charge histories, but its operational policy should be explicit.
+
+The existing payout idempotency test covers the generated `driver_net` column and transfer-event idempotency; it does not exercise the candidate-list function's duplicate-success filter. Add isolated synthetic candidate-query coverage for: (1) one valid success, (2) two successful attempts, (3) one refunded success plus one valid success, and (4) the commission constraint boundary. The current table CHECK/NOT NULL constraints make invalid commission rows uninsertable in normal schema; test that condition at the schema layer rather than weakening the production constraint.
+
+Disposition: retain the conservative exactly-one-successful-payment filter pending explicit payment/refund policy review; no payout or production schema change was made. This narrows candidate visibility and is not itself evidence that a transfer has been executed or that a booking has been paid twice.
