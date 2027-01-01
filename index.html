@@ -16310,7 +16310,7 @@ async function loadAdminDashboard() {
         (arrangementSelect.value === "not_selected" ? !driver.vehicle_arrangement : driver.vehicle_arrangement === arrangementSelect.value);
       const readiness = readinessByDriver.get(driver.id) || { identity: false, licence: false, vehicle: false };
       const requirementsComplete = !licenceError && !vehicleRowsError &&
-        readiness.application && readiness.identity && readiness.licence && readiness.vehicle &&
+        readiness.application && readiness.identity && readiness.licence && readiness.ridingPermit && readiness.vehicle &&
         readiness.arrangement && readiness.location;
       const readinessMatch = !readinessSelect.value ||
         (readinessSelect.value === "complete" ? requirementsComplete : !requirementsComplete);
@@ -16406,6 +16406,8 @@ async function loadAdminDashboard() {
           (licenceError ? "not checked (load error)" : readiness.identity ? "approved" : "missing or awaiting approval") +
           " · Driver's licence " +
           (licenceError ? "not checked (load error)" : readiness.licence ? "approved and current" : "missing, pending or expired") +
+          " · Ekiti riding permit " +
+          (licenceError ? "not checked (load error)" : readiness.ridingPermit ? "not required or current and approved" : "missing, pending or expired") +
           " · Vehicle access " + arrangementStatus +
           (readiness.vehicleArrangementConflict ? " · VERIFICATION HOLD: resolve vehicle-access mismatch before vehicle approval" : "") +
           " · Approved vehicle with current documents " +
@@ -16687,7 +16689,7 @@ async function loadAdminDashboard() {
       (!statusSelect.value || driver.verification_status === statusSelect.value) &&
       (!arrangementSelect.value || (arrangementSelect.value === "not_selected" ? !driver.vehicle_arrangement : driver.vehicle_arrangement === arrangementSelect.value)) &&
       (!readinessSelect.value || (readinessSelect.value === "complete"
-        ? (!licenceError && !vehicleRowsError && !!(readinessByDriver.get(driver.id)?.identity && readinessByDriver.get(driver.id)?.licence && readinessByDriver.get(driver.id)?.vehicle))
+        ? (!licenceError && !vehicleRowsError && !!(readinessByDriver.get(driver.id)?.identity && readinessByDriver.get(driver.id)?.licence && readinessByDriver.get(driver.id)?.ridingPermit && readinessByDriver.get(driver.id)?.vehicle))
         : (licenceError || vehicleRowsError || !(readinessByDriver.get(driver.id)?.identity && readinessByDriver.get(driver.id)?.licence && readinessByDriver.get(driver.id)?.vehicle)))) &&
       (!search || driver.id.toLowerCase().includes(search))
     );
