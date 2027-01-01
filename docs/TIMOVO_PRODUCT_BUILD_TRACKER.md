@@ -1056,3 +1056,11 @@ Remaining gap: webhook handler does not persist a durable Paystack event-ID inbo
 - [ ] Verify real Paystack test-mode webhook delivery, retry schedule, duplicate delivery and out-of-order events in isolated staging. No such end-to-end delivery is evidenced yet.
 
 No production database, Edge Function, Cloudflare deployment, Paystack settings, payment, refund or payout was changed.
+
+
+## Driver payment-dispute concurrency guard — 1 January 2027
+
+- [x] Read-only production review confirmed no current duplicate active disputes and identified missing database uniqueness enforcement.
+- [x] Added branch migration `20270101000300_prevent_duplicate_active_driver_payment_disputes.sql`: fail-safe historical duplicate check, partial unique active-dispute index, booking row lock, and friendly unique-violation handling.
+- [x] Extended the driver dispute regression script and wired the new migration into the custom isolated schema replay workflow.
+- [ ] Await latest PR CI and full schema replay; no production migration has been applied.
