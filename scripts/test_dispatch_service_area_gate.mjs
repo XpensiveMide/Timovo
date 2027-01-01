@@ -73,7 +73,7 @@ const arrangementDispatchGate=fs.readFileSync(new URL("supabase/migrations/20270
 assert.match(arrangementDispatchGate,/create or replace function private\.timovo_guard_dispatch_vehicle_arrangement\(\)/i);
 assert.match(arrangementDispatchGate,/new\.is_available is true/i);
 assert.match(arrangementDispatchGate,/new\.vehicle_arrangement not in/i);
-assert.match(arrangementDispatchGate,/array\['own_vehicle','partner_vehicle','rented_leased'\]::text\[\]/i);
+assert.match(arrangementDispatchGate,/\('own_vehicle','partner_vehicle','rented_leased'\)/i);
 assert.match(arrangementDispatchGate,/before insert or update of is_available, vehicle_arrangement[\s\S]*?on public\.drivers/i);
 assert.match(arrangementDispatchGate,/set is_available = false[\s\S]*?vehicle_arrangement not in/i);
 assert.match(arrangementDispatchGate,/active_trip|b\.status in \('accepted','arrived','in_progress'\)/i);
