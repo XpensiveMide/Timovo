@@ -365,3 +365,11 @@ The two payout functions are the exception: deployed `admin-initiate-driver-payo
 GitHub Actions run **53062250616** completed successfully on feature-branch commit `c1d8eb25833614281acf5e4d6cfc9f1e24f4abd1`. It confirmed the read-only production schema snapshot and Storage policy capture, started a disposable local Supabase stack, restored the schema-only baseline, replayed the curated feature migrations not already present in the live schema, applied the single-active-session controls, and passed the configured Auth/TOTP MFA/private Storage, passenger/driver booking, FairFare, trip-chat, public trip-share, motorcycle parcel PIN/evidence, safety-compliance and launch-readiness checks. The stack was stopped successfully.
 
 Scope limitation: this is the custom curated feature replay, **not** a replay of every historical branch migration or proof that all 258 branch migration files can be replayed in canonical order. The run did not apply migrations to production. Later branch-only payout Edge Function live-lock changes are covered by their separate payout safety CI, which remains pending.
+
+
+## Customer support intake abuse control — 1 January 2027
+
+- Read-only function review confirmed that customer support case creation validated account/booking ownership and message fields but had no explicit per-user case-creation throttle.
+- Added branch migration `20270101000800_rate_limit_customer_support_case_intake.sql`. A database trigger serializes customer-originated case inserts through a private per-user counter and permits at most three new cases per hour. The counter table and trigger function are not directly executable/readable by anon or authenticated roles. Trusted service-originated records are not charged to a customer's quota.
+- Added isolated SQL regression coverage for the allowed three-case boundary, fourth-case rejection, counter privacy and active-session fixture. Wired it into support-triage CI and the disposable schema-replay workflow.
+- This is branch-only. The support-triage CI and latest schema replay have not yet been observed passing on the new head. No production database change was made.
