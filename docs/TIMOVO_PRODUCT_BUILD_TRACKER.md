@@ -1246,3 +1246,8 @@ Scope limitation: this is the custom curated feature replay, **not** a replay of
 ### Migration inventory artifacts — 1 January 2027
 
 Created `docs/MIGRATION_BRANCH_INVENTORY_20270101.csv` (267 branch SQL rows) and `docs/MIGRATION_PRODUCTION_SOURCE_GAP_20270101.csv` (119 production registry entries without a same-named branch source). Git blob SHA-1 is recorded accurately; SHA-256 source hashes remain blank pending hashing exact source bytes. All replay dispositions remain HOLD or baseline-skip until source/effect/dependency review is approved. This is not yet an executable manifest and does not close R0.
+
+
+### Final three historical migration dispositions — 1 January 2027
+
+The inventory-to-ledger cross-check identified three older unmatched files not explicitly named in the earlier ledger batches. Read-only source/catalog review is now recorded in `docs/MIGRATION_EFFECT_LEDGER_20261231.md`: (1) the legacy fare-offer migration must **not** be applied because it would replace the production FairFare quote-bound flow with a weaker no-quote RPC; (2) pickup coordinate columns, range/pair constraint and pending-booking index already exist; (3) the trimmed 1–1000 trip-message constraint already exists. With these dispositions, all 67 older unmatched branch files are individually classified; the nine newer migrations are separately classified in the migration-history reconciliation. This is effect classification only, not a bulk replay authorization.
