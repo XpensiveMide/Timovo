@@ -339,3 +339,8 @@ Positive findings: counterpart reputation is limited to actual participants in a
 A material product-trust gap was found in live `customer_get_driver_offer_summary`: its `dispatch_ready` and pending-offer visibility checks validated active city, driver licence, vehicle documents and GPS, but omitted the exact city/service-mode compliance predicate. A driver could therefore appear dispatch-ready after compliance was revoked, even though separate offer-insert and assignment controls block new/unsafe offers. Branch migration `20270101000700_gate_passenger_offer_summary_on_service_compliance.sql` now requires exact `ride/car → car_ride` or `express/motorcycle → motorcycle_parcel` matching, current licence/documents and active compliance before the passenger can retrieve the pending offer summary. It is included in static regression and isolated replay; branch-only pending CI.
 
 No production changes were made. R0/R2/R6 remain open.
+
+
+### Live refund-vs-payout gate comparison — 1 January 2027
+
+A follow-up deployed-source comparison confirmed `admin-submit-trip-refund` v7 already validates the Paystack key prefix and requires `PAYSTACK_ALLOW_LIVE_PAYMENTS=true` before a live refund POST. In contrast, deployed `admin-initiate-driver-payout` v3 and `admin-finalize-driver-payout` v1 both lack either live-release flag while containing Paystack transfer POST calls. The branch correction therefore adds the missing independent payout gate to both payout endpoints; refund gating is already present. This confirms a specific production code gap, not whether a live secret is currently configured. No live money action was attempted.
