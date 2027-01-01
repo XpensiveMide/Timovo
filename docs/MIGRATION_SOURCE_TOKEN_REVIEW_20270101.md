@@ -118,3 +118,20 @@ The manifest's originally inventoried Git blob for `20261230140000_require_activ
 - The migration has no production registry match in the manifest. Do not infer that the historical version was applied to production. Keep both original and current Git blob identities in the audit trail; hash the exact current branch text separately. Do not silently overwrite the original inventory evidence.
 
 Disposition: current branch source is the candidate for disposable from-zero replay; confirm its effective function ACL and active-session behavior in the isolated replay. This is a branch-source revision, not permission to modify production or replay against production.
+
+
+## Additional branch migration source revisions — passenger dispatch and vehicle arrangement — 1 January 2027
+
+Two more branch migration files no longer match their originally inventoried Git blob identities. Both mismatches were confirmed against GitHub commit history and patch contents.
+
+1. `20270101000700_gate_passenger_offer_summary_on_service_compliance.sql`
+   - Original inventory blob: `3a6faa7a61bb027e633024bf8f11dc7cd0d8c0e7`.
+   - Current branch blob: `cf4c67ec768f9c367e36a8da8423374a5a513c41`.
+   - Commit `77f9e666444371723dd858ed831e0881365882f1` adds an explicit allow-list check for `vehicle_arrangement` to the passenger offer summary's `dispatch_ready` calculation. The prior commit `7e95159093bb942a22fd70d25bad6bca2e1b55ef` introduced the service-compliance-gated summary. The latest change aligns the read model with dispatch eligibility; verify in isolated replay that no valid approved driver/vehicle is incorrectly hidden.
+
+2. `20270101001000_require_vehicle_arrangement_for_dispatch_presence.sql`
+   - Original inventory blob: `7cef22543f13ce5f611ac7b916297673b39f97a1`.
+   - Current branch blob: `87d322641f43656044b1a013d86ff77036ff3afa`.
+   - Commit `16a1e21b2d827be476ba8af7f7b2fee37c5374a6` introduced a trigger preventing invalid vehicle arrangements from going online and cleaning up inconsistent presence while protecting active trips. Commit `96b242953a6299f324545087c3f03138f4e5313b` changed the allow-list check to a portable null/not-in expression. Commit `24406bc41c5f43c5bd94aefbfc524649494e25d4` narrowed the cleanup update to approved drivers, avoiding interference with the approval guard for unapproved drivers.
+
+The original inventory blob IDs are retained separately in the manifest; the current exact branch SQL texts are hashed independently. These are branch-only source revisions with no production registry match in the manifest. Treat the current versions as replay candidates, and test trigger behavior, legacy cleanup, active-trip preservation, and offer-summary consistency in the disposable from-zero replay. Do not apply these historical files to production.
