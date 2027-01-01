@@ -198,6 +198,35 @@ jobs:
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/single_session_rls_integration.sql
           echo "Single-session migrations, catalog assertions, and live/revoked RLS tests passed against the schema-only production snapshot."
 
+      - name: Verify scheduled reminder function client execution is revoked
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $check$
+          DECLARE
+            routine oid := to_regprocedure('private.notify_scheduled_booking_participants()');
+          BEGIN
+            IF routine IS NULL THEN
+              RAISE EXCEPTION 'Scheduled booking reminder routine is missing';
+            END IF;
+            IF NOT (SELECT prosecdef FROM pg_proc WHERE oid = routine) THEN
+              RAISE EXCEPTION 'Scheduled reminder routine must remain SECURITY DEFINER for the cron owner';
+            END IF;
+            IF has_function_privilege('anon', routine, 'EXECUTE')
+              OR has_function_privilege('authenticated', routine, 'EXECUTE')
+              OR has_function_privilege('service_role', routine, 'EXECUTE') THEN
+              RAISE EXCEPTION 'Scheduled reminder routine must not be executable by client/service roles';
+            END IF;
+            IF NOT has_function_privilege('postgres', routine, 'EXECUTE') THEN
+              RAISE EXCEPTION 'Database owner must retain execution for the scheduled cron job';
+            END IF;
+          END
+          $check$;
+          SQL
+          echo "Scheduled reminder function is retained for postgres cron and denied to client/service roles."
+
       - name: Verify expected feature objects exist
         if: steps.source.outputs.available == 'true'
         shell: bash
