@@ -200,3 +200,17 @@ Material live-vs-branch gaps confirmed in this batch:
 - Live `customer_find_nearby_drivers` checks active city, current driver/vehicle documents, fresh location and no active trip, but does not itself enforce the city + `car_ride` service-area compliance approval. Branch migration `20261230170000_gate_driver_discovery_and_notifications_on_service_compliance.sql` adds that gate; it remains branch-only pending isolated replay and explicit approval.
 
 The live passenger acceptance RPC does enforce the original driver-set fare, and this source review found its core row-lock/state/eligibility checks. The wider branch service-compliance release still needs end-to-end proof that revocation blocks stale offers at every acceptance/dispatch transition. No production object or data was changed. R0/R2/R6 remain open; motorcycle parcel booking and nearby-driver dispatch must remain unavailable wherever the server-side compliance gates are not deployed and verified.
+
+
+## Customer support/refund and driver self-service RPC review — 1 January 2027
+
+Inspected a further eight authenticated-executable public SECURITY DEFINER functions: customer refund request, customer support reply, trusted-contact deletion, driver cancellation, local-demand pulse, driver completed-trip payment status, driver earnings statement and weekly goal. The previous recorded sample was 29; this batch adds 8, so the verified total is **37 of 86**, with **49 remaining**. All eight functions have explicit function-level search_path settings.
+
+Positive findings: refund requests are limited to the passenger's own cancelled booking, lock the booking and latest successful/partially-refunded Paystack payment with a remaining balance, and rely on a unique-open-request constraint to prevent duplicate submissions. Support replies lock and scope the case to its owner and reject closed cases. Trusted-contact deletion is scoped by both contact ID and authenticated owner. Driver cancellation locks the booking and only permits the assigned driver to cancel before trip start. Driver payment status and earnings statements filter strictly to the authenticated driver's completed trips, payout ledger and transfers, with bounded list sizes. Weekly-goal read/initialization is scoped to the authenticated driver.
+
+Privacy hardening observations (not evidence of cross-account access):
+
+- Live `customer_get_fair_fare_guide` and `customer_get_fair_fare_guide_v2` return the exact comparable-trip `sample_count` even when fewer than 10 samples exist and `available=false`. A customer can vary route inputs to query small-cohort trip activity. Prefer returning no exact count below the threshold (or a coarse band), while keeping fare quantiles unavailable.
+- Live `driver_get_local_demand_pulse` suppresses each service-category count below three but also returns the exact total whenever total requests reach three. With only two categories, subtracting the visible category count from the total can reveal a suppressed category count. Consider returning bands or suppressing total/category combinations that permit differencing.
+
+No production changes were made. R0/R2/R6 remain open; these privacy improvements should be implemented and tested on the branch before any release.
