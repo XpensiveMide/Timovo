@@ -1013,3 +1013,10 @@ A fresh read-only query of the linked production role/catalog metadata corrects 
 - Reviewed driver application/document/vehicle decision functions require active session, admin identity and MFA, with row locks and current/latest-document checks.
 - New live-vs-branch gap: live `admin_upsert_service_area_compliance` accepts approved/not_required status with free-text notes but does not require independently verified evidence tied to the city/service/check. Branch migration `20261231330000` adds verified evidence workflow and prevents self-approval; `20261231320000` prevents not_required for core controls and parcel legal/local-permit requirements. Not verified deployed to production.
 - No production mutation. Read-only review is partial; R0/R2/R6 remain open.
+
+
+## Paystack payment/refund/payout review — 1 January 2027
+- Live service-role-only Paystack reconciliation routines are restricted in EXECUTE ACL to postgres/service_role; reviewed admin refund and payout workflows require active session, admin identity and AAL2 with row locking/conditional claims.
+- Payment-success reconciliation checks booking/payer ownership and queues (but does not submit) a refund when payment arrives after cancellation. Refund aggregate reconciliation locks the payment row, rejects over-refunds, ignores stale observations and rejects conflicting totals at the same timestamp. Payout transfer recording verifies the completed booking/payment snapshot before writing the driver payout ledger and records reversals.
+- Live payout candidate/preparation functions still accept fare matches against legacy counteroffer columns. Branch migration `20261231260000_reconcile_driver_set_fare_payouts.sql` requires exact original driver `offered_fare`; not verified deployed. Candidate listing should align with the same strict rule.
+- Incoming webhook raw-body signature verification, event dedupe, provider amount/currency/reference validation, Cloudflare/Edge implementation and Paystack sandbox end-to-end tests remain unverified. No production mutation or money movement. R0/R2/R5/R6 remain open.
