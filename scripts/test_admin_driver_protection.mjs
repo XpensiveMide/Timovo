@@ -72,7 +72,7 @@ assert.ok(actorNormalization.includes("admin_or_system"),"Final actor constraint
 
 // The admin readiness summary must mirror the Ekiti document gates used by SQL.
 assert.ok(adminUi.includes('latestreviewdocument(driverdocs, "ekiti_riding_permit")'),"Admin readiness must load the latest Ekiti riding permit.");
-assert.ok(adminUi.includes('currentridingpermit: currentridingpermit'),"Admin readiness must expose riding-permit status.");
+assert.ok(adminUi.includes('ridingpermit: currentridingpermit'),"Admin readiness must expose riding-permit status.");
 assert.ok(adminUi.includes('latestreviewdocument(docs, "ekiti_vehicle_inspection")'),"Admin readiness must load the Ekiti vehicle inspection certificate.");
 assert.ok(adminUi.includes('!isekitidriver || current(ekitiinspection, true)'),"Admin vehicle readiness must require a current Ekiti inspection certificate for Ekiti operations.");
 
