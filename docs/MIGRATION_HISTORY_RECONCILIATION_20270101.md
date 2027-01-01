@@ -113,3 +113,13 @@ On PR head `dc439625da5dbfb8605738a43180562e884d9237`, all **28/28 PR checks com
 This green check closes the CI execution gate for the **curated baseline-forward replay only**. It is not a from-zero replay of all 267 branch files or the 310 production registry records. The production registry has 119 records with no same-named source file in this branch. The 13 duplicate-version groups have documented dispositions, but a complete historical source archive or formally approved immutable baseline/forward-chain manifest is still needed before claiming canonical historical replay. No production mutation occurred.
 
 **Release decision remains NOT READY FOR PUBLIC OPERATIONS.** Physical Android acceptance, staging end-to-end acceptance, CAC/legal approvals, operational supply, Paystack acceptance and independent production security/release review remain external gates.
+
+
+## Machine-readable migration inventories
+
+Created two CSV inventories on this branch:
+
+- `docs/MIGRATION_BRANCH_INVENTORY_20270101.csv`: one row for each of the 267 branch SQL files, with timestamp prefix, normalized name, Git blob SHA-1, normalized production-registry name match/version, duplicate-group flag and a fail-closed replay disposition.
+- `docs/MIGRATION_PRODUCTION_SOURCE_GAP_20270101.csv`: one row for each of the 119 production registry records without a same-named branch source file, for historical source recovery.
+
+The inventory deliberately leaves `source_sha256` blank. The Git blob SHA-1 is not represented as SHA-256; exact raw source bytes still need hashing before an executable manifest can be approved. The replay disposition is HOLD/skip unless a separately reviewed source/effect/dependency decision authorizes it. These files are inventory aids, not instructions to apply migrations.
