@@ -149,3 +149,13 @@ Two additional candidate filters are present in the branch function:
 The existing payout idempotency test covers the generated `driver_net` column and transfer-event idempotency; it does not exercise the candidate-list function's duplicate-success filter. Add isolated synthetic candidate-query coverage for: (1) one valid success, (2) two successful attempts, (3) one refunded success plus one valid success, and (4) the commission constraint boundary. The current table CHECK/NOT NULL constraints make invalid commission rows uninsertable in normal schema; test that condition at the schema layer rather than weakening the production constraint.
 
 Disposition: retain the conservative exactly-one-successful-payment filter pending explicit payment/refund policy review; no payout or production schema change was made. This narrows candidate visibility and is not itself evidence that a transfer has been executed or that a booking has been paid twice.
+
+
+## FairFare quote table object-name drift — 1 January 2027
+
+Compared branch migration `20261223013804_fairfare_server_issued_quotes.sql` with its exact archived production registry source. Table columns, data types, defaults, nullability, foreign keys, CHECK expressions, RLS enablement and grants are equivalent. The only differences are the names of the expiry CHECK constraint and driver/booking/expiry index:
+
+- Branch: `fairfare_quote_expiry_after_creation`, `fairfare_quotes_driver_booking_expiry_idx`.
+- Historical production source: `airfare_quote_expiry_after_creation`, `airfare_quotes_driver_booking_expiry_idx`.
+
+Disposition: no SQL behavior difference was found. The naming difference can still matter to catalog inspection and later DDL. In particular, `CREATE INDEX IF NOT EXISTS` checks the name: manually replaying the branch migration against a baseline containing the historical `airfare_*` index could create a redundant second index. The migration is baseline-present and excluded from forward replay, so preserve the existing production names; do not replay or rename solely to harmonize names. No production change was made.
