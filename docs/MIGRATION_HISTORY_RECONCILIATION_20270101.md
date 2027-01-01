@@ -154,3 +154,10 @@ The migration and static regression assertions are recorded in the branch invent
 ## Dispatch guard replay coverage correction — 1 January 2027
 
 Review found the custom curated replay did not yet explicitly execute the newly added `20270101001000_require_vehicle_arrangement_for_dispatch_presence.sql`. The replay workflow now applies it after the trip-safety migration and adds a disposable PostgreSQL behavior check. The check confirms the trigger is installed on `public.drivers`, is not directly executable by client roles, rejects invalid online inserts and arrangement changes, and still permits the `no_vehicle` application-intake state while offline. The new workflow run is pending; no pass is claimed until the replay completes. This is still a curated schema-baseline replay, not a from-zero replay of all historical migrations.
+
+
+## Corrected dispatch-guard replay completed — 1 January 2027
+
+Fresh PR workflow run `53093097751` (job `164409054780`) completed successfully on tested code head `3afdf8edde69c4248333ff1229970de7359e4876`. The replay restored the read-only production schema-only baseline into disposable local Supabase, replayed the curated forward migration set, explicitly applied `20270101001000_require_vehicle_arrangement_for_dispatch_presence.sql`, and passed its catalog/ACL/behavior assertions: invalid online insert and invalid online arrangement update were rejected; offline `no_vehicle` application-intake state remained valid. The remaining Auth/TOTP, Storage, RLS, fare, booking, trip-share, motorcycle-parcel and service-compliance checks passed, and disposable-stack shutdown succeeded.
+
+All 28/28 PR workflows for this tested code head completed successfully with zero failures. This closes the CI gate for this curated baseline-forward replay and current PR checks. It does **not** reconstruct or replay every historical migration from zero: 119 production registry records still lack same-named branch source files, 13 duplicate-version groups remain governed by the documented baseline-present policy, and the source SHA-256 values remain uncomputed. No production migration, merge or deployment occurred.
