@@ -700,6 +700,13 @@ jobs:
           $check$;
           SQL
 
+      - name: Validate held financial direct-read migration in rollback-only schema replay
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f scripts/test_financial_direct_read_policy_replay.sql
+
       - name: Stop disposable local Supabase stack
         if: always()
         run: supabase stop || true
