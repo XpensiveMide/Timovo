@@ -26,7 +26,7 @@ No production data, schema, migration registry, Storage, payment or dispatch sta
 - The 310020 trigger-based revocation/offline reconciliation behavior was absent from the inspected production function/trigger inventory.
 - The 310030 live parcel RPC is an earlier implementation, not an equivalent implementation of the branch pre-pickup revalidation.
 - For 310040, the refund table must not be reported as wholly unprotected: its restrictive active-session policy remains effective alongside its permissive SELECT policy.
-- These are only four of the 67 unmatched branch filenames. The other 63 remain unclassified until their own source and live effect comparisons are completed.
+- At the time Batch A was written, the other 63 unmatched branch filenames had not yet been classified. Subsequent batches and the final three-file comparison below supersede that interim count.
 
 ## Release constraints
 
@@ -253,3 +253,18 @@ Development branch migration `20270101000500_minimize_route_and_demand_aggregate
 ## Completed function inventory status
 
 The direct production catalog inventory of authenticated-executable SECURITY DEFINER functions remains **86**, and all 86 have now been individually inspected at source level. All 86 have explicit function-level `search_path` settings (70 empty and 16 pinned to `pg_catalog`). This does not mean all findings are fixed or that the functions have passed runtime/penetration testing. The remaining release work is to validate the branch migrations in isolated schema replay, run staging authorization and journey tests, and resolve the documented production-vs-branch gaps. No production database mutation has occurred.
+
+
+## Final three older unmatched files — read-only production comparison, 1 January 2027
+
+A coverage check compared the 67 older unmatched filenames in `docs/MIGRATION_BRANCH_INVENTORY_20270101.csv` against the filenames explicitly discussed in this ledger. Three older files were not yet named in the earlier batches. They have now been read in full and compared with current production definitions/catalog objects.
+
+| Branch migration | Current production evidence | Disposition |
+|---|---|---|
+| `20261215084000_align_driver_fare_offer_identity_with_registered_driver.sql` | The migration replaces legacy `public.driver_submit_fare_offer(uuid,numeric,uuid,uuid)`-style fare submission with a direct offer insert after basic driver/vehicle checks. Production's older `public.driver_submit_fare_offer(uuid,numeric,numeric,uuid)` endpoint is now an intentional fail-closed stub that raises that a server-issued FairFare quote is required. Production uses `public.driver_submit_fare_offer_with_quote(uuid,numeric,uuid,uuid)`, which requires an active TIMOVO session, locks the pending booking and quote, validates quote ownership/booking/vehicle/service/expiry/minimum, rechecks current driver licence, presence, active-trip exclusion, city and approved vehicle documents, consumes the quote atomically, and inserts a non-negotiable offer. | **Do not apply as written — obsolete and weaker than current production.** It would restore the legacy no-quote fare-offer RPC and bypass the current server-issued FairFare quote/consumption path. Preserve the production fail-closed stub and quote-bound RPC. |
+| `20261215150000_add_booking_pickup_coordinates.sql` | Production already has both `bookings.pickup_latitude` and `bookings.pickup_longitude` as double precision, the coordinate-pair/range CHECK constraint `bookings_pickup_coordinates_valid`, and the partial `bookings_pending_pickup_coordinates_idx` for pending bookings with both coordinates. The inspected definitions match the migration's intended column, constraint and index behavior. | **Effect already represented in production.** Do not replay; preserve the current constraint/index. This is direct catalog evidence, not a filename-only inference. |
+| `20261215180000_validate_trip_chat_message_length.sql` | Production already has `trip_messages_body_length_check`, enforcing `length(btrim(body)) between 1 and 1000`, matching the migration's intended validation. | **Effect already represented in production.** Do not replay; preserve the current constraint. |
+
+### Historical ledger coverage correction
+
+The earlier Batch A sentence saying the other 63 unmatched files remained unclassified described the ledger at that point in its staged review; it was superseded by the later batches and this final three-file comparison. The current inventory/ledger cross-check now accounts for all **67 older unmatched branch filenames**: each has an explicit effect disposition in this ledger. The nine 1 January 2027 unmatched migrations are separately classified in `docs/MIGRATION_HISTORY_RECONCILIATION_20270101.md`. This is classification only; it does not mean every migration should be replayed.
