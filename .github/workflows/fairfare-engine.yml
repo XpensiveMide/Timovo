@@ -17,6 +17,9 @@ on:
       - 'supabase/migrations/*motorcycle*'
       - 'scripts/test_fairfare_quote_issuer.mjs'
       - 'scripts/test_driver_payment_dispute.mjs'
+      - 'scripts/test_fairfare_aggregate_privacy.mjs'
+      - 'supabase/migrations/20270101000500_minimize_route_and_demand_aggregate_disclosure.sql'
+      - 'index.html'
       - 'scripts/test_admin_driver_protection.mjs'
       - 'supabase/migrations/*driver_protection*'
       - 'supabase/migrations/*driver_payment*'
@@ -76,5 +79,7 @@ jobs:
         run: node scripts/test_fairfare_quote_issuer.mjs
       - name: Run driver payment dispute contract tests
         run: node scripts/test_driver_payment_dispute.mjs
+      - name: Run FairFare and demand aggregate privacy tests
+        run: node scripts/test_fairfare_aggregate_privacy.mjs
       - name: Run admin driver protection contract tests
         run: node scripts/test_admin_driver_protection.mjs
