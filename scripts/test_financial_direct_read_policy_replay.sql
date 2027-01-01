@@ -75,8 +75,10 @@ BEGIN
     AND policyname='timovo_require_active_auth_session'
     AND permissive='RESTRICTIVE'
     AND cmd='ALL';
-  IF NOT FOUND
-     OR coalesce(v_refund_restrictive.qual,'') NOT ILIKE '%timovo_session_is_active%'
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Existing restrictive refund session policy must remain intact';
+  END IF;
+  IF coalesce(v_refund_restrictive.qual,'') NOT ILIKE '%timovo_session_is_active%'
      OR coalesce(v_refund_restrictive.with_check,'') NOT ILIKE '%timovo_session_is_active%' THEN
     RAISE EXCEPTION 'Existing restrictive refund session policy must remain intact';
   END IF;
