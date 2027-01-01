@@ -461,3 +461,8 @@ Project `xgtqeoeuxlvqwyqyolki` reports `ACTIVE_HEALTHY`. The Supabase security l
 - **Health:** no health findings were returned. Critical-severity security query returned no findings.
 
 These are fresh production observations from read-only queries. No SQL, Auth configuration, grants, policies, keys, records or deployment settings were changed. The fixes noted above remain branch-side evidence only. Production release remains blocked on the documented gates and explicit authorization.
+
+
+### Follow-up: RLS no-policy advisory classification
+
+A read-only privilege check covered all 16 tables returned by the `rls_enabled_no_policy` advisory. Every table had RLS enabled, zero policies, and **no direct SELECT/INSERT/UPDATE/DELETE grants to either `anon` or `authenticated`**. This supports classifying the current no-policy warnings as deny-by-default rather than a direct-client exposure. This does not assess service-role access or privileged function paths; those remain governed by the function and server-side review. No grants or policies were changed.
