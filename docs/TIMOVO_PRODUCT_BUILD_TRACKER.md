@@ -1020,3 +1020,10 @@ A fresh read-only query of the linked production role/catalog metadata corrects 
 - Payment-success reconciliation checks booking/payer ownership and queues (but does not submit) a refund when payment arrives after cancellation. Refund aggregate reconciliation locks the payment row, rejects over-refunds, ignores stale observations and rejects conflicting totals at the same timestamp. Payout transfer recording verifies the completed booking/payment snapshot before writing the driver payout ledger and records reversals.
 - Live payout candidate/preparation functions still accept fare matches against legacy counteroffer columns. Branch migration `20261231260000_reconcile_driver_set_fare_payouts.sql` requires exact original driver `offered_fare`; not verified deployed. Candidate listing should align with the same strict rule.
 - Incoming webhook raw-body signature verification, event dedupe, provider amount/currency/reference validation, Cloudflare/Edge implementation and Paystack sandbox end-to-end tests remain unverified. No production mutation or money movement. R0/R2/R5/R6 remain open.
+
+
+## Paystack webhook signature downgrade hardening — 1 January 2027
+- Fixed branch handler and shared verifier: when `Paystack-Signature` is present, missing `PAYSTACK_WEBHOOK_SECRET` now fails closed; legacy `x-paystack-signature` is accepted only when the modern header is absent.
+- Added regression tests for modern-header downgrade rejection and legacy-only compatibility. Commits: `bcec2738`, `1af012da`, `605a1119`.
+- No GitHub Actions workflow run was returned for the new test commit in push or PR event queries. Tests are added but not yet CI-verified. No deployment or production secret/configuration change.
+- Persistent event ID dedupe, concurrent refund transition atomicity, request bounds, provider retry behavior and isolated Edge Runtime tests remain open. R0/R2/R5/R6 remain open.
