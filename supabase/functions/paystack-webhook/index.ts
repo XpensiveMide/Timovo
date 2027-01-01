@@ -1,13 +1,5 @@
-import { canApplyRefundWebhookTransition, isConcurrentRefundEventStale, fetchAuthoritativeProcessedRefundTotal, matchUniqueRefundRequest, parseRefundWebhookAmount } from "./helpers.ts";
+import { canApplyRefundWebhookTransition, isConcurrentRefundEventStale, fetchAuthoritativeProcessedRefundTotal, matchUniqueRefundRequest, parseRefundWebhookAmount, verifyPaystackSignature } from "./helpers.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-
-function hex(bytes: Uint8Array) { return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(""); }
-async function hmacSha512(secret: string, message: Uint8Array) {
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-512" }, false, ["sign"]);
-  const payload = new Uint8Array(message.byteLength);
-  payload.set(message);
-  return hex(new Uint8Array(await crypto.subtle.sign("HMAC", key, payload.buffer)));
-}
 
 const MAX_WEBHOOK_BODY_BYTES = 1024 * 1024;
 
@@ -42,12 +34,6 @@ async function readBoundedBody(req: Request): Promise<Uint8Array | null> {
   }
   return body;
 }
-function constantTimeEqual(a: string, b: string) {
-  if (a.length !== b.length) return false;
-  let diff = 0; for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
 
 
 Deno.serve(async (req) => {
@@ -61,27 +47,11 @@ Deno.serve(async (req) => {
 
   const raw = await readBoundedBody(req);
   if (!raw) return new Response("Webhook payload too large", { status: 413 });
-  const newSignature = req.headers.get("Paystack-Signature");
-  const legacySignature = req.headers.get("x-paystack-signature");
-  let valid = false;
-  if (newSignature) {
-    // A modern signature header must never fall back to legacy HMAC. If its
-    // dedicated secret is missing, fail closed as a configuration error.
-    if (!webhookSecret) return new Response("Webhook signature configuration missing", { status: 503 });
-    const parts = newSignature.split(",");
-    const timestamp = parts.find((p) => p.startsWith("t="))?.slice(2);
-    const signatures = parts.filter((p) => p.startsWith("v1=")).map((p) => p.slice(3).split(":").pop() ?? "");
-    const ts = Number(timestamp);
-    if (Number.isFinite(ts) && Math.abs(Date.now() / 1000 - ts) <= 300) {
-      const prefix = new TextEncoder().encode(`${timestamp}.`);
-      const signed = new Uint8Array(prefix.length + raw.length); signed.set(prefix); signed.set(raw, prefix.length);
-      const expected = await hmacSha512(webhookSecret, signed);
-      valid = signatures.some((sig) => /^[a-f0-9]{128}$/i.test(sig) && constantTimeEqual(expected, sig.toLowerCase()));
-    }
-  } else if (legacySignature) {
-    const expected = await hmacSha512(secretKey, raw);
-    valid = /^[a-f0-9]{128}$/i.test(legacySignature) && constantTimeEqual(expected, legacySignature.toLowerCase());
+  const hasModernSignature = req.headers.has("Paystack-Signature");
+  if (hasModernSignature && !webhookSecret) {
+    return new Response("Webhook signature configuration missing", { status: 503 });
   }
+  const valid = await verifyPaystackSignature(raw, req.headers, webhookSecret, secretKey);
   if (!valid) return new Response("Invalid signature", { status: 401 });
 
   let event: any;
