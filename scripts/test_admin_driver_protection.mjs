@@ -76,4 +76,5 @@ assert.ok(adminUi.includes('ridingpermit: currentridingpermit'),"Admin readiness
 assert.ok(adminUi.includes('latestreviewdocument(docs, "ekiti_vehicle_inspection")'),"Admin readiness must load the Ekiti vehicle inspection certificate.");
 assert.ok(adminUi.includes('!isekitidriver || current(ekitiinspection, true)'),"Admin vehicle readiness must require a current Ekiti inspection certificate for Ekiti operations.");
 
+assert.ok(adminUi.includes("readiness.ridingpermit"),"Admin dispatch-readiness decisions and checklist must include the Ekiti riding permit.");
 console.log("Admin driver protection review contract tests passed.");
