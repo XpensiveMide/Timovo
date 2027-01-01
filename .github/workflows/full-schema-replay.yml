@@ -45,14 +45,10 @@ on:
 
 concurrency:
   group: timovo-schema-replay-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
-
-concurrency:
-  group: timovo-schema-replay-${{ github.run_id }}
-  cancel-in-progress: false
 
 jobs:
   replay:
