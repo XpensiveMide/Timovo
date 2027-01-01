@@ -1,0 +1,1 @@
+drop policy if exists "Drivers delete own pending vehicle documents" on storage.objects;

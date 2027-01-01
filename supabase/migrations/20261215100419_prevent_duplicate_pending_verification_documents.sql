@@ -1,0 +1,2 @@
+create unique index if not exists driver_verification_documents_one_pending_per_type on public.driver_verification_documents (driver_id, document_type) where review_status = 'pending';
+create unique index if not exists vehicle_verification_documents_one_pending_per_type on public.vehicle_verification_documents (vehicle_id, document_type) where review_status = 'pending';

@@ -1,0 +1,1 @@
+REVOKE ALL PRIVILEGES ON TABLE public.vehicle_verification_documents FROM anon;

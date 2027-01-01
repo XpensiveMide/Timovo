@@ -1,0 +1,1 @@
+grant update (status, admin_note, reviewed_at, updated_at) on table public.timovo_privacy_requests to authenticated;

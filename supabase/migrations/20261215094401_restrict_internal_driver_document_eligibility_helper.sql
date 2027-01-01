@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.driver_has_current_driver_documents(uuid) FROM PUBLIC, anon, authenticated;
