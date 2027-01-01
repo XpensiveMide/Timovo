@@ -159,3 +159,12 @@ Compared branch migration `20261223013804_fairfare_server_issued_quotes.sql` wit
 - Historical production source: `airfare_quote_expiry_after_creation`, `airfare_quotes_driver_booking_expiry_idx`.
 
 Disposition: no SQL behavior difference was found. The naming difference can still matter to catalog inspection and later DDL. In particular, `CREATE INDEX IF NOT EXISTS` checks the name: manually replaying the branch migration against a baseline containing the historical `airfare_*` index could create a redundant second index. The migration is baseline-present and excluded from forward replay, so preserve the existing production names; do not replay or rename solely to harmonize names. No production change was made.
+
+
+## Support-case priority constraint dependency — 1 January 2027
+
+Reviewed `20261223043500_support_case_audit_and_admin_triage.sql` together with its prerequisite `20261215190000_create_secure_support_case_center.sql`, the exact archived production source, and `supabase/tests/support_case_triage_test.sql`.
+
+The prerequisite creates `support_cases_priority_check` allowing only `normal` and `urgent`. The triage RPC in the later historical source already accepts `normal`, `high`, and `urgent`; without expanding the table constraint, an admin request for `high` would pass RPC validation and then fail at the table constraint. The branch migration explicitly drops/recreates the constraint to include all three values, and the triage test asserts that `high` is present. The branch's priority ordering also places urgent first, high second, and normal last. The current production constraint was observed to allow all three.
+
+Disposition: this is a required schema/function dependency alignment, not a cosmetic or unsafe relaxation. Preserve the three-tier constraint in a from-zero replay. Since this migration is baseline-present in production, do not replay it over the existing database. No production change was made.
