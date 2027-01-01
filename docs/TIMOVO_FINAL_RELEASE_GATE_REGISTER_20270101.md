@@ -441,3 +441,10 @@ The branch now includes `20270101001000_require_vehicle_arrangement_for_dispatch
 ## R0 dispatch vehicle-arrangement replay update — 1 January 2027
 
 The curated schema replay now explicitly applies `20270101001000_require_vehicle_arrangement_for_dispatch_presence.sql` and runs a disposable PostgreSQL trigger behavior test for invalid online insert/update rejection and offline `no_vehicle` application intake. The new replay run for commit `bb5e3e9901dd9cd943a3c028b5b42b783fa67f84` is pending; do not mark this migration validated until its job completes successfully. R0 remains open; 119 historical production migration source gaps remain unresolved. No production migration, merge or deployment has been performed.
+
+
+## R0 corrected replay and current PR checks — 1 January 2027
+
+<success>Not applicable</success>
+
+Fresh corrected custom schema replay run `53093097751` / job `164409054780` passed all steps, including the explicit vehicle-arrangement migration and PostgreSQL behavioral assertions, Auth/TOTP, Storage, RLS, fare, booking, trip-share, parcel and compliance checks, and clean disposable-stack shutdown. All 28/28 PR workflows for tested code head `3afdf8edde69c4248333ff1229970de7359e4876` completed successfully; zero failed. This validates the curated baseline-forward replay only. The 119 historical production migration source gaps remain unresolved; R0 is not a from-zero historical replay. No production DB changes, merge or deployment occurred.
