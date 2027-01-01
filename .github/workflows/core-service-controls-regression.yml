@@ -202,3 +202,9 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: bash scripts/test-refund-payout-concurrency.sh
+      - name: Test safety report review state machine and private audit
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb -h localhost -U postgres timovo_safety_review_test
+          psql -h localhost -U postgres -d timovo_safety_review_test -v ON_ERROR_STOP=1 -f supabase/tests/trip_safety_report_review_state_machine_test.sql
