@@ -77,9 +77,9 @@
       "matched_records": 191,
       "byte_exact_matches": 91,
       "byte_different": 100,
-      "token_equivalent_after_comment_whitespace_normalization": 79,
+      "token_equivalent_after_stateful_comment_whitespace_normalization": 79,
       "token_differences_requiring_manual_review": 21,
-      "normalization_method": "lexical token comparison: removes line/block comments outside quoted literals, ignores whitespace, case-folds unquoted SQL words, preserves string literals, quoted identifiers, dollar-quote delimiters and operators; not a PostgreSQL parser or semantic-equivalence proof",
+      "normalization_method": "stateful SQL lexer preserves parent context across single/double-quoted strings and line/block comments inside dollar-quoted function/DO bodies; ignores whitespace/comments, case-folds unquoted SQL words, preserves string literals, quoted identifiers, operators and token order; not a PostgreSQL semantic parser",
       "hash_method": "Git blob SHA-1 independently computed from exact production registry SQL bytes and compared with branch Git tree blob SHA"
     },
     "production_source_archive": {
@@ -118,7 +118,8 @@
         "20261223141000_scheduled_trip_participant_reminders.sql"
       ],
       "manual_review_required": true,
-      "token_equivalent_count": 79
+      "token_equivalent_count": 79,
+      "corrected_after": "spot-check of generated-column payout INSERT exposed false-equivalence in the 91/9 pass; corrected stateful lexer rechecked all 100 pairs"
     },
     "payout_transfer_production_gap": {
       "production_driver_net_column": "GENERATED ALWAYS",
@@ -140,7 +141,7 @@
     "unmatched_branch_files": "follow per-row disposition; do not blindly apply",
     "missing_production_sources": "All 119 historical SQL sources recovered exactly from production registry statements; files are baseline-present and excluded from curated forward replay unless separately approved.",
     "production_apply_authorized": false,
-    "source_content_drift": "Preserve all existing branch migrations. Exact production originals for all 100 byte-different sources are archived and verified. Of these, 79 are token-equivalent after comment/whitespace normalization and 21 have token differences requiring manual review. No archived original is replayed or copied over a branch migration."
+    "source_content_drift": "Preserve all existing branch migrations. Exact production originals for all 100 byte-different sources are archived and verified. Of these, 79 are token-equivalent after stateful comment/whitespace normalization and 21 retain token differences requiring manual review. No archived original is replayed or copied over a branch migration."
   },
   "branch_inventory": [
     {

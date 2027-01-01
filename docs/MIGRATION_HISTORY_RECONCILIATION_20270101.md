@@ -230,3 +230,8 @@ The nine flagged cases and current conclusions:
 The 91 token-equivalent cases are lexical matches after comment/whitespace removal, not proof that a migration is safe to replay in isolation. All 100 remain source-drift records because their exact production registry text differs from the branch file. Version collisions, baseline presence, dependencies, order, and execution evidence continue to govern replay eligibility.
 
 Production reads also confirm the current Osun city row, Paystack index key, refund RPC argument name, and transactional dispatch notification trigger align with the later branch-side evolution described above. No production SQL, migration registry, schema object, Auth setting, payment setting, user data, or Cloudflare deployment was changed during this review.
+
+
+## Correction to the 91/9 recursive token result — 1 January 2027
+
+A later 91/9 token-equivalence pass was found to be incorrect: it classified `20261223062000_reconcile_trip_earnings_payouts.sql` as token-equivalent even though the production source explicitly inserts `driver_net` while the branch source omits that generated column. The stateful lexer was corrected to preserve the surrounding dollar-quoted function-body context after strings and comments, then all 100 pairs were rechecked. The corrected result is **79 token-equivalent and 21 token-different**. The per-file audit CSV is restored to the 21-item manual-review set; the 91/9 result is superseded and must not be used. This remains lexical comparison, not semantic equivalence proof.

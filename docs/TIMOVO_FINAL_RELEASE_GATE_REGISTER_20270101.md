@@ -497,3 +497,8 @@ Fresh curated schema replay passed on commit `2e03e5ae1f8bc678963507d5540d0c9568
 ### 1 January 2027 — token-level migration review and payout blocker
 
 The 100 archived byte-different production sources were compared to their branch counterparts using lexical token normalization: 79 are token-equivalent after comments/whitespace normalization and 21 have token differences requiring manual review. See `docs/MIGRATION_SOURCE_TOKEN_REVIEW_20270101.md` and the updated per-file drift audit. A production payout defect was also confirmed: `driver_payout_ledger.driver_net` is generated always, while production `record_paystack_driver_transfer_event` explicitly inserts it and lacks the branch's status-transition guard. Keep live payouts disabled until the branch fix is approved, deployed and verified end-to-end in staging. No live payout or production change was made.
+
+
+### Correction — migration token audit
+
+A later 91/9 token result was superseded after a concrete false-equivalence was found in the payout transfer migration: the production source inserts the generated `driver_net` column and the branch version does not. The stateful lexer was corrected and all 100 pairs rechecked: 79 token-equivalent, 21 token-different and held for manual review. The updated per-file flags are in `docs/MIGRATION_SOURCE_DRIFT_20270101.csv`. Do not rely on the superseded 91/9 result.
