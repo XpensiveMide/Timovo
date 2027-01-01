@@ -4,11 +4,11 @@ This is the consolidated release decision register for PR #136. It separates bra
 
 ## Current engineering baseline
 
-- PR: [#136](https://github.com/XpensiveMide/Timovo/pull/136), branch `product/complete-workspace-structure`, latest reviewed head `e4b2365bbc93214e7e5d219510966473eca2c0a6`.
-- Latest pull-request workflow inventory: 27 completed, 27 successful, zero failures.
+- PR: [#136](https://github.com/XpensiveMide/Timovo/pull/136), branch `product/complete-workspace-structure`, latest verified head `a1a4d17c71f62a52514eee22ed89f2195ad138f9`.
+- Latest pull-request workflow inventory: **28 completed, 28 successful, zero failures**. The custom schema replay completed successfully after all baseline restore, selected feature migration, Auth/TOTP, Storage, RLS, passenger/driver, fare, parcel, compliance and dispatch checks passed; disposable stack shutdown also succeeded.
 - The final three pending workflows were inspected individually and completed successfully: inline JavaScript/single-session validation, support-case triage security, and TIMOVO syntax/safety checks.
 - The Android workflow compiled a debug APK, passed the packaged APK smoke test and uploaded the artifact. Its emulator install/launch step was skipped because the workflow input `run_emulator=true` was not enabled. No physical Android handset test has been evidenced.
-- The 27 PR workflows do not include a complete Supabase migration-chain replay. The custom schema replay workflow is a separate workflow and is intentionally gated by the read-only `TIMOVO_SCHEMA_SOURCE_DB_URL` Actions secret; it restores a schema-only baseline and applies a curated feature set. Even a successful curated replay is not a full replay of all branch migrations.
+- The 28 PR workflows do not include a complete Supabase migration-chain replay. The custom schema replay workflow is a separate workflow and is intentionally gated by the read-only `TIMOVO_SCHEMA_SOURCE_DB_URL` Actions secret; it restores a schema-only baseline and applies a curated feature set. Even a successful curated replay is not a full replay of all branch migrations.
 - PR #136 remains open, draft and unmerged. Production Cloudflare Pages and production Supabase have not been changed by this work.
 
 ## Branch-side engineering controls covered by the current CI
@@ -32,9 +32,9 @@ A targeted workflow passing does not prove all migrations are replayable togethe
 ## Remaining release gates — do not mark complete
 
 ### R0 — complete migration replay and version-history repair
-- The branch inventory previously identified 13 duplicate migration-version groups affecting 31 files. The 67 unmatched filenames have been classified, not blindly replayed.
-- The custom schema replay is curated, not a complete migration-chain replay. Its source schema is obtained read-only from the configured Actions secret and replayed in a disposable local Supabase stack.
-- Required: resolve duplicate version prefixes without rewriting production migration history; establish an authoritative schema-only baseline; replay the intended complete, ordered migration chain in an isolated Supabase project; validate Auth, Storage, RLS, triggers, functions, grants, cron and concurrency; preserve evidence and logs.
+- The branch inventory identifies 13 duplicate migration-version groups affecting 31 files. All 76 unmatched branch filenames have documented dispositions. Separately, **119 production migration registry records have no same-named SQL source file in the branch**; these source gaps require recovery or an approved immutable schema-baseline strategy.
+- The custom schema replay passed on head `a1a4d17c71f62a52514eee22ed89f2195ad138f9`, but is curated, not a complete migration-chain replay. It restores a read-only production schema-only baseline and applies selected feature migrations in a disposable Supabase stack. Its source schema is obtained read-only from the configured Actions secret and replayed in a disposable local Supabase stack.
+- Required: recover and verify the 119 missing historical source files where available, or formally approve an immutable schema baseline plus forward-only chain; retain all 31 duplicate-version files as baseline-present (do not replay on top of that baseline); generate/maintain the machine-readable source/effect/dependency manifest; validate the approved forward set in an isolated Supabase project, including Auth, Storage, RLS, triggers, functions, grants, cron and concurrency. Do not claim full historical replay until this is completed.
 - Do not run `supabase db push`, rewrite production migration history or apply a bulk migration batch to production as a shortcut.
 
 ### R1 — physical Android device acceptance

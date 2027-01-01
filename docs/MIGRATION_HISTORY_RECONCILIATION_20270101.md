@@ -20,7 +20,7 @@ Normalization strips a leading 12- or 14-digit prefix and `.sql` from branch fil
 
 The earlier 31 December inventory had 258 branch files and 67 unmatched names. The nine 1 January migrations account for the exact increase to 267 files and 76 unmatched names. The previous inventory's 191 name matches remain unchanged.
 
-**Important:** normalized-name matches establish a filename/registry mapping only. They do not prove byte-for-byte equality of the historical SQL source. The production registry has 310 records while the branch contains 267 files; the repository is not a complete copy of the production migration history.
+**Important:** normalized-name matches establish a filename/registry mapping only. They do not prove byte-for-byte equality of the historical SQL source. The production registry has 310 records while the branch contains 267 files; **119 production registry records have no same-named SQL source file in this branch**. The repository is not a complete copy of the production migration history. These are source-recovery gaps, not proof that all 119 effects are absent from the live schema.
 
 ## Duplicate-version collision disposition
 
@@ -134,3 +134,10 @@ A filename-set comparison against the machine-readable branch inventory found th
 - Trip chat message length: **already represented**; production has the matching trimmed 1–1000 character CHECK.
 
 The cross-check now accounts for all **67 older unmatched branch filenames** in the effect ledger. The nine 1 January migrations are separately classified in this reconciliation. Classification is not permission to apply; HOLD/skip rules remain.
+
+
+## Latest verification update — 1 January 2027
+
+The latest PR head `a1a4d17c71f62a52514eee22ed89f2195ad138f9` completed **28/28 pull-request checks successfully**. The custom schema replay restored a read-only production schema-only baseline in a disposable local Supabase stack, replayed the selected feature migrations, passed its Auth/TOTP, Storage, RLS, booking, fare, trip-share, parcel, compliance and dispatch checks, and stopped the disposable stack successfully. This is a curated baseline-forward replay, not a from-zero replay of all 267 branch files or all 310 production registry entries.
+
+A machine-readable forward replay manifest is recorded in [`MIGRATION_FORWARD_REPLAY_MANIFEST_20270101.json`](./MIGRATION_FORWARD_REPLAY_MANIFEST_20270101.json). It preserves Git blob SHA-1 values as Git object identifiers; it does not mislabel them as SHA-256 content digests. Production records without matching branch source remain on hold pending source recovery or formal immutable-baseline approval.

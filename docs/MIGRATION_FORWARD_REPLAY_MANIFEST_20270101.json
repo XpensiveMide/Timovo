@@ -1,0 +1,3696 @@
+{
+  "schema_version": "timovo.migration-forward-replay.v1",
+  "generated_on": "2027-01-01",
+  "repository": "XpensiveMide/Timovo",
+  "branch": "product/complete-workspace-structure",
+  "verified_head": "a1a4d17c71f62a52514eee22ed89f2195ad138f9",
+  "evidence": {
+    "branch_migration_file_count": 267,
+    "production_registry_record_count": 310,
+    "normalized_name_matches": 191,
+    "unmatched_branch_filenames": 76,
+    "production_records_without_same_named_branch_source": 119,
+    "duplicate_version_groups": 13,
+    "files_in_duplicate_groups": 31,
+    "malformed_timestamp_prefixes": 0,
+    "latest_pr_checks": {
+      "completed": 28,
+      "passed": 28,
+      "failed": 0,
+      "conclusion": "success"
+    },
+    "curated_schema_replay": {
+      "conclusion": "success",
+      "baseline": "read-only production schema-only dump",
+      "environment": "disposable local Supabase",
+      "full_historical_replay": false
+    }
+  },
+  "hash_semantics": {
+    "branch_blob_sha1": "Git blob object identifier (SHA-1); not a SHA-256 digest",
+    "source_sha256": "not computed; do not infer from Git blob SHA-1"
+  },
+  "replay_policy": {
+    "preserve_historical_files": true,
+    "rewrite_or_reprefix_duplicate_versions": false,
+    "duplicate_group_files": "baseline_present_exclude_from_forward_replay",
+    "unmatched_branch_files": "follow per-row disposition; do not blindly apply",
+    "missing_production_sources": "recover and verify source or retain as explicit source gap",
+    "production_apply_authorized": false
+  },
+  "branch_inventory": [
+    {
+      "branch_filename": "202612100001_vehicle_verification_foundation.sql",
+      "version_prefix": "202612100001",
+      "normalized_name": "vehicle_verification_foundation",
+      "github_git_blob_sha1": "c57a94138f60ebf597507008baeebe26979d4973",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261211045644",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "202612100002_prevent_duplicate_open_payments.sql",
+      "version_prefix": "202612100002",
+      "normalized_name": "prevent_duplicate_open_payments",
+      "github_git_blob_sha1": "ae566b5b4d93154d982f955d6bdc80eac8ebcbfd",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261211045646",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "202612100003_scheduled_bookings_foundation.sql",
+      "version_prefix": "202612100003",
+      "normalized_name": "scheduled_bookings_foundation",
+      "github_git_blob_sha1": "80736d22bdc535a74fc3eca5ea2393727948a967",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261211045648",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "202612100004_driver_offer_public_summary.sql",
+      "version_prefix": "202612100004",
+      "normalized_name": "driver_offer_public_summary",
+      "github_git_blob_sha1": "6f47605b2ab22262dc6da46cdf6d00036b118cc9",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261211045650",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "202612100005_document_expiry_enforcement.sql",
+      "version_prefix": "202612100005",
+      "normalized_name": "document_expiry_enforcement",
+      "github_git_blob_sha1": "b5e771fd90447e8605cf5599146e82a424406b44",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261211045855",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "202612100006_add_ekiti_ondo_towns.sql",
+      "version_prefix": "202612100006",
+      "normalized_name": "add_ekiti_ondo_towns",
+      "github_git_blob_sha1": "97aa879e0284c4647db3cb15c76133102c0db829",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261210124816",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "202612100007_add_osun_towns.sql",
+      "version_prefix": "202612100007",
+      "normalized_name": "add_osun_towns",
+      "github_git_blob_sha1": "f374db22e1cba1527411e6c29cbe9e8a53a7ed2d",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261210124950",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "202612100008_driver_recruitment_followups.sql",
+      "version_prefix": "202612100008",
+      "normalized_name": "driver_recruitment_followups",
+      "github_git_blob_sha1": "ca0946a469e150ee9a6c9ee6f8c8ad4eea3230cb",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261210130532",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "202612100009_nationwide_university_town_recruitment.sql",
+      "version_prefix": "202612100009",
+      "normalized_name": "nationwide_university_town_recruitment",
+      "github_git_blob_sha1": "ab966b0b8d3166b4f6b44d286e3ed3b885fdd01c",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "202612100010_trip_lifecycle_null_status_guard.sql",
+      "version_prefix": "202612100010",
+      "normalized_name": "trip_lifecycle_null_status_guard",
+      "github_git_blob_sha1": "b88d748b4d071cfa9fac471d9ca58d13f3d974e3",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261210143459",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "202612100011_serialize_driver_document_review.sql",
+      "version_prefix": "202612100011",
+      "normalized_name": "serialize_driver_document_review",
+      "github_git_blob_sha1": "b4c9533658cc1dc65501a559d4edda3e2a681d1b",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261211045858",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "202612100012_storage_upload_restrictions.sql",
+      "version_prefix": "202612100012",
+      "normalized_name": "storage_upload_restrictions",
+      "github_git_blob_sha1": "f69d7e81cf08f5399729256f1e536710ec5ccaee",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261211045900",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "202612100013_admin_mfa_aal2_enforcement.sql",
+      "version_prefix": "202612100013",
+      "normalized_name": "admin_mfa_aal2_enforcement",
+      "github_git_blob_sha1": "77785dfa5e87c90494bffb157eca9f74929df042",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "202612100014_paystack_refund_reconciliation.sql",
+      "version_prefix": "202612100014",
+      "normalized_name": "paystack_refund_reconciliation",
+      "github_git_blob_sha1": "aa323c467f2bbe7509fa3026577926ec7513d634",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261211045902",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "202612100015_serialize_vehicle_detail_edits.sql",
+      "version_prefix": "202612100015",
+      "normalized_name": "serialize_vehicle_detail_edits",
+      "github_git_blob_sha1": "e05146c6ffa46f9225654f158398c321529f17d1",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "202612100016_index_foreign_key_lookups.sql",
+      "version_prefix": "202612100016",
+      "normalized_name": "index_foreign_key_lookups",
+      "github_git_blob_sha1": "0bf27b9600919daa6aaf450d3584602a28f8716e",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261211045903",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261212000800_safe_driver_discovery_release.sql",
+      "version_prefix": "20261212000800",
+      "normalized_name": "safe_driver_discovery_release",
+      "github_git_blob_sha1": "97ba95614f0bf2bcd238c72fa150e434b4ef3230",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261213222145",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261213000100_allow_iphone_heic_document_uploads.sql",
+      "version_prefix": "20261213000100",
+      "normalized_name": "allow_iphone_heic_document_uploads",
+      "github_git_blob_sha1": "f17e85a8c284936f51c25f25e99f54478c876ae4",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261213222147",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261213000200_hybrid_fare_negotiation.sql",
+      "version_prefix": "20261213000200",
+      "normalized_name": "hybrid_fare_negotiation",
+      "github_git_blob_sha1": "dcba5eea80c3efc5282849574c3b6bf14763ce95",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261213222813",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261213223354_revoke_public_trigger_function_execution.sql",
+      "version_prefix": "20261213223354",
+      "normalized_name": "revoke_public_trigger_function_execution",
+      "github_git_blob_sha1": "acb2160dd37a79c62a6218904eb73cb6f362b78f",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261213223354",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261213223407_index_driver_offer_private_terms_driver_id.sql",
+      "version_prefix": "20261213223407",
+      "normalized_name": "index_driver_offer_private_terms_driver_id",
+      "github_git_blob_sha1": "5eaa5d20933fec6dd1381c8db541fae7e974a175",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261213223407",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261213225222_secure_driver_document_administrator_review.sql",
+      "version_prefix": "20261213225222",
+      "normalized_name": "secure_driver_document_administrator_review",
+      "github_git_blob_sha1": "bd7d5b71a62f853bdcb8b96e9435afe2374b06dd",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261213225222",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261213230000_enable_vehicle_verification_realtime.sql",
+      "version_prefix": "20261213230000",
+      "normalized_name": "enable_vehicle_verification_realtime",
+      "github_git_blob_sha1": "6a5700817da047c2962ad5c5a681d12f2259e360",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261213225602",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261213231500_driver_vehicle_access_details.sql",
+      "version_prefix": "20261213231500",
+      "normalized_name": "driver_vehicle_access_details",
+      "github_git_blob_sha1": "864642297e86b853db9470e74beea5b4065942c2",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261213225802",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261213232500_suspend_driver_after_identity_or_license_rejection.sql",
+      "version_prefix": "20261213232500",
+      "normalized_name": "suspend_driver_after_identity_or_license_rejection",
+      "github_git_blob_sha1": "49d4e6d863177d37d3e3f36de9a8da814dbcebc8",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261213225927",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261214000500_case_insensitive_driver_offer_operating_area.sql",
+      "version_prefix": "20261214000500",
+      "normalized_name": "case_insensitive_driver_offer_operating_area",
+      "github_git_blob_sha1": "079b25af6e6a1b856e709b5a0a6788aec07ed7f4",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261213230419",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261214001000_driver_offline_clears_presence_location.sql",
+      "version_prefix": "20261214001000",
+      "normalized_name": "driver_offline_clears_presence_location",
+      "github_git_blob_sha1": "cd94f454cbfd11e41a9e2e765de64b363dfe0ec9",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261213231713",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261214002500_restrict_pending_booking_visibility_to_fully_eligible_drivers.sql",
+      "version_prefix": "20261214002500",
+      "normalized_name": "restrict_pending_booking_visibility_to_fully_eligible_drivers",
+      "github_git_blob_sha1": "80aab6bb234fe65bc0cd503774c6949dec4ec34d",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261213232204",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261214004000_filter_nearby_driver_discovery_by_vehicle_category.sql",
+      "version_prefix": "20261214004000",
+      "normalized_name": "filter_nearby_driver_discovery_by_vehicle_category",
+      "github_git_blob_sha1": "aadc41a5d4fce1a6919313c769716b11c0f9f47b",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261213232438",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261214005000_recheck_driver_and_vehicle_eligibility_before_trip_start.sql",
+      "version_prefix": "20261214005000",
+      "normalized_name": "recheck_driver_and_vehicle_eligibility_before_trip_start",
+      "github_git_blob_sha1": "faacf19209478e613c5543d7df1b6568f710cb1c",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261213232629",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261214012000_harden_driver_fare_offer_submission.sql",
+      "version_prefix": "20261214012000",
+      "normalized_name": "harden_driver_fare_offer_submission",
+      "github_git_blob_sha1": "394d406c965ad28771e08b3f5086b75254aad97d",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261213232922",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261214014500_harden_passenger_booking_cancellation_authorization.sql",
+      "version_prefix": "20261214014500",
+      "normalized_name": "harden_passenger_booking_cancellation_authorization",
+      "github_git_blob_sha1": "df5ef3d71be06b4b519c1f9ef91a8d57b613c129",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261213233114",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261214015500_clear_driver_presence_when_unavailable.sql",
+      "version_prefix": "20261214015500",
+      "normalized_name": "clear_driver_presence_when_unavailable",
+      "github_git_blob_sha1": "149f299a6ab8185bbc5f76ab50c6e921ad25309c",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261214021000_prevent_repeat_vehicle_document_reviews.sql",
+      "version_prefix": "20261214021000",
+      "normalized_name": "prevent_repeat_vehicle_document_reviews",
+      "github_git_blob_sha1": "eb7cf1b2ea33b16888952736fbb28ef46d406092",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261213233440",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261214022000_allow_cleanup_of_unrecorded_driver_uploads.sql",
+      "version_prefix": "20261214022000",
+      "normalized_name": "allow_cleanup_of_unrecorded_driver_uploads",
+      "github_git_blob_sha1": "3ec1b612de8ab4df3e46a16f45b7419dedb6be85",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261213234047",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261214023000_require_latest_driver_identity_and_license.sql",
+      "version_prefix": "20261214023000",
+      "normalized_name": "require_latest_driver_identity_and_license",
+      "github_git_blob_sha1": "76e2aadd90c86f3fb52d8df284e725e12ec724b0",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261213234210",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261214030000_require_latest_vehicle_documents_for_dispatch.sql",
+      "version_prefix": "20261214030000",
+      "normalized_name": "require_latest_vehicle_documents_for_dispatch",
+      "github_git_blob_sha1": "fbdedb5d155d1246d9ea11cfc4a4cb466d772dc3",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261213234354",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261214040000_add_accident_injury_safety_report_category.sql",
+      "version_prefix": "20261214040000",
+      "normalized_name": "add_accident_injury_safety_report_category",
+      "github_git_blob_sha1": "a78b4b659a07fda29eae887e65f56e72e1c9bb39",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214001306",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261214060000_trip_pickup_verification_pin.sql",
+      "version_prefix": "20261214060000",
+      "normalized_name": "trip_pickup_verification_pin",
+      "github_git_blob_sha1": "0577673cc0a25c5f7991ab8a3598b392e823ee9b",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214002720",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261214070000_private_trusted_contacts.sql",
+      "version_prefix": "20261214070000",
+      "normalized_name": "private_trusted_contacts",
+      "github_git_blob_sha1": "8f8bf10f0cef322aebac706ac3b900de1ce2db6b",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214003221",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261214080000_expiring_live_trip_shares.sql",
+      "version_prefix": "20261214080000",
+      "normalized_name": "expiring_live_trip_shares",
+      "github_git_blob_sha1": "2e8c96d7db4b1bc1dc00d18d790fd26a228fed1f",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214004605",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261214090000_driver_trip_payment_visibility.sql",
+      "version_prefix": "20261214090000",
+      "normalized_name": "driver_trip_payment_visibility",
+      "github_git_blob_sha1": "bb58505524658c8ce7d05a07b6b8c762072b2d05",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214004946",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261214100000_driver_weekly_goals.sql",
+      "version_prefix": "20261214100000",
+      "normalized_name": "driver_weekly_goals",
+      "github_git_blob_sha1": "48ef208a0a73cd3e46ab472954fd93119e7f143b",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214005639",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261214110000_restore_profile_edits_and_fix_vehicle_storage_policy_recursion.sql",
+      "version_prefix": "20261214110000",
+      "normalized_name": "restore_profile_edits_and_fix_vehicle_storage_policy_recursion",
+      "github_git_blob_sha1": "208ce99556782ec6a7deb7f640e1db1ab5f2bad3",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214021647",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261214120000_harden_intercity_booking_routes.sql",
+      "version_prefix": "20261214120000",
+      "normalized_name": "harden_intercity_booking_routes",
+      "github_git_blob_sha1": "f86ef64249780c56fc94ea7cfadfb549af7b2b82",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214103119",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261214120000_move_vehicle_storage_upload_guard_into_private_schema.sql",
+      "version_prefix": "20261214120000",
+      "normalized_name": "move_vehicle_storage_upload_guard_into_private_schema",
+      "github_git_blob_sha1": "e7cbf425c439a1a6d62300245c343476571bd18d",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214050349",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261214120000_prevent_duplicate_open_paystack_attempts.sql",
+      "version_prefix": "20261214120000",
+      "normalized_name": "prevent_duplicate_open_paystack_attempts",
+      "github_git_blob_sha1": "f13539942dc21a91373004fba736a0f018b72fd5",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214073542",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261214123000_route_aware_fare_guidance.sql",
+      "version_prefix": "20261214123000",
+      "normalized_name": "route_aware_fare_guidance",
+      "github_git_blob_sha1": "22f17c93850b6b287f4d66046d4114b52d52682f",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214103259",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261214130000_enforce_scheduled_dispatch_window_during_negotiation.sql",
+      "version_prefix": "20261214130000",
+      "normalized_name": "enforce_scheduled_dispatch_window_during_negotiation",
+      "github_git_blob_sha1": "f70f81f92412e7541ee5136559f665c0c5ed22e9",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214114430",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261214130000_fix_refund_selection_after_failed_retry.sql",
+      "version_prefix": "20261214130000",
+      "normalized_name": "fix_refund_selection_after_failed_retry",
+      "github_git_blob_sha1": "8a429198824d634b387e9eac57a548ae70bf7b69",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214073713",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261214130000_optimize_verified_driver_discovery_indexes.sql",
+      "version_prefix": "20261214130000",
+      "normalized_name": "optimize_verified_driver_discovery_indexes",
+      "github_git_blob_sha1": "9980f5f9e9b5cd3898c91718bda0c3e6405f16ba",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214060141",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261214133000_index_support_and_refund_foreign_keys.sql",
+      "version_prefix": "20261214133000",
+      "normalized_name": "index_support_and_refund_foreign_keys",
+      "github_git_blob_sha1": "492be3a50f3cf1c01da0785498254470cf9f3ad7",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214123511",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261214133000_require_fresh_driver_presence_for_dispatch.sql",
+      "version_prefix": "20261214133000",
+      "normalized_name": "require_fresh_driver_presence_for_dispatch",
+      "github_git_blob_sha1": "e8a1af9ec7b6dd5d1b294ac93d29436cd50f9794",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214114607",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261214140000_enforce_one_active_trip_per_driver.sql",
+      "version_prefix": "20261214140000",
+      "normalized_name": "enforce_one_active_trip_per_driver",
+      "github_git_blob_sha1": "a96bc43efc7957b68c150c89e7770338d1c10a1f",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261214140000_remove_duplicate_driver_offer_notifications.sql",
+      "version_prefix": "20261214140000",
+      "normalized_name": "remove_duplicate_driver_offer_notifications",
+      "github_git_blob_sha1": "87798c8e270030b3eff72038a9a55317065988d9",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214123622",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261214140000_restrict_internal_verification_helpers.sql",
+      "version_prefix": "20261214140000",
+      "normalized_name": "restrict_internal_verification_helpers",
+      "github_git_blob_sha1": "e22cadc38c69da6914f0e653e28f77fbdca9cdb7",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261214141000_withdraw_offers_when_driver_unavailable.sql",
+      "version_prefix": "20261214141000",
+      "normalized_name": "withdraw_offers_when_driver_unavailable",
+      "github_git_blob_sha1": "9a7f2fc783f733266c8e7afdf16b183037630c7d",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261214150000_exclude_busy_drivers_from_nearby_matching.sql",
+      "version_prefix": "20261214150000",
+      "normalized_name": "exclude_busy_drivers_from_nearby_matching",
+      "github_git_blob_sha1": "c0df9680dd362cb0c97e2f6c0fc6af01eed379ad",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261214150000_prevent_approval_of_superseded_driver_documents.sql",
+      "version_prefix": "20261214150000",
+      "normalized_name": "prevent_approval_of_superseded_driver_documents",
+      "github_git_blob_sha1": "ff7755638988f330d56da9e9b934f7597cecd45f",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214125852",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261214150000_throttle_driver_trip_location_writes.sql",
+      "version_prefix": "20261214150000",
+      "normalized_name": "throttle_driver_trip_location_writes",
+      "github_git_blob_sha1": "7c61c2b49643f55e113a56764d37bd5b09842c40",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214060515",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261214160000_harden_admin_safety_report_review_concurrency.sql",
+      "version_prefix": "20261214160000",
+      "normalized_name": "harden_admin_safety_report_review_concurrency",
+      "github_git_blob_sha1": "7312c0afbbb1764efed5f1843679a52f30bd9968",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214060632",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261214160000_queue_refund_for_payment_after_cancellation.sql",
+      "version_prefix": "20261214160000",
+      "normalized_name": "queue_refund_for_payment_after_cancellation",
+      "github_git_blob_sha1": "e1f2b6192d2c26b2d372395d9f971a864f99f467",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214194327",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261214160000_revalidate_driver_eligibility_when_countering_fares.sql",
+      "version_prefix": "20261214160000",
+      "normalized_name": "revalidate_driver_eligibility_when_countering_fares",
+      "github_git_blob_sha1": "e4ee2dfb9c7f0e6319531e1cad01838025ffedcb",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214133419",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261214170000_bound_driver_and_passenger_fares_to_supported_ngn_range.sql",
+      "version_prefix": "20261214170000",
+      "normalized_name": "bound_driver_and_passenger_fares_to_supported_ngn_range",
+      "github_git_blob_sha1": "f5ba08a048b1892b765974d5293e685d2c66e97b",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214061548",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261214170000_prefer_captured_payment_in_driver_trip_summary.sql",
+      "version_prefix": "20261214170000",
+      "normalized_name": "prefer_captured_payment_in_driver_trip_summary",
+      "github_git_blob_sha1": "bdf346fb0a5b308e92fedf3eafa133b807bdef6a",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214133558",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261214180000_add_automatic_expiry_for_unassigned_bookings.sql",
+      "version_prefix": "20261214180000",
+      "normalized_name": "add_automatic_expiry_for_unassigned_bookings",
+      "github_git_blob_sha1": "15449e24000a484d06d9b9ca09f6a7d8d36706cb",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214062504",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261214183000_timovo_intercity_journey_foundation.sql",
+      "version_prefix": "20261214183000",
+      "normalized_name": "timovo_intercity_journey_foundation",
+      "github_git_blob_sha1": "5062e92392edb2d0ca37c604b5e2b76cca96513c",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214102322",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261214190000_schedule_automatic_pending_booking_expiry.sql",
+      "version_prefix": "20261214190000",
+      "normalized_name": "schedule_automatic_pending_booking_expiry",
+      "github_git_blob_sha1": "45ed6a8244988e5aa3515102a9a37abf3eea2e55",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214062600",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261214200000_index_driver_location_write_guard_fk.sql",
+      "version_prefix": "20261214200000",
+      "normalized_name": "index_driver_location_write_guard_fk",
+      "github_git_blob_sha1": "db8fa953b0fb192957a5d29844a867644087e459",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214062933",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261214210000_restore_authenticated_trip_message_insert_privilege.sql",
+      "version_prefix": "20261214210000",
+      "normalized_name": "restore_authenticated_trip_message_insert_privilege",
+      "github_git_blob_sha1": "faf2f4c36c83da51ff1ad8699f1d59d2e2b5ce24",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214063308",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261214220000_restrict_trip_message_notification_trigger_function.sql",
+      "version_prefix": "20261214220000",
+      "normalized_name": "restrict_trip_message_notification_trigger_function",
+      "github_git_blob_sha1": "b883b7f9906e0abfa52d0f6c8a7bdb278017d2d7",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214063413",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261214230000_allow_users_to_mark_own_notifications_read.sql",
+      "version_prefix": "20261214230000",
+      "normalized_name": "allow_users_to_mark_own_notifications_read",
+      "github_git_blob_sha1": "15fc9ae681a962d7a95345aedd702736ec94c75d",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214063538",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261215000000_break_circular_booking_vehicle_offer_rls.sql",
+      "version_prefix": "20261215000000",
+      "normalized_name": "break_circular_booking_vehicle_offer_rls",
+      "github_git_blob_sha1": "f1f7844745b37f183077c67b01fbdfebae4b4b8b",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214064513",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261215001000_align_weekly_goals_with_driver_account_resolution.sql",
+      "version_prefix": "20261215001000",
+      "normalized_name": "align_weekly_goals_with_driver_account_resolution",
+      "github_git_blob_sha1": "1c5527a735e60bccff40527fc301eeaf77fc8149",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214064716",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261215080000_restore_authenticated_passenger_booking_insert.sql",
+      "version_prefix": "20261215080000",
+      "normalized_name": "restore_authenticated_passenger_booking_insert",
+      "github_git_blob_sha1": "6ea0382e5ef0622f54c4773783a2b49fb748ba36",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214064154",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261215081000_restore_authenticated_active_trip_location_writes.sql",
+      "version_prefix": "20261215081000",
+      "normalized_name": "restore_authenticated_active_trip_location_writes",
+      "github_git_blob_sha1": "c2d033be5a22a3fc49afe7defe27daaf619f8954",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214064215",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261215082000_restore_driver_verification_document_submission_privileges.sql",
+      "version_prefix": "20261215082000",
+      "normalized_name": "restore_driver_verification_document_submission_privileges",
+      "github_git_blob_sha1": "3e43a3f74e400254265674b90bf2d3dce1ade081",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214064233",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261215083000_restore_driver_registration_and_vehicle_insert_privileges.sql",
+      "version_prefix": "20261215083000",
+      "normalized_name": "restore_driver_registration_and_vehicle_insert_privileges",
+      "github_git_blob_sha1": "1af5977c8f8efb488876b4e54696fdf0eb4cbbfe",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214064256",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261215084000_align_driver_fare_offer_identity_with_registered_driver.sql",
+      "version_prefix": "20261215084000",
+      "normalized_name": "align_driver_fare_offer_identity_with_registered_driver",
+      "github_git_blob_sha1": "882fbccf70b768a333a45809857010e713200fd3",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261215100000_add_admin_reviewed_trip_refund_requests.sql",
+      "version_prefix": "20261215100000",
+      "normalized_name": "add_admin_reviewed_trip_refund_requests",
+      "github_git_blob_sha1": "20a16a14bed715428b3352b3ea7b1db6c153438b",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214070833",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261215101000_secure_admin_refund_submission_claim.sql",
+      "version_prefix": "20261215101000",
+      "normalized_name": "secure_admin_refund_submission_claim",
+      "github_git_blob_sha1": "ef2d87d5f37f29c77b68f7e4591e745a5f1de5c1",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214070839",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261215150000_add_booking_pickup_coordinates.sql",
+      "version_prefix": "20261215150000",
+      "normalized_name": "add_booking_pickup_coordinates",
+      "github_git_blob_sha1": "4ceb628349621206b57ae11dc6ea8955a70309d4",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261215160000_recheck_active_trip_before_driver_offers.sql",
+      "version_prefix": "20261215160000",
+      "normalized_name": "recheck_active_trip_before_driver_offers",
+      "github_git_blob_sha1": "b4c5eacf73373fdc5aedfbb2c9e6953f499a4ccc",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214074709",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261215161000_guard_customer_accept_against_active_driver_trip.sql",
+      "version_prefix": "20261215161000",
+      "normalized_name": "guard_customer_accept_against_active_driver_trip",
+      "github_git_blob_sha1": "23723c1878af4f0e204d0180f7988fb30a5b1620",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214074715",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261215170000_add_transactional_dispatch_offer_notifications.sql",
+      "version_prefix": "20261215170000",
+      "normalized_name": "add_transactional_dispatch_offer_notifications",
+      "github_git_blob_sha1": "ec0ae174af9e0173a03d230bfe4d8ba7ad248d16",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214075532",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261215170000_notify_driver_offer_negotiation_changes.sql",
+      "version_prefix": "20261215170000",
+      "normalized_name": "notify_driver_offer_negotiation_changes",
+      "github_git_blob_sha1": "318e7a58ebaad8062b5c9ec349fcea26ff9b5c59",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214075301",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261215171000_notify_driver_when_passenger_declines_revised_fare.sql",
+      "version_prefix": "20261215171000",
+      "normalized_name": "notify_driver_when_passenger_declines_revised_fare",
+      "github_git_blob_sha1": "792e3beeb5ae99bf89afbe6aa0b23607a743d7c5",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214075604",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261215180000_validate_trip_chat_message_length.sql",
+      "version_prefix": "20261215180000",
+      "normalized_name": "validate_trip_chat_message_length",
+      "github_git_blob_sha1": "e075c12bff02a995a8fdcccf11aeef8b911f5c50",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261215190000_create_secure_support_case_center.sql",
+      "version_prefix": "20261215190000",
+      "normalized_name": "create_secure_support_case_center",
+      "github_git_blob_sha1": "98caa486dc04144a55ef324f219b36d85b1e0b97",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214082559",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261215193000_add_destination_coordinates.sql",
+      "version_prefix": "20261215193000",
+      "normalized_name": "add_destination_coordinates",
+      "github_git_blob_sha1": "f95717d821fa962f0fd7ddfff54388a055dbc4d6",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261215205442",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261215195000_add_immediate_danger_safety_triage.sql",
+      "version_prefix": "20261215195000",
+      "normalized_name": "add_immediate_danger_safety_triage",
+      "github_git_blob_sha1": "24e19b68e28282222808d4fbbd4368adc600a60a",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214084450",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261215200000_disable_online_drivers_with_expired_documents.sql",
+      "version_prefix": "20261215200000",
+      "normalized_name": "disable_online_drivers_with_expired_documents",
+      "github_git_blob_sha1": "124c00315a61a69c650cb2aca1195876971a6b8e",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214090019",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261215201000_notify_drivers_when_expiry_forces_offline.sql",
+      "version_prefix": "20261215201000",
+      "normalized_name": "notify_drivers_when_expiry_forces_offline",
+      "github_git_blob_sha1": "dd1a9a71aac3b8be2bfacbd1320404edfc5a2125",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261214090101",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261216000100_distinguish_verified_drivers_from_dispatch_ready_offers.sql",
+      "version_prefix": "20261216000100",
+      "normalized_name": "distinguish_verified_drivers_from_dispatch_ready_offers",
+      "github_git_blob_sha1": "fb17398465fdea1508bf6f6750ec73b3dd0a6daf",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261215235346",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261216042651_enforce_driver_set_fares_only.sql",
+      "version_prefix": "20261216042651",
+      "normalized_name": "enforce_driver_set_fares_only",
+      "github_git_blob_sha1": "8d18eb589f146ed156df282a6b9358b399d9deee",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261216042651",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261216043026_strict_driver_quote_acceptance_and_notifications.sql",
+      "version_prefix": "20261216043026",
+      "normalized_name": "strict_driver_quote_acceptance_and_notifications",
+      "github_git_blob_sha1": "c2a9fa358f76693104b2474146ea89664cf65c0d",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261216043026",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261216043206_driver_quotes_are_single_final_fares.sql",
+      "version_prefix": "20261216043206",
+      "normalized_name": "driver_quotes_are_single_final_fares",
+      "github_git_blob_sha1": "b5a21dc7c7f34c685b012b0ecebe739842fc8049",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261216043206",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261216043506_customer_decline_driver_offer.sql",
+      "version_prefix": "20261216043506",
+      "normalized_name": "customer_decline_driver_offer",
+      "github_git_blob_sha1": "23b3a742db3fb8f2ac95d5dacd2a2f84298301e7",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261216043506",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261216054500_avoid_duplicate_driver_decline_notifications_on_cancel.sql",
+      "version_prefix": "20261216054500",
+      "normalized_name": "avoid_duplicate_driver_decline_notifications_on_cancel",
+      "github_git_blob_sha1": "c7298aaf43cedd529649f7bd74a9b0e02c0f578f",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261216043908",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261216061000_lock_accepted_booking_driver_vehicle_and_fare.sql",
+      "version_prefix": "20261216061000",
+      "normalized_name": "lock_accepted_booking_driver_vehicle_and_fare",
+      "github_git_blob_sha1": "3d24a83832f58b551fadf4c1f01b5ea1ec715c1c",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261216044008",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261220100000_normalize_immediate_dispatch_vehicle_categories.sql",
+      "version_prefix": "20261220100000",
+      "normalized_name": "normalize_immediate_dispatch_vehicle_categories",
+      "github_git_blob_sha1": "769776dbf4d5b290bd7f489ca1f81c5c6ee525a9",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261219225110",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261220101000_normalize_scheduled_dispatch_vehicle_categories.sql",
+      "version_prefix": "20261220101000",
+      "normalized_name": "normalize_scheduled_dispatch_vehicle_categories",
+      "github_git_blob_sha1": "89c448300ab392d086ab7f6c844a6ca6fddf76e8",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261219225111",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261220101500_allow_partnership_support_category.sql",
+      "version_prefix": "20261220101500",
+      "normalized_name": "allow_partnership_support_category",
+      "github_git_blob_sha1": "6442e5f39ebc71bae835bb81376dfd4e08a818f9",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261219225112",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261220102000_accept_partnership_support_cases.sql",
+      "version_prefix": "20261220102000",
+      "normalized_name": "accept_partnership_support_cases",
+      "github_git_blob_sha1": "148d71d0d15785de5183bfad082a3ce77491b69e",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261219225114",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261220103000_reject_blank_driver_vehicle_arrangement.sql",
+      "version_prefix": "20261220103000",
+      "normalized_name": "reject_blank_driver_vehicle_arrangement",
+      "github_git_blob_sha1": "ab2dfb61f9df4f080b3202d7219b304696f6315f",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261219225115",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261221000100_enforce_live_auth_session_for_rls.sql",
+      "version_prefix": "20261221000100",
+      "normalized_name": "enforce_live_auth_session_for_rls",
+      "github_git_blob_sha1": "bf6441c02da8e48ab0c3cf42bdbfce54c179a04b",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261221071933",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261221000200_guard_security_definer_rpcs_by_live_session.sql",
+      "version_prefix": "20261221000200",
+      "normalized_name": "guard_security_definer_rpcs_by_live_session",
+      "github_git_blob_sha1": "397ed451364e1c85c82daf54124b608f676becff",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261221071935",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261221000300_disable_legacy_counteroffer_rpcs.sql",
+      "version_prefix": "20261221000300",
+      "normalized_name": "disable_legacy_counteroffer_rpcs",
+      "github_git_blob_sha1": "03895e761d706d3d0696f39e2f9672236d872ad3",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261221071937",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261221090800_refund_submission_reconciliation_only.sql",
+      "version_prefix": "20261221090800",
+      "normalized_name": "refund_submission_reconciliation_only",
+      "github_git_blob_sha1": "3ac18cdba5628feaa7f6fa0a823be1043f6f3350",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261221090800",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261221120729_passenger_rewards_disabled_foundation.sql",
+      "version_prefix": "20261221120729",
+      "normalized_name": "passenger_rewards_disabled_foundation",
+      "github_git_blob_sha1": "8723d2621c430e9ac3bc40e1665874cb08d40726",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261221120729",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261221121055_passenger_rewards_ledger_service_role_append_only.sql",
+      "version_prefix": "20261221121055",
+      "normalized_name": "passenger_rewards_ledger_service_role_append_only",
+      "github_git_blob_sha1": "4f347f88d6a7ed676e5d0522838ec59c136fe12d",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261221121055",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261221121523_passenger_rewards_one_trip_award_per_booking.sql",
+      "version_prefix": "20261221121523",
+      "normalized_name": "passenger_rewards_one_trip_award_per_booking",
+      "github_git_blob_sha1": "89f7eb2858e0e1d4df51e2fd579051b0f91463f5",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261221121523",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261221122148_paystack_refund_reconciliation_snapshot_history.sql",
+      "version_prefix": "20261221122148",
+      "normalized_name": "paystack_refund_reconciliation_snapshot_history",
+      "github_git_blob_sha1": "bb79fc0584e4a9f70561921ea570f8e04cd85385",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261221122148",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261221124102_tighten_authenticated_sensitive_table_grants.sql",
+      "version_prefix": "20261221124102",
+      "normalized_name": "tighten_authenticated_sensitive_table_grants",
+      "github_git_blob_sha1": "3089f78be93f179af095a03266f8cdacfc9a2fd6",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261221124102",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261221124141_tighten_authenticated_live_data_grants.sql",
+      "version_prefix": "20261221124141",
+      "normalized_name": "tighten_authenticated_live_data_grants",
+      "github_git_blob_sha1": "731e3ce9232a75b6db6c0dc52717d5c3f82a7187",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261221124141",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261221124221_tighten_authenticated_privacy_and_review_grants.sql",
+      "version_prefix": "20261221124221",
+      "normalized_name": "tighten_authenticated_privacy_and_review_grants",
+      "github_git_blob_sha1": "1d8a1df9ec90779125b6d59b72adaf56698e0dcf",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261221124221",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261221125510_restrict_profile_updates_to_editable_columns.sql",
+      "version_prefix": "20261221125510",
+      "normalized_name": "restrict_profile_updates_to_editable_columns",
+      "github_git_blob_sha1": "3ce25ddad9c45c18c2a0600be4c4f3c35807cc88",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261221124511",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261221130000_harden_definer_rpc_search_paths.sql",
+      "version_prefix": "20261221130000",
+      "normalized_name": "harden_definer_rpc_search_paths",
+      "github_git_blob_sha1": "df9f8f3262f800b8dad0d503a141665f0c0174c5",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261221100647",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261221130027_allow_processed_refund_reconciliation_only.sql",
+      "version_prefix": "20261221130027",
+      "normalized_name": "allow_processed_refund_reconciliation_only",
+      "github_git_blob_sha1": "dd8e8666299af7935c6d778c7c7d59c7a524df71",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261221130027",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261221131000_reflect_current_vehicle_documents_in_passenger_trip_details.sql",
+      "version_prefix": "20261221131000",
+      "normalized_name": "reflect_current_vehicle_documents_in_passenger_trip_details",
+      "github_git_blob_sha1": "172ad0c514a66f02d973a599fa99cf399e00db5a",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261221124654",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261221131515_paystack_refund_observation_timestamp.sql",
+      "version_prefix": "20261221131515",
+      "normalized_name": "paystack_refund_observation_timestamp",
+      "github_git_blob_sha1": "a805ed8ca3e7b0eb2ee1003d1ab018818a7e8fa7",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261221131515",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261221150000_notify_driver_verification_decisions.sql",
+      "version_prefix": "20261221150000",
+      "normalized_name": "notify_driver_verification_decisions",
+      "github_git_blob_sha1": "0165f8d779a667c7d7c2194a0cd4114ca2f30612",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261221153720",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261221170000_require_driver_application_rejection_reason.sql",
+      "version_prefix": "20261221170000",
+      "normalized_name": "require_driver_application_rejection_reason",
+      "github_git_blob_sha1": "b67ccaff058e443050ff44ad4bf140e9d9787454",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261221154137",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223003041_fairfare_vehicle_cost_profiles.sql",
+      "version_prefix": "20261223003041",
+      "normalized_name": "fairfare_vehicle_cost_profiles",
+      "github_git_blob_sha1": "0933cfeea51524ab0d0e9e626ff717282d925733",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223003041",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223003700_fairfare_verified_market_fuel_prices.sql",
+      "version_prefix": "20261223003700",
+      "normalized_name": "fairfare_verified_market_fuel_prices",
+      "github_git_blob_sha1": "73c00ce32c42400abe29be8786caf42cdac3f679",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223003700",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223003718_fairfare_fuel_prices_updated_at.sql",
+      "version_prefix": "20261223003718",
+      "normalized_name": "fairfare_fuel_prices_updated_at",
+      "github_git_blob_sha1": "50e4982189722c5cb996ed04a2c2e22a61d6c7fb",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223003718",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223004055_fairfare_active_session_rls.sql",
+      "version_prefix": "20261223004055",
+      "normalized_name": "fairfare_active_session_rls",
+      "github_git_blob_sha1": "94e3c3611105b3204aac60aa7d1078d6ec78ba56",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223004055",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223004526_fairfare_fuel_admin_mfa.sql",
+      "version_prefix": "20261223004526",
+      "normalized_name": "fairfare_fuel_admin_mfa",
+      "github_git_blob_sha1": "83f71387fbc29efdec4375ca6e6af35402f0d787",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223004526",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223005000_fairfare_fuel_price_immutable_history.sql",
+      "version_prefix": "20261223005000",
+      "normalized_name": "fairfare_fuel_price_immutable_history",
+      "github_git_blob_sha1": "e35a07d55608f93a753e6bb070f7c6806735261d",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223004946",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223012500_fairfare_route_request_rate_limits.sql",
+      "version_prefix": "20261223012500",
+      "normalized_name": "fairfare_route_request_rate_limits",
+      "github_git_blob_sha1": "8e41d7b3b90df1ab543a9a1e6200694ffa934a2f",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223012435",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223013804_fairfare_server_issued_quotes.sql",
+      "version_prefix": "20261223013804",
+      "normalized_name": "fairfare_server_issued_quotes",
+      "github_git_blob_sha1": "b7ccdb74cdc853c1602a98e9466d8f9b6a108654",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223013804",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223015100_fairfare_quote_enforced_offer_rpc.sql",
+      "version_prefix": "20261223015100",
+      "normalized_name": "fairfare_quote_enforced_offer_rpc",
+      "github_git_blob_sha1": "d3b9e4831c494b7cdf49cb90167bad7a59f5e5af",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223013923",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223020500_fairfare_secure_quote_store_rpc.sql",
+      "version_prefix": "20261223020500",
+      "normalized_name": "fairfare_secure_quote_store_rpc",
+      "github_git_blob_sha1": "df992876592b2ea91cf9d5e9531767ab77ef232f",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223014117",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223021500_require_fairfare_quote_for_driver_offers.sql",
+      "version_prefix": "20261223021500",
+      "normalized_name": "require_fairfare_quote_for_driver_offers",
+      "github_git_blob_sha1": "83a304630d372586be00bf7fd931ea0d15481226",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223014233",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223023000_driver_cancellation_protection_review_ledger.sql",
+      "version_prefix": "20261223023000",
+      "normalized_name": "driver_cancellation_protection_review_ledger",
+      "github_git_blob_sha1": "eeb0593bc1578c5d150966b65370ca9e61c99aa0",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223014423",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223024500_driver_payment_dispute_intake.sql",
+      "version_prefix": "20261223024500",
+      "normalized_name": "driver_payment_dispute_intake",
+      "github_git_blob_sha1": "f0e44245d6c885871fd677610b743c75b095fcdf",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223014447",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223025500_admin_mfa_driver_protection_review_workflow.sql",
+      "version_prefix": "20261223025500",
+      "normalized_name": "admin_mfa_driver_protection_review_workflow",
+      "github_git_blob_sha1": "c514c094c55388c76786a97b27ef2496ff6a5b31",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223015746",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223030000_store_driver_payment_resolution_reference.sql",
+      "version_prefix": "20261223030000",
+      "normalized_name": "store_driver_payment_resolution_reference",
+      "github_git_blob_sha1": "86b7700ee6faf513da97e1e57f422e07a029a298",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223015752",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223030500_block_paid_dispute_closure_without_payout_ledger.sql",
+      "version_prefix": "20261223030500",
+      "normalized_name": "block_paid_dispute_closure_without_payout_ledger",
+      "github_git_blob_sha1": "c33cfee8813fd728ae4efcd82108632387d92f16",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223015915",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223031000_capture_assigned_driver_cancellation_when_assignment_cleared.sql",
+      "version_prefix": "20261223031000",
+      "normalized_name": "capture_assigned_driver_cancellation_when_assignment_cleared",
+      "github_git_blob_sha1": "29ee44b3367f771d7846ade000fa085f6d1f1c96",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223020018",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261223031000_classify_assigned_trip_cancellation_actor.sql",
+      "version_prefix": "20261223031000",
+      "normalized_name": "classify_assigned_trip_cancellation_actor",
+      "github_git_blob_sha1": "29ee44b3367f771d7846ade000fa085f6d1f1c96",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223014753",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261223031500_classify_driver_cancellation_actor.sql",
+      "version_prefix": "20261223031500",
+      "normalized_name": "classify_driver_cancellation_actor",
+      "github_git_blob_sha1": "0b4e5978da84a544c74fa1d216559c3b237b8575",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223020428",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223032000_normalize_driver_cancellation_actor_classification.sql",
+      "version_prefix": "20261223032000",
+      "normalized_name": "normalize_driver_cancellation_actor_classification",
+      "github_git_blob_sha1": "422bf793ca3260058c8edba93f28e0d76243e516",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223020559",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261223032000_require_admin_mfa_for_driver_protection_reviews.sql",
+      "version_prefix": "20261223032000",
+      "normalized_name": "require_admin_mfa_for_driver_protection_reviews",
+      "github_git_blob_sha1": "adc4ac69d608f4397d01998666e48b881cc06321",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223014854",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261223033000_fairfare_driver_declared_traffic_buffers.sql",
+      "version_prefix": "20261223033000",
+      "normalized_name": "fairfare_driver_declared_traffic_buffers",
+      "github_git_blob_sha1": "794366b463a6fb0c63377d4a2bf2e7d4cbca6b23",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223014935",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223034500_verified_driver_payout_ledger.sql",
+      "version_prefix": "20261223034500",
+      "normalized_name": "verified_driver_payout_ledger",
+      "github_git_blob_sha1": "eeea884670f6fd76bd361c58f6d88273c83f1732",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223023106",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223040000_driver_cancellation_compensation_ledger.sql",
+      "version_prefix": "20261223040000",
+      "normalized_name": "driver_cancellation_compensation_ledger",
+      "github_git_blob_sha1": "a66d993f316b6e710bdc9701f97f02bd48ba23b9",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223023241",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223040347_admin_fairfare_readiness_summary.sql",
+      "version_prefix": "20261223040347",
+      "normalized_name": "admin_fairfare_readiness_summary",
+      "github_git_blob_sha1": "75f28f540ebd88e72345f64c9183139154adea55",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223040347",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223040430_tighten_fairfare_readiness_cost_profile_checks.sql",
+      "version_prefix": "20261223040430",
+      "normalized_name": "tighten_fairfare_readiness_cost_profile_checks",
+      "github_git_blob_sha1": "6bada1b48efe6743a59805218ec86d3024286e5e",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223040430",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223040500_fairfare_readiness_fuel_coverage_gaps.sql",
+      "version_prefix": "20261223040500",
+      "normalized_name": "fairfare_readiness_fuel_coverage_gaps",
+      "github_git_blob_sha1": "624bf50bd9a9e98a1a2d155437aac828bb9eca43",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223040605",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261223040500_fix_declined_compensation_amount.sql",
+      "version_prefix": "20261223040500",
+      "normalized_name": "fix_declined_compensation_amount",
+      "github_git_blob_sha1": "46f22079dccca0825a68a4713ad6aee1c138c0a8",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223023250",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261223040600_remove_legacy_non_mfa_fairfare_fuel_write_policies.sql",
+      "version_prefix": "20261223040600",
+      "normalized_name": "remove_legacy_non_mfa_fairfare_fuel_write_policies",
+      "github_git_blob_sha1": "e91b1c6621232b432c9f652e738f5f11b54c1343",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223040852",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223040700_make_fairfare_session_policies_restrictive.sql",
+      "version_prefix": "20261223040700",
+      "normalized_name": "make_fairfare_session_policies_restrictive",
+      "github_git_blob_sha1": "e239d5091de4d5f35163bacad0789d38c2708329",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223040907",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223040800_restore_mfa_gated_fairfare_fuel_admin_writes.sql",
+      "version_prefix": "20261223040800",
+      "normalized_name": "restore_mfa_gated_fairfare_fuel_admin_writes",
+      "github_git_blob_sha1": "f6fb85416d0f90d3ef1d3f29ca3c5363e70afbb5",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223040919",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223041000_admin_list_cancellation_compensations.sql",
+      "version_prefix": "20261223041000",
+      "normalized_name": "admin_list_cancellation_compensations",
+      "github_git_blob_sha1": "0ec71cb3b884a426961a2f27c182d7171a705005",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223023355",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223043000_driver_payout_transfer_tracking.sql",
+      "version_prefix": "20261223043000",
+      "normalized_name": "driver_payout_transfer_tracking",
+      "github_git_blob_sha1": "dda1b03a970ed21b686f644adb23fdedc0987228",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223023613",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223043500_reconcile_reversed_driver_transfers.sql",
+      "version_prefix": "20261223043500",
+      "normalized_name": "reconcile_reversed_driver_transfers",
+      "github_git_blob_sha1": "2350d49e3c2283e3bc34abec5f3a049a88cf67a3",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223023653",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261223043500_support_case_audit_and_admin_triage.sql",
+      "version_prefix": "20261223043500",
+      "normalized_name": "support_case_audit_and_admin_triage",
+      "github_git_blob_sha1": "9c1baab5f770edfd033be41c8603586f5646c83c",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223043319",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261223043600_support_case_admin_activity_timeline.sql",
+      "version_prefix": "20261223043600",
+      "normalized_name": "support_case_admin_activity_timeline",
+      "github_git_blob_sha1": "98a08c530b8fc3d4e87013a79e9c6c509f47a56b",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223043414",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223043700_preserve_support_internal_notes_after_admin_deletion.sql",
+      "version_prefix": "20261223043700",
+      "normalized_name": "preserve_support_internal_notes_after_admin_deletion",
+      "github_git_blob_sha1": "653f97a22b103cf1d502548f194ba5d6d9ce8a2d",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223043437",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223043800_support_case_high_priority_tier.sql",
+      "version_prefix": "20261223043800",
+      "normalized_name": "support_case_high_priority_tier",
+      "github_git_blob_sha1": "041c47e66dac6b1d658c31c4abb32ee744489feb",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223043534",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223044000_admin_list_driver_payout_transfers.sql",
+      "version_prefix": "20261223044000",
+      "normalized_name": "admin_list_driver_payout_transfers",
+      "github_git_blob_sha1": "50b66f2ed8ffaba728545b5855794262417f223e",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223023729",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223044810_timovo_launch_readiness_snapshot.sql",
+      "version_prefix": "20261223044810",
+      "normalized_name": "timovo_launch_readiness_snapshot",
+      "github_git_blob_sha1": "6b00d7512c8345f8210c7f870ce167ad69a6e9cd",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223044810",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223045000_driver_payout_recipient_onboarding.sql",
+      "version_prefix": "20261223045000",
+      "normalized_name": "driver_payout_recipient_onboarding",
+      "github_git_blob_sha1": "a76921f684f04b6be3304e4c20ef6aeba4d47645",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223024036",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223045056_tighten_launch_readiness_driver_fare_profile_gate.sql",
+      "version_prefix": "20261223045056",
+      "normalized_name": "tighten_launch_readiness_driver_fare_profile_gate",
+      "github_git_blob_sha1": "e5943bca1bbb38148d76c5796f6c44501308e317",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223045056",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223045500_driver_payout_transfer_initiation_claim.sql",
+      "version_prefix": "20261223045500",
+      "normalized_name": "driver_payout_transfer_initiation_claim",
+      "github_git_blob_sha1": "3080625c0f1d599f67dfd6093d3de8dcc6716ca6",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223024103",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261223045500_fairfare_motorcycle_parcel_cost_components.sql",
+      "version_prefix": "20261223045500",
+      "normalized_name": "fairfare_motorcycle_parcel_cost_components",
+      "github_git_blob_sha1": "5e41cd5674dd6a53cb587d0b96ef252ebb8af4ef",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223030724",
+      "duplicate_version_group": "yes",
+      "source_sha256": "",
+      "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
+    },
+    {
+      "branch_filename": "20261223050000_require_mfa_rpc_for_admin_payout_reads.sql",
+      "version_prefix": "20261223050000",
+      "normalized_name": "require_mfa_rpc_for_admin_payout_reads",
+      "github_git_blob_sha1": "c4c6a876e4f5a231faa870c34e8796f8d785bf97",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223024403",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223050128_enforce_city_service_compliance_at_dispatch.sql",
+      "version_prefix": "20261223050128",
+      "normalized_name": "enforce_city_service_compliance_at_dispatch",
+      "github_git_blob_sha1": "5a053029b863e8190855e6e6699a8230c2caf103",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223050128",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223053000_motorcycle_parcel_booking_protection.sql",
+      "version_prefix": "20261223053000",
+      "normalized_name": "motorcycle_parcel_booking_protection",
+      "github_git_blob_sha1": "7ee2e8f67fc13702d2a4d23672f33d57cf2c1d47",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223025356",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223053500_motorcycle_parcel_handling_cost.sql",
+      "version_prefix": "20261223053500",
+      "normalized_name": "motorcycle_parcel_handling_cost",
+      "github_git_blob_sha1": "ba955cdfcfc4bbcddcce55b9a096e90984483ee5",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223025506",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223054000_validate_nigerian_parcel_recipient_phone.sql",
+      "version_prefix": "20261223054000",
+      "normalized_name": "validate_nigerian_parcel_recipient_phone",
+      "github_git_blob_sha1": "f1c6f996a08db81ae67e13c7b8d86205980e55f5",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223025840",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223054500_match_fairfare_quote_to_booking_service.sql",
+      "version_prefix": "20261223054500",
+      "normalized_name": "match_fairfare_quote_to_booking_service",
+      "github_git_blob_sha1": "ea72b2e6852ea0e7828a7f9f479bbd2f0f24082a",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223025947",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223055000_fairfare_motorcycle_monthly_quota.sql",
+      "version_prefix": "20261223055000",
+      "normalized_name": "fairfare_motorcycle_monthly_quota",
+      "github_git_blob_sha1": "034d52f5d7c05242c98caef342c19a729d248c4c",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223030142",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223055500_require_approved_driver_for_motorcycle_route_quota.sql",
+      "version_prefix": "20261223055500",
+      "normalized_name": "require_approved_driver_for_motorcycle_route_quota",
+      "github_git_blob_sha1": "f1811efaf7dcd35955e37ae57fee872abd4c8d62",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223030230",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223061000_secure_trip_earnings_payout_preparation.sql",
+      "version_prefix": "20261223061000",
+      "normalized_name": "secure_trip_earnings_payout_preparation",
+      "github_git_blob_sha1": "c372619a2e4ebf681012e6161885a36d844a7b1e",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223033141",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223062000_reconcile_trip_earnings_payouts.sql",
+      "version_prefix": "20261223062000",
+      "normalized_name": "reconcile_trip_earnings_payouts",
+      "github_git_blob_sha1": "158a3aab2d4d4234d5b2b3264d7aeb108864d64f",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223033245",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223064000_admin_trip_earnings_payout_candidates.sql",
+      "version_prefix": "20261223064000",
+      "normalized_name": "admin_trip_earnings_payout_candidates",
+      "github_git_blob_sha1": "01bf8964177edbccc0e6cebabb2d96b62dcaaaee",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223033622",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223065000_idempotent_trip_earnings_transfer_webhooks.sql",
+      "version_prefix": "20261223065000",
+      "normalized_name": "idempotent_trip_earnings_transfer_webhooks",
+      "github_git_blob_sha1": "426294c7ec70fb2fccbf81bc933eb17ff8447c13",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223033657",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223070000_bind_fairfare_quote_to_booking_service.sql",
+      "version_prefix": "20261223070000",
+      "normalized_name": "bind_fairfare_quote_to_booking_service",
+      "github_git_blob_sha1": "b2f2a0a352e934fcf7fde58106cdec9f0ebf5db2",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223034422",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223071000_vehicle_access_type_fairfare.sql",
+      "version_prefix": "20261223071000",
+      "normalized_name": "vehicle_access_type_fairfare",
+      "github_git_blob_sha1": "7b702a66261723789557f87814bea940c3d5c8be",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223034645",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223072000_tighten_motorcycle_fairfare_readiness.sql",
+      "version_prefix": "20261223072000",
+      "normalized_name": "tighten_motorcycle_fairfare_readiness",
+      "github_git_blob_sha1": "896ae7bbaff9504ba598dadc90c0c6ff9163f668",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223041351",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223073000_require_fare_buffers_in_readiness.sql",
+      "version_prefix": "20261223073000",
+      "normalized_name": "require_fare_buffers_in_readiness",
+      "github_git_blob_sha1": "2ab54c275b073435cee8c4d0521285ad37dec970",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223041616",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223083000_motorcycle_parcel_delivery_tracking_and_recipient_pin.sql",
+      "version_prefix": "20261223083000",
+      "normalized_name": "motorcycle_parcel_delivery_tracking_and_recipient_pin",
+      "github_git_blob_sha1": "37a514f55bcb623a98d92f44d11fe4f93d7bd1be",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223042352",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223083100_backfill_motorcycle_parcel_delivery_state.sql",
+      "version_prefix": "20261223083100",
+      "normalized_name": "backfill_motorcycle_parcel_delivery_state",
+      "github_git_blob_sha1": "1763c94d95b3ea387187c25b30cf02f510ea6e21",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223042427",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223083200_secure_parcel_delivery_pin_generation_and_attempts.sql",
+      "version_prefix": "20261223083200",
+      "normalized_name": "secure_parcel_delivery_pin_generation_and_attempts",
+      "github_git_blob_sha1": "f73be771ab506557c68f7a6631b78fa55231f484",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223042452",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223083300_persist_parcel_delivery_pin_attempts.sql",
+      "version_prefix": "20261223083300",
+      "normalized_name": "persist_parcel_delivery_pin_attempts",
+      "github_git_blob_sha1": "8a3b93adbe7f03d56b887383e6770c97a5014f29",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223053120",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223090000_safety_rate_limits_and_area_compliance_register.sql",
+      "version_prefix": "20261223090000",
+      "normalized_name": "safety_rate_limits_and_area_compliance_register",
+      "github_git_blob_sha1": "cf1d4af873f664dc99faed1e1039719767e846fe",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223042642",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223090100_validate_all_service_area_compliance_statuses.sql",
+      "version_prefix": "20261223090100",
+      "normalized_name": "validate_all_service_area_compliance_statuses",
+      "github_git_blob_sha1": "33ee2a554d8047f1e3f97b7d31cdd19b6355fda6",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223042740",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223091000_driver_earnings_statement_read_model.sql",
+      "version_prefix": "20261223091000",
+      "normalized_name": "driver_earnings_statement_read_model",
+      "github_git_blob_sha1": "dbee9c7ffbde23a27106078f2e5e60fd72d39d66",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223053542",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223100000_driver_local_demand_pulse.sql",
+      "version_prefix": "20261223100000",
+      "normalized_name": "driver_local_demand_pulse",
+      "github_git_blob_sha1": "99baf1aba81c8e61e2f234ec3b0dacf0790157f6",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223053912",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223103000_passenger_rewards_summary_read_model.sql",
+      "version_prefix": "20261223103000",
+      "normalized_name": "passenger_rewards_summary_read_model",
+      "github_git_blob_sha1": "41367ab8326c153c55c15bcf4acd8c86c79d3dcf",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223054107",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223110000_private_parcel_delivery_evidence.sql",
+      "version_prefix": "20261223110000",
+      "normalized_name": "private_parcel_delivery_evidence",
+      "github_git_blob_sha1": "86eda7b58c98f1af444f360394ec7c6a06080d37",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223054348",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223111000_fix_parcel_evidence_metadata_insert_policy.sql",
+      "version_prefix": "20261223111000",
+      "normalized_name": "fix_parcel_evidence_metadata_insert_policy",
+      "github_git_blob_sha1": "e57a5860a6fc818d7104547ff994eb8365a57b34",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223054410",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223112000_allow_cleanup_of_unrecorded_parcel_evidence.sql",
+      "version_prefix": "20261223112000",
+      "normalized_name": "allow_cleanup_of_unrecorded_parcel_evidence",
+      "github_git_blob_sha1": "86825e9a95161b4667dd4ba807cca679823ad34b",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261223120000_structured_parcel_claims.sql",
+      "version_prefix": "20261223120000",
+      "normalized_name": "structured_parcel_claims",
+      "github_git_blob_sha1": "a84aaa91a26c467c9e5d54b1fe5829c823512205",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223054817",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223121000_revoke_direct_parcel_claim_writes.sql",
+      "version_prefix": "20261223121000",
+      "normalized_name": "revoke_direct_parcel_claim_writes",
+      "github_git_blob_sha1": "b680a8deb7daba5a83b216962c9d98b96381e450",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223054906",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223122000_align_parcel_claims_to_delivery_lifecycle.sql",
+      "version_prefix": "20261223122000",
+      "normalized_name": "align_parcel_claims_to_delivery_lifecycle",
+      "github_git_blob_sha1": "8c20b7b18aa41973e406cf365b8f9fad332f1fed",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223055337",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223130000_admin_safety_triage_acknowledgement.sql",
+      "version_prefix": "20261223130000",
+      "normalized_name": "admin_safety_triage_acknowledgement",
+      "github_git_blob_sha1": "cf49855de1af244f7e3f93a4d5063e7e4ac13f3d",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223055743",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223140000_reliable_compliant_scheduled_dispatch_notifications.sql",
+      "version_prefix": "20261223140000",
+      "normalized_name": "reliable_compliant_scheduled_dispatch_notifications",
+      "github_git_blob_sha1": "8469d4547ddb3e14d456ebfcbd18f02dff8c3bcf",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223065121",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223141000_scheduled_trip_participant_reminders.sql",
+      "version_prefix": "20261223141000",
+      "normalized_name": "scheduled_trip_participant_reminders",
+      "github_git_blob_sha1": "ab7c51e737a3c16b38fb8fb7b0fee6e81dcdc2e9",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223065248",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223142000_lock_scheduled_trip_reminder_runs.sql",
+      "version_prefix": "20261223142000",
+      "normalized_name": "lock_scheduled_trip_reminder_runs",
+      "github_git_blob_sha1": "f11822dedfc69f02875703bf7490a3debafe9a6a",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223065411",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223143000_improve_scheduled_reminder_reliability.sql",
+      "version_prefix": "20261223143000",
+      "normalized_name": "improve_scheduled_reminder_reliability",
+      "github_git_blob_sha1": "8d05cb7874626ec6edffe47637c2203bba2ad065",
+      "production_registry_match": "yes",
+      "production_registry_version": "20261223065554",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
+    },
+    {
+      "branch_filename": "20261223150000_passenger_vehicle_approval_gate.sql",
+      "version_prefix": "20261223150000",
+      "normalized_name": "passenger_vehicle_approval_gate",
+      "github_git_blob_sha1": "210d9e5739e673920347bdbb3a15f62073179513",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261223160000_evidence_based_trip_no_show_disputes.sql",
+      "version_prefix": "20261223160000",
+      "normalized_name": "evidence_based_trip_no_show_disputes",
+      "github_git_blob_sha1": "ea12711dd7caeb5b2e74d4f98591e0b118877197",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261223170000_advanced_platform_foundations.sql",
+      "version_prefix": "20261223170000",
+      "normalized_name": "advanced_platform_foundations",
+      "github_git_blob_sha1": "b6ad3f3cca632625c165b6b87996748d81fc3a0e",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261223180000_optimize_auth_rls_initplans.sql",
+      "version_prefix": "20261223180000",
+      "normalized_name": "optimize_auth_rls_initplans",
+      "github_git_blob_sha1": "8aca75832604e037fcbdcee83d75d4c370322e5d",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261228190000_per_market_operational_readiness_detail.sql",
+      "version_prefix": "20261228190000",
+      "normalized_name": "per_market_operational_readiness_detail",
+      "github_git_blob_sha1": "4476bc9829eb5dcb2bb278a694bff056adf82af5",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261228193000_scope_motorcycle_pilot_readiness_to_first_market.sql",
+      "version_prefix": "20261228193000",
+      "normalized_name": "scope_motorcycle_pilot_readiness_to_first_market",
+      "github_git_blob_sha1": "b3805045055327f9172ea4350369d020dd6f9207",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261228200000_require_core_service_controls_approval.sql",
+      "version_prefix": "20261228200000",
+      "normalized_name": "require_core_service_controls_approval",
+      "github_git_blob_sha1": "b11eb349fc8f63de503f82e8bde7fd1408739b48",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261229050400_block_expired_service_compliance_evidence.sql",
+      "version_prefix": "20261229050400",
+      "normalized_name": "block_expired_service_compliance_evidence",
+      "github_git_blob_sha1": "badb4047f21b23657a1f18ad75b7c2abe90f8f83",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261229060000_validate_service_compliance_expiry_on_write.sql",
+      "version_prefix": "20261229060000",
+      "normalized_name": "validate_service_compliance_expiry_on_write",
+      "github_git_blob_sha1": "14f662b1f9706f7b64bc4531bea6d934c31e2f49",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261229070000_require_mfa_for_direct_admin_payout_ledger_reads.sql",
+      "version_prefix": "20261229070000",
+      "normalized_name": "require_mfa_for_direct_admin_payout_ledger_reads",
+      "github_git_blob_sha1": "3a99c2f18187f4a4aecfce4458da70e9b52b8f73",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261229080000_require_mfa_for_direct_payout_transfer_reads.sql",
+      "version_prefix": "20261229080000",
+      "normalized_name": "require_mfa_for_direct_payout_transfer_reads",
+      "github_git_blob_sha1": "8a2c7d06ab8314ec77fd9f0e754071e9cfaf5184",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261229090000_require_mfa_for_direct_payment_dispute_reads.sql",
+      "version_prefix": "20261229090000",
+      "normalized_name": "require_mfa_for_direct_payment_dispute_reads",
+      "github_git_blob_sha1": "987807605b0ed5a7b17e9e86c860c8c0b627a22c",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261229100000_require_active_session_for_compensation_reads.sql",
+      "version_prefix": "20261229100000",
+      "normalized_name": "require_active_session_for_compensation_reads",
+      "github_git_blob_sha1": "dfcdf8ae93373287d6bf809734479051dc7eb035",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261229110000_secure_refund_request_reads_and_audit.sql",
+      "version_prefix": "20261229110000",
+      "normalized_name": "secure_refund_request_reads_and_audit",
+      "github_git_blob_sha1": "6267612c27b59e986d47bcf05a3d474e2877002e",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261229120000_guard_payout_transfer_status_transitions.sql",
+      "version_prefix": "20261229120000",
+      "normalized_name": "guard_payout_transfer_status_transitions",
+      "github_git_blob_sha1": "053cb580d9d8676823e53ddcc572a062a3cf89b6",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261229130000_snapshot_payout_recipient_for_transfer_reconciliation.sql",
+      "version_prefix": "20261229130000",
+      "normalized_name": "snapshot_payout_recipient_for_transfer_reconciliation",
+      "github_git_blob_sha1": "d1077029f672a1d836f0c4941beb799c5d734964",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261229140000_require_complete_trip_payout_snapshots.sql",
+      "version_prefix": "20261229140000",
+      "normalized_name": "require_complete_trip_payout_snapshots",
+      "github_git_blob_sha1": "3c948e0a96928796c99a552fd60bc8e72cab1be3",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261229150000_require_active_session_mfa_for_payout_recipient_reads.sql",
+      "version_prefix": "20261229150000",
+      "normalized_name": "require_active_session_mfa_for_payout_recipient_reads",
+      "github_git_blob_sha1": "4c3db49fe3e29dc5e129b4666773e382c99336bd",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261229160000_revalidate_payout_before_transfer_claim.sql",
+      "version_prefix": "20261229160000",
+      "normalized_name": "revalidate_payout_before_transfer_claim",
+      "github_git_blob_sha1": "926ba838087b7dd82b5bc61d8a382582a9644f63",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261229170000_require_active_session_for_refund_rpcs.sql",
+      "version_prefix": "20261229170000",
+      "normalized_name": "require_active_session_for_refund_rpcs",
+      "github_git_blob_sha1": "2097bb6e2f119f6f88a0a495d24ef2a4f0d52925",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261229180000_serialize_refund_submission_with_payout_claim.sql",
+      "version_prefix": "20261229180000",
+      "normalized_name": "serialize_refund_submission_with_payout_claim",
+      "github_git_blob_sha1": "a5a4219651ed715bf9d026470c31993100abfb97",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261229190000_require_current_documents_before_driver_online.sql",
+      "version_prefix": "20261229190000",
+      "normalized_name": "require_current_documents_before_driver_online",
+      "github_git_blob_sha1": "9df20afd9c93035a38ca99ccff23b16ff4a4af2b",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261229200000_require_current_service_area_compliance_before_trip_start.sql",
+      "version_prefix": "20261229200000",
+      "normalized_name": "require_current_service_area_compliance_before_trip_start",
+      "github_git_blob_sha1": "41ba9139e7e309f6ad77e5a6fd02ffd95c551039",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261229200100_serialize_safety_document_submission_with_dispatch.sql",
+      "version_prefix": "20261229200100",
+      "normalized_name": "serialize_safety_document_submission_with_dispatch",
+      "github_git_blob_sha1": "5c1cfed4397b6f90aea1ed2ae5bf1662844526cd",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261229210000_prevent_superseded_vehicle_safety_document_approval.sql",
+      "version_prefix": "20261229210000",
+      "normalized_name": "prevent_superseded_vehicle_safety_document_approval",
+      "github_git_blob_sha1": "1fb3a1bc49a8412e7e268134111fc483e1bd7752",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261230110000_require_active_session_for_payout_recipient_reads.sql",
+      "version_prefix": "20261230110000",
+      "normalized_name": "require_active_session_for_payout_recipient_reads",
+      "github_git_blob_sha1": "b06b2caf8e4c139dfd05c5d205d4379fc146bd01",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261230120000_revoke_excess_payout_recipient_table_privileges.sql",
+      "version_prefix": "20261230120000",
+      "normalized_name": "revoke_excess_payout_recipient_table_privileges",
+      "github_git_blob_sha1": "171a40cd8f5c5b2f23d83f224dbbbe4b31e816b4",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261230130000_restrict_scheduled_booking_reminder_function_execute.sql",
+      "version_prefix": "20261230130000",
+      "normalized_name": "restrict_scheduled_booking_reminder_function_execute",
+      "github_git_blob_sha1": "8213b515088819e88e1712ea1553628d2fac1e97",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261230140000_require_active_session_for_route_quota.sql",
+      "version_prefix": "20261230140000",
+      "normalized_name": "require_active_session_for_route_quota",
+      "github_git_blob_sha1": "2296ba3e625740307c0b54e7a8b4f86cfd59f0bb",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261230150000_require_compliance_before_motorcycle_parcel_booking.sql",
+      "version_prefix": "20261230150000",
+      "normalized_name": "require_compliance_before_motorcycle_parcel_booking",
+      "github_git_blob_sha1": "f1b85d1b51f756eac6de0bc0ebe648966ed5ead5",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261230160000_gate_driver_online_status_on_service_compliance.sql",
+      "version_prefix": "20261230160000",
+      "normalized_name": "gate_driver_online_status_on_service_compliance",
+      "github_git_blob_sha1": "7b1a8bfc96579c269feea25d9edd141ce3dfe111",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261230170000_gate_driver_discovery_and_notifications_on_service_compliance.sql",
+      "version_prefix": "20261230170000",
+      "normalized_name": "gate_driver_discovery_and_notifications_on_service_compliance",
+      "github_git_blob_sha1": "32bc072e31a33fe14589831475e45d621d6c6300",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261230180000_gate_driver_offers_on_service_compliance.sql",
+      "version_prefix": "20261230180000",
+      "normalized_name": "gate_driver_offers_on_service_compliance",
+      "github_git_blob_sha1": "05c8a91e762fa6441b596541e15af98f8f88c51b",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261230190000_withdraw_offers_when_service_readiness_is_lost.sql",
+      "version_prefix": "20261230190000",
+      "normalized_name": "withdraw_offers_when_service_readiness_is_lost",
+      "github_git_blob_sha1": "02143d4b1e66556ce92680c35bce7c92ceb87c9a",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261230200000_withdraw_offers_when_driver_documents_unready.sql",
+      "version_prefix": "20261230200000",
+      "normalized_name": "withdraw_offers_when_driver_documents_unready",
+      "github_git_blob_sha1": "5855d51f10178b53af821043ea1cd77ecf78c54e",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261230210000_require_dispatch_readiness_for_passenger_offer_summary.sql",
+      "version_prefix": "20261230210000",
+      "normalized_name": "require_dispatch_readiness_for_passenger_offer_summary",
+      "github_git_blob_sha1": "cd54e1570a9bb949249c5459dd569d98e0fe59f1",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261230220000_cleanup_stale_driver_presence.sql",
+      "version_prefix": "20261230220000",
+      "normalized_name": "cleanup_stale_driver_presence",
+      "github_git_blob_sha1": "b859ff59e1fd4db0c9ed84abdd11957b9263a645",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261230230000_fail_closed_existing_paystack_refund_identity.sql",
+      "version_prefix": "20261230230000",
+      "normalized_name": "fail_closed_existing_paystack_refund_identity",
+      "github_git_blob_sha1": "81a9ecd14d6278ecd2584ccfa50209d39cb4d96b",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261230235000_serialize_trip_share_creation_quota.sql",
+      "version_prefix": "20261230235000",
+      "normalized_name": "serialize_trip_share_creation_quota",
+      "github_git_blob_sha1": "0ab66583a3d81b3a225c4ca093f44de7f11eb653",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261231001000_gate_new_booking_notifications_on_service_compliance.sql",
+      "version_prefix": "20261231001000",
+      "normalized_name": "gate_new_booking_notifications_on_service_compliance",
+      "github_git_blob_sha1": "f43f63c9ea40b5ae366b0a0585e0c2b1cd0c5b87",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261231002000_offline_drivers_when_service_compliance_is_revoked.sql",
+      "version_prefix": "20261231002000",
+      "normalized_name": "offline_drivers_when_service_compliance_is_revoked",
+      "github_git_blob_sha1": "64e9fa0b0eb5e8b72cc6de15225885bf5ed4aae3",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261231003000_revalidate_parcel_rider_before_pickup.sql",
+      "version_prefix": "20261231003000",
+      "normalized_name": "revalidate_parcel_rider_before_pickup",
+      "github_git_blob_sha1": "1e0d86b93c60e31249cb830e6346eb30716daadf",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261231004000_require_active_sessions_for_financial_direct_reads.sql",
+      "version_prefix": "20261231004000",
+      "normalized_name": "require_active_sessions_for_financial_direct_reads",
+      "github_git_blob_sha1": "73ef124f8e2a3addbf25b1fad3e0e67c4bdbb371",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261231220000_require_exact_service_vehicle_pair_for_driver_offers.sql",
+      "version_prefix": "20261231220000",
+      "normalized_name": "require_exact_service_vehicle_pair_for_driver_offers",
+      "github_git_blob_sha1": "accec4c8421084affbd0438671fee45da2420afc",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261231230000_reconcile_driver_cancellation_mfa_and_actor_role.sql",
+      "version_prefix": "20261231230000",
+      "normalized_name": "reconcile_driver_cancellation_mfa_and_actor_role",
+      "github_git_blob_sha1": "359ca18676ea8cbf88955cd0ef415b13794b27b9",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261231240000_reconcile_declined_driver_compensation_amount.sql",
+      "version_prefix": "20261231240000",
+      "normalized_name": "reconcile_declined_driver_compensation_amount",
+      "github_git_blob_sha1": "54b0594cf3de135ec3fddca514218e3f5cec3b47",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261231250000_reconcile_fairfare_readiness_rpc.sql",
+      "version_prefix": "20261231250000",
+      "normalized_name": "reconcile_fairfare_readiness_rpc",
+      "github_git_blob_sha1": "a45d85a5b51d470873ce4e8969869df467a031b3",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261231260000_reconcile_driver_set_fare_payouts.sql",
+      "version_prefix": "20261231260000",
+      "normalized_name": "reconcile_driver_set_fare_payouts",
+      "github_git_blob_sha1": "eed3d1af9aa4b21a5e3c2727225aa10929d80830",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261231270000_require_ekiti_motorcycle_riding_permit.sql",
+      "version_prefix": "20261231270000",
+      "normalized_name": "require_ekiti_motorcycle_riding_permit",
+      "github_git_blob_sha1": "cf9615f77bd1a73a84a2ea7c0bffd379d46e373f",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261231280000_require_ekiti_vehicle_inspection_certificate.sql",
+      "version_prefix": "20261231280000",
+      "normalized_name": "require_ekiti_vehicle_inspection_certificate",
+      "github_git_blob_sha1": "979f4ed0d34cf39e634eaebc6f04bcb6ed69978a",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261231290000_allow_ekiti_vehicle_inspection_document_type.sql",
+      "version_prefix": "20261231290000",
+      "normalized_name": "allow_ekiti_vehicle_inspection_document_type",
+      "github_git_blob_sha1": "55aa286c8139d3cd945baf9377cd951d8f466939",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261231300000_enforce_ekiti_vehicle_inspection_write_guards.sql",
+      "version_prefix": "20261231300000",
+      "normalized_name": "enforce_ekiti_vehicle_inspection_write_guards",
+      "github_git_blob_sha1": "896a9255973b90b245da3600b63b91869cafd016",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261231310000_enforce_ekiti_riding_permit_write_guards.sql",
+      "version_prefix": "20261231310000",
+      "normalized_name": "enforce_ekiti_riding_permit_write_guards",
+      "github_git_blob_sha1": "d5346b06764f4adc971bdf5c749272ad7b53e0fa",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261231320000_require_explicit_parcel_compliance_approvals.sql",
+      "version_prefix": "20261231320000",
+      "normalized_name": "require_explicit_parcel_compliance_approvals",
+      "github_git_blob_sha1": "7778d0dd9b935ff7c592b4ffe517a24007b8dbe2",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20261231330000_require_verified_service_area_evidence.sql",
+      "version_prefix": "20261231330000",
+      "normalized_name": "require_verified_service_area_evidence",
+      "github_git_blob_sha1": "fa1e60645eb1beb5dce4f40f18658845bffe2898",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+    },
+    {
+      "branch_filename": "20270101000100_enforce_aal2_for_admin_driver_updates.sql",
+      "version_prefix": "20270101000100",
+      "normalized_name": "enforce_aal2_for_admin_driver_updates",
+      "github_git_blob_sha1": "291c03612f450d60f30fd1f841ae8b81b2058c59",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "BRANCH_ONLY_FORWARD_CANDIDATE_HOLD_FOR_DEPENDENCY_REVIEW"
+    },
+    {
+      "branch_filename": "20270101000200_enforce_financial_read_restrictions.sql",
+      "version_prefix": "20270101000200",
+      "normalized_name": "enforce_financial_read_restrictions",
+      "github_git_blob_sha1": "e732edbac0737623993fb016482ed4055ee0b60c",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "BRANCH_ONLY_FORWARD_CANDIDATE_HOLD_FOR_DEPENDENCY_REVIEW"
+    },
+    {
+      "branch_filename": "20270101000300_prevent_duplicate_active_driver_payment_disputes.sql",
+      "version_prefix": "20270101000300",
+      "normalized_name": "prevent_duplicate_active_driver_payment_disputes",
+      "github_git_blob_sha1": "c07072f3bd192535b2e3ee5836f680b62ec6ebfd",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "BRANCH_ONLY_FORWARD_CANDIDATE_HOLD_FOR_DEPENDENCY_REVIEW"
+    },
+    {
+      "branch_filename": "20270101000400_align_passenger_driver_verification_badges.sql",
+      "version_prefix": "20270101000400",
+      "normalized_name": "align_passenger_driver_verification_badges",
+      "github_git_blob_sha1": "51a7215066194c1aec934928ca1eefae0cda2d69",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "BRANCH_ONLY_FORWARD_CANDIDATE_HOLD_FOR_DEPENDENCY_REVIEW"
+    },
+    {
+      "branch_filename": "20270101000500_minimize_route_and_demand_aggregate_disclosure.sql",
+      "version_prefix": "20270101000500",
+      "normalized_name": "minimize_route_and_demand_aggregate_disclosure",
+      "github_git_blob_sha1": "001b5d0763760beb835b7c192c18d984bb0280d8",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "BRANCH_ONLY_FORWARD_CANDIDATE_HOLD_FOR_DEPENDENCY_REVIEW"
+    },
+    {
+      "branch_filename": "20270101000600_gate_pending_booking_visibility_on_service_compliance.sql",
+      "version_prefix": "20270101000600",
+      "normalized_name": "gate_pending_booking_visibility_on_service_compliance",
+      "github_git_blob_sha1": "cacad844fbc60864010ad69f3258bf2fff381498",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "BRANCH_ONLY_FORWARD_CANDIDATE_HOLD_FOR_DEPENDENCY_REVIEW"
+    },
+    {
+      "branch_filename": "20270101000700_gate_passenger_offer_summary_on_service_compliance.sql",
+      "version_prefix": "20270101000700",
+      "normalized_name": "gate_passenger_offer_summary_on_service_compliance",
+      "github_git_blob_sha1": "3a6faa7a61bb027e633024bf8f11dc7cd0d8c0e7",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "BRANCH_ONLY_FORWARD_CANDIDATE_HOLD_FOR_DEPENDENCY_REVIEW"
+    },
+    {
+      "branch_filename": "20270101000800_rate_limit_customer_support_case_intake.sql",
+      "version_prefix": "20270101000800",
+      "normalized_name": "rate_limit_customer_support_case_intake",
+      "github_git_blob_sha1": "1115b7cde8b64452db6318c34e764281d4034585",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "BRANCH_ONLY_FORWARD_CANDIDATE_HOLD_FOR_DEPENDENCY_REVIEW"
+    },
+    {
+      "branch_filename": "20270101000900_audit_and_lock_trip_safety_report_review_states.sql",
+      "version_prefix": "20270101000900",
+      "normalized_name": "audit_and_lock_trip_safety_report_review_states",
+      "github_git_blob_sha1": "477a2b76d2ef4e5376979f2478bbf47ce56dd260",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "BRANCH_ONLY_FORWARD_CANDIDATE_HOLD_FOR_DEPENDENCY_REVIEW"
+    }
+  ],
+  "production_source_gaps": [
+    {
+      "production_registry_version": "20261206080843",
+      "production_registry_name": "restrict_internal_trigger_function_execution",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261206080852",
+      "production_registry_name": "allow_approved_available_drivers_to_view_pending_bookings",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261206080953",
+      "production_registry_name": "secure_driver_offer_acceptance",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261206081014",
+      "production_registry_name": "correct_customer_acceptance_of_driver_offers",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261206081056",
+      "production_registry_name": "protect_driver_verification_and_availability_fields",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261206081117",
+      "production_registry_name": "prevent_duplicate_driver_offers_and_add_safe_availability_control",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261206081124",
+      "production_registry_name": "permit_only_validated_driver_availability_rpc",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261206081233",
+      "production_registry_name": "allow_offer_acceptance_to_reserve_driver",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261206081251",
+      "production_registry_name": "remove_duplicate_driver_offer_index",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261206081307",
+      "production_registry_name": "clear_stale_offers_after_driver_assignment",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261206081416",
+      "production_registry_name": "add_timovo_booking_and_dispatch_indexes",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261206192103",
+      "production_registry_name": "remove_duplicate_offer_index_add_booking_driver_index",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261207085410",
+      "production_registry_name": "optimize_timovo_rls_policies",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261207085444",
+      "production_registry_name": "tighten_driver_table_grants",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261207085458",
+      "production_registry_name": "apply_least_privilege_public_table_grants",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261207085625",
+      "production_registry_name": "secure_admin_lookup_and_driver_offer_creation",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261207085716",
+      "production_registry_name": "enable_realtime_for_timovo_bookings_and_offers",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261207093803",
+      "production_registry_name": "national_service_area_foundation",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261207094017",
+      "production_registry_name": "enforce_national_dispatch_location_matching",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261207102243",
+      "production_registry_name": "add_secure_driver_trip_lifecycle",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261207102542",
+      "production_registry_name": "add_customer_pending_booking_cancellation",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261207102746",
+      "production_registry_name": "add_timovo_user_notifications",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261207105827",
+      "production_registry_name": "safer_pre_trip_cancellation",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261207110050",
+      "production_registry_name": "remove_legacy_pending_cancel_overload",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261207114915",
+      "production_registry_name": "driver_document_verification_workflow",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261207114927",
+      "production_registry_name": "notify_driver_document_reviews",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261207115009",
+      "production_registry_name": "lock_uploaded_driver_documents",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261207115113",
+      "production_registry_name": "secure_assigned_driver_identity",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261207115252",
+      "production_registry_name": "trip_safety_reports_and_admin_review",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261207115303",
+      "production_registry_name": "notify_safety_report_receipt_and_admins",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261207115540",
+      "production_registry_name": "verified_two_way_trip_ratings",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261207115730",
+      "production_registry_name": "trip_reputation_summary_functions",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261207120208",
+      "production_registry_name": "timovo_account_profile_and_photo_storage",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261207120509",
+      "production_registry_name": "safe_trip_counterpart_profile_rpc",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261207120612",
+      "production_registry_name": "timovo_message_policy_and_fk_index_tuning",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261207120639",
+      "production_registry_name": "lock_profile_role_and_system_fields",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261207120908",
+      "production_registry_name": "restrict_driver_booking_visibility_to_active_service_area",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261207121038",
+      "production_registry_name": "serialize_timovo_offer_acceptance_and_offer_submission",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261207121935",
+      "production_registry_name": "add_fare_snapshot_and_secure_payment_attempt_foundation",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261211132827",
+      "production_registry_name": "restrict_admin_and_trigger_function_execute",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261211132842",
+      "production_registry_name": "enforce_exclusive_passenger_driver_admin_roles",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261211133022",
+      "production_registry_name": "block_admin_accounts_from_driver_controls",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261211133608",
+      "production_registry_name": "enforce_role_checks_in_trip_rpcs",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261211134524",
+      "production_registry_name": "restrict_driver_document_and_vehicle_submissions",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261211135021",
+      "production_registry_name": "remove_anonymous_vehicle_document_table_privileges",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261211135104",
+      "production_registry_name": "require_mfa_for_admin_database_actions",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261211135147",
+      "production_registry_name": "require_mfa_for_admin_data_and_document_reads",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261211135810",
+      "production_registry_name": "enforce_mfa_on_admin_direct_updates",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261211135845",
+      "production_registry_name": "remove_duplicate_admin_read_policies",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261211135923",
+      "production_registry_name": "optimize_mfa_rls_policy_initialization",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261211182521",
+      "production_registry_name": "timovo_restrict_social_signup_to_linked_accounts",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261211182601",
+      "production_registry_name": "harden_timovo_before_user_created_search_path",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261211204449",
+      "production_registry_name": "timovo_signup_consent_foundation",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261213233248",
+      "production_registry_name": "clear_driver_presence_when_driver_goes_unavailable",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261214070028",
+      "production_registry_name": "align_driver_fare_offers_with_registered_driver_identity",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261215094354",
+      "production_registry_name": "require_current_identity_for_driver_eligibility",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261215094401",
+      "production_registry_name": "restrict_internal_driver_document_eligibility_helper",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261215094414",
+      "production_registry_name": "clarify_driver_readiness_document_error",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261215094611",
+      "production_registry_name": "show_only_currently_eligible_driver_verification",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261215100419",
+      "production_registry_name": "prevent_duplicate_pending_verification_documents",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261215203952",
+      "production_registry_name": "add_private_trip_voice_notes_storage",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261216024952",
+      "production_registry_name": "require_vehicle_access_details_before_driver_online",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261216030734",
+      "production_registry_name": "require_current_vehicle_documents_for_dispatch_ready_offers",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261216030830",
+      "production_registry_name": "clear_driver_presence_when_compliance_forces_offline",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261216031001",
+      "production_registry_name": "take_drivers_offline_on_core_document_replacement",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261216031056",
+      "production_registry_name": "authorize_internal_document_upload_offline_transition",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261216031244",
+      "production_registry_name": "preserve_active_trip_on_core_document_replacement",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261216031329",
+      "production_registry_name": "require_post_trip_document_review_and_explicit_driver_reactivation",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261216031341",
+      "production_registry_name": "prevent_driver_verification_changes_during_active_trip",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261216031617",
+      "production_registry_name": "require_future_vehicle_document_expiry",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261216031739",
+      "production_registry_name": "enforce_assigned_driver_vehicle_on_booking_acceptance",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261216032240",
+      "production_registry_name": "require_dispatch_ready_driver_before_offer",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261216032321",
+      "production_registry_name": "withdraw_offers_when_vehicle_documents_unready",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261216032408",
+      "production_registry_name": "schedule_withdrawal_of_offers_for_expired_vehicle_documents",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261216032900",
+      "production_registry_name": "add_non_blocking_payment_and_refund_notifications",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261216032919",
+      "production_registry_name": "include_rejected_refund_notifications",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261216033319",
+      "production_registry_name": "notify_dispatch_ready_drivers_of_new_booking",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261216033410",
+      "production_registry_name": "notify_drivers_when_scheduled_bookings_enter_dispatch_window",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261216033447",
+      "production_registry_name": "notify_drivers_when_booking_is_cancelled",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261216033529",
+      "production_registry_name": "close_stale_driver_offers_automatically",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222101610",
+      "production_registry_name": "revoke_unused_driver_verification_wrapper",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222102738",
+      "production_registry_name": "restrict_passenger_booking_insert_columns",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222124104",
+      "production_registry_name": "harden_driver_vehicle_document_storage_integrity",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222153624",
+      "production_registry_name": "require_server_side_trip_completion_confirmation",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222160731",
+      "production_registry_name": "guard_account_deletion_request_completion",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222160922",
+      "production_registry_name": "audit_privacy_request_admin_decisions",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222161040",
+      "production_registry_name": "audit_privacy_request_submissions",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222161306",
+      "production_registry_name": "preserve_privacy_request_audit_history",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222161403",
+      "production_registry_name": "preserve_privacy_requests_on_auth_user_deletion",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222161424",
+      "production_registry_name": "preserve_support_and_safety_records_on_account_deletion",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222161500",
+      "production_registry_name": "preserve_trip_messages_and_reviews_on_account_deletion",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222161659",
+      "production_registry_name": "preserve_safety_reports_when_booking_is_removed",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222161703",
+      "production_registry_name": "preserve_trip_history_on_booking_removal",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222161738",
+      "production_registry_name": "preserve_support_case_message_history",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222161821",
+      "production_registry_name": "preserve_driver_vehicle_verification_history",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222161906",
+      "production_registry_name": "preserve_consent_and_driver_operations_history",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222162108",
+      "production_registry_name": "grant_scoped_admin_privacy_request_review",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222162535",
+      "production_registry_name": "atomic_marketing_preferences_and_consent",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222162652",
+      "production_registry_name": "include_trusted_contacts_in_personal_data_export",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222183153",
+      "production_registry_name": "index_privacy_request_event_foreign_keys",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222183839",
+      "production_registry_name": "notify_drivers_when_pending_bookings_expire",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222183844",
+      "production_registry_name": "preserve_booking_expiry_count_after_offer_notices",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222183908",
+      "production_registry_name": "notify_drivers_on_vehicle_document_offer_withdrawal",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222183937",
+      "production_registry_name": "notify_drivers_immediately_on_passenger_pending_cancellation",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222184148",
+      "production_registry_name": "revoke_trip_share_links_when_trip_ends",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222184416",
+      "production_registry_name": "notify_drivers_when_availability_closes_their_offers",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222184652",
+      "production_registry_name": "retry_missed_immediate_driver_dispatch_notifications",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222190656",
+      "production_registry_name": "avoid_duplicate_driver_offer_acceptance_notifications",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222191027",
+      "production_registry_name": "notify_drivers_when_unready_vehicle_closes_offers",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222192050",
+      "production_registry_name": "notify_passengers_when_offering_driver_is_assigned_elsewhere",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222192353",
+      "production_registry_name": "reject_offers_for_already_assigned_pending_bookings",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222211002",
+      "production_registry_name": "prevent_no_vehicle_arrangement_with_registered_vehicle",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222212712",
+      "production_registry_name": "enforce_active_sessions_for_private_verification_storage",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222212933",
+      "production_registry_name": "protect_pending_vehicle_document_records_from_orphaning",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222220056",
+      "production_registry_name": "notify_drivers_when_another_offer_is_accepted",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222220226",
+      "production_registry_name": "release_pickup_code_only_after_verified_driver_arrival",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261222220238",
+      "production_registry_name": "restrict_pickup_code_to_passenger_after_verified_arrival",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261223011740",
+      "production_registry_name": "fairfare_vehicle_access_cost_and_fuel_type",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    },
+    {
+      "production_registry_version": "20261223054440",
+      "production_registry_name": "allow_cleanup_unrecorded_parcel_evidence",
+      "matching_branch_filename": "",
+      "recovery_status": "SOURCE_NOT_PRESENT_IN_BRANCH_RECOVER_AND_VERIFY"
+    }
+  ]
+}
