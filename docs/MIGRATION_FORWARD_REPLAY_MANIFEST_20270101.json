@@ -185,7 +185,7 @@
   },
   "hash_semantics": {
     "branch_blob_sha1": "Git blob object identifier (SHA-1); not a SHA-256 digest",
-    "source_sha256": "Computed and independently checked against exact current branch SQL text for 385 of 387 branch migration files; remaining hashes are pending. Where source drift was found, original inventory blob identity is retained separately."
+    "source_sha256": "Computed and independently checked against exact current branch SQL text for 387 of 387 branch migration files; remaining hashes are pending. Where source drift was found, original inventory blob identity is retained separately."
   },
   "replay_policy": {
     "preserve_historical_files": true,
@@ -4417,12 +4417,15 @@
       "branch_filename": "20270101000700_gate_passenger_offer_summary_on_service_compliance.sql",
       "version_prefix": "20270101000700",
       "normalized_name": "gate_passenger_offer_summary_on_service_compliance",
-      "github_git_blob_sha1": "3a6faa7a61bb027e633024bf8f11dc7cd0d8c0e7",
+      "github_git_blob_sha1": "cf4c67ec768f9c367e36a8da8423374a5a513c41",
       "production_registry_match": "no",
       "production_registry_version": "",
       "duplicate_version_group": "no",
-      "source_sha256": "",
-      "replay_disposition": "BRANCH_ONLY_FORWARD_CANDIDATE_HOLD_FOR_DEPENDENCY_REVIEW"
+      "source_sha256": "68dd2c89e7f6781d7443f2637a83e53454d99e58125c4b49574d043ba4dd5ab5",
+      "replay_disposition": "BRANCH_ONLY_FORWARD_CANDIDATE_HOLD_FOR_DEPENDENCY_REVIEW",
+      "initial_inventory_git_blob_sha1": "3a6faa7a61bb027e633024bf8f11dc7cd0d8c0e7",
+      "source_drift_review": "docs/MIGRATION_SOURCE_TOKEN_REVIEW_20270101.md#additional-branch-migration-source-revisions--passenger-dispatch-and-vehicle-arrangement--1-january-2027",
+      "source_drift_status": "Reviewed: post-inventory commits aligned dispatch eligibility; original blob identity retained in initial_inventory_git_blob_sha1."
     },
     {
       "branch_filename": "20270101000800_rate_limit_customer_support_case_intake.sql",
@@ -4450,12 +4453,15 @@
       "branch_filename": "20270101001000_require_vehicle_arrangement_for_dispatch_presence.sql",
       "version_prefix": "20270101001000",
       "normalized_name": "require_vehicle_arrangement_for_dispatch_presence",
-      "github_git_blob_sha1": "7cef22543f13ce5f611ac7b916297673b39f97a1",
+      "github_git_blob_sha1": "87d322641f43656044b1a013d86ff77036ff3afa",
       "production_registry_match": "no",
       "production_registry_version": "",
       "duplicate_version_group": "no",
-      "source_sha256": "",
-      "replay_disposition": "BRANCH_ONLY_FORWARD_HARDENING_PENDING_ISOLATED_REPLAY"
+      "source_sha256": "2ea2c15dedc4ee5645fa1c91c92441b819a305b65695c0ac5e9dcb2481ee695c",
+      "replay_disposition": "BRANCH_ONLY_FORWARD_HARDENING_PENDING_ISOLATED_REPLAY",
+      "initial_inventory_git_blob_sha1": "7cef22543f13ce5f611ac7b916297673b39f97a1",
+      "source_drift_review": "docs/MIGRATION_SOURCE_TOKEN_REVIEW_20270101.md#additional-branch-migration-source-revisions--passenger-dispatch-and-vehicle-arrangement--1-january-2027",
+      "source_drift_status": "Reviewed: post-inventory commits aligned dispatch eligibility; original blob identity retained in initial_inventory_git_blob_sha1."
     }
   ],
   "production_source_gaps": [
