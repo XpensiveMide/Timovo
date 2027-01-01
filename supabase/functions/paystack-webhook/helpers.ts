@@ -28,7 +28,11 @@ export async function verifyPaystackSignature(
   const modern = headers.get("Paystack-Signature");
   const legacy = headers.get("x-paystack-signature");
 
-  if (modern && webhookSecret) {
+  if (modern) {
+    // Never downgrade to the legacy signature when a modern signature header
+    // is present. A missing modern secret is a configuration failure, not a
+    // reason to accept a different signature scheme on the same request.
+    if (!webhookSecret) return false;
     const parts = modern.split(",");
     const timestamp = parts.find((p) => p.startsWith("t="))?.slice(2);
     const signatures = parts.filter((p) => p.startsWith("v1=")).map((p) => p.slice(3).split(":").pop() ?? "");
