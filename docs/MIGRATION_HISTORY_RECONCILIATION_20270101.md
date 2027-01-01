@@ -245,7 +245,7 @@ Key reconciliations:
 - The Paystack refund parameter rename is explained by later migration `20261221131515`; current production uses `p_observed_at`.
 - Duplicate-prefix collision files remain excluded from forward replay; later canonical migrations and live schema objects explain the Paystack index and notification-trigger differences.
 - The branch's FairFare index/constraint naming differs from the historical `airfare_*` names; current production retains the historical names.
-- The cancellation-review ledger branch briefly grants authenticated DML, but a later branch migration revokes it; current production grants only SELECT.
+- The cancellation-review ledger branch briefly grants authenticated DML and creates an admin FOR ALL policy without active-session/AAL2 checks; the immediately following branch migration revokes DML, drops that policy, and replaces admin access with active-session+AAL2 RPCs. Current production grants only SELECT and has only the driver-own SELECT policy. Do not apply the intermediate migration alone; its transient admin DML window is a security-sensitive sequence dependency.
 - The cancellation-actor migrations are duplicate-prefix files whose combined behavior must be reconciled against the final trigger definition, not replayed independently.
 - The transfer-status migration accepts `rejected`; later webhook logic and current production accept that status.
 - The support-case priority constraint is `normal/high/urgent` in current production.
