@@ -49,3 +49,14 @@ The remaining token-different pairs require individual object/function/policy an
 - PR #136 remains open and unmerged; production database, Cloudflare Pages and payment settings remain unchanged.
 
 The complete per-file review of all 100 byte-different pairs, including the 21 token-different cases and their current evidence/dispositions, is recorded in `docs/MIGRATION_SOURCE_DRIFT_REVIEW_20270101.csv`. The companion `docs/MIGRATION_SOURCE_DRIFT_20270101.csv` retains the exact branch/production Git blob hashes and byte lengths. The corrected recursive comparison is 79 token-equivalent and 21 token-different.
+
+
+## Additional payout state-machine contract review — 1 January 2027
+
+A follow-up comparison of `20261223062000_reconcile_trip_earnings_payouts.sql`, `20261223065000_idempotent_trip_earnings_transfer_webhooks.sql`, `20261229120000_guard_payout_transfer_status_transitions.sql`, and `supabase/tests/payout_transfer_state_machine_test.sql` found a contract mismatch requiring resolution before live payouts:
+
+- The webhook recorder accepts `rejected` as a provider status and attempts to persist it for any transfer state that is not already terminal.
+- The transition helper permits `initiating → rejected`, but does not permit `pending → rejected` or `otp → rejected`.
+- The current state-machine test asserts only `initiating → rejected`; it does not exercise a rejection event arriving after a transfer has reached `pending` or `otp`.
+
+If Paystack can report rejection from either later state, the database trigger will reject the webhook update and leave the transfer state unreconciled. Confirm the provider's reachable status transitions, then align the helper and integration test with that contract. Do not simply widen transitions without provider evidence. This is a **release-blocking test gap / potential webhook reconciliation defect**, not a confirmed production incident. No migration or production state was changed.
