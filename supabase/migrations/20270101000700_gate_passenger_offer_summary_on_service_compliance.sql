@@ -48,6 +48,7 @@ BEGIN
        AND v.verification_status='approved' AND public.vehicle_has_current_documents(v.id)
       WHERE co.booking_id=p_booking_id AND co.driver_id=d.id AND co.status='pending')),
   'dispatch_ready',(d.verification_status='approved' AND d.is_available IS TRUE
+    AND d.vehicle_arrangement = ANY (ARRAY['own_vehicle','partner_vehicle','rented_leased']::text[])
     AND public.driver_has_current_license(d.id)
     AND EXISTS(
       SELECT 1 FROM public.driver_offers co
