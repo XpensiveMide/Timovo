@@ -296,6 +296,11 @@ export function canApplyRefundWebhookTransition(currentStatus: string, nextStatu
     (REFUND_WEBHOOK_TRANSITIONS[currentStatus] ?? []).includes(nextStatus);
 }
 
+/** True when a compare-and-set loser is now a duplicate or stale event. */
+export function isConcurrentRefundEventStale(currentStatus: string, nextStatus: string): boolean {
+  return currentStatus === nextStatus || !canApplyRefundWebhookTransition(currentStatus, nextStatus);
+}
+
 export function matchUniqueRefundRequest(
   rows: Array<{id:string;status:string;amount:number;provider_refund_id:string|null}>,
   amountKobo: number,
