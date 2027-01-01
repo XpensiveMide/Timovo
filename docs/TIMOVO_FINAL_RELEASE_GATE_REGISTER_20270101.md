@@ -501,4 +501,4 @@ The 100 archived byte-different production sources were compared to their branch
 
 ### Correction — migration token audit
 
-A later 91/9 token result was superseded after a concrete false-equivalence was found in the payout transfer migration: the production source inserts the generated `driver_net` column and the branch version does not. The stateful lexer was corrected and all 100 pairs rechecked: 79 token-equivalent, 21 token-different and held for manual review. The updated per-file flags are in `docs/MIGRATION_SOURCE_DRIFT_20270101.csv`. Do not rely on the superseded 91/9 result.
+An in-progress 91/9 estimate was invalid because it compared the first 100 same-name inventory entries rather than the exact 100 byte-different branch/production pairs. The correct 100-pair set was then rechecked with the recursive SQL lexer: 79 token-equivalent and 21 token-different, held for individual review. The corrected per-file classifications are in `docs/MIGRATION_SOURCE_DRIFT_REVIEW_20270101.csv` and the matching flags in `docs/MIGRATION_SOURCE_DRIFT_20270101.csv`. Do not rely on the superseded 91/9 estimate.
