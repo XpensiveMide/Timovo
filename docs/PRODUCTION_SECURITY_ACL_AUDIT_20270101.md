@@ -31,3 +31,23 @@ All 158 inspected SECURITY DEFINER functions have a function-level `proconfig` e
 - No production grant or schema change was made.
 - R0 (historical migration/source reconciliation), R2 (staging E2E) and R6 (production security/release review) remain open.
 - PR #136 remains open, draft and unmerged. Production Cloudflare Pages and Supabase remain untouched.
+
+## Follow-up finding: one authenticated RPC lacks the active-session guard in production
+
+A second read-only catalog check compared the live function bodies against the expected session-guard contract:
+
+- 80 public SECURITY DEFINER functions are executable by authenticated.
+- 79 should require the active TIMOVO session; the intentional public bearer-token trip-share resolver is the single exception.
+- 78 of those 79 contain `private.timovo_session_is_active()`.
+- The one missing function is `public.fairfare_consume_route_quota()`.
+
+The live function checks only whether `auth.uid()` is non-null before consuming its per-user route quota. It does not check that the JWT session is still the currently active TIMOVO session. This is a stale-session authorization gap for quota consumption; it is not evidence that a user can access another user's data or bypass the quota.
+
+The branch contains the corrective migration `supabase/migrations/20261230140000_require_active_session_for_route_quota.sql`. The live Supabase migration registry does not contain version `20261230140000`, consistent with the function body observed in production. The migration must not be represented as deployed.
+
+The isolated schema-replay workflow previously omitted this follow-up migration. It has now been updated to apply it to the disposable schema snapshot and assert that:
+- the routine contains the active-session check;
+- authenticated EXECUTE remains available;
+- anon EXECUTE remains denied.
+
+The updated workflow is awaiting its fresh run. This is a branch-side test correction only. No production grant, function, schema, or migration registry was changed. Before any future production migration, this correction requires review, staging verification, a rollback/recovery plan, and separate explicit production authorization.
