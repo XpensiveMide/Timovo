@@ -187,7 +187,7 @@ The feature-branch migration 20261231260000_reconcile_driver_set_fare_payouts.sq
 - commission above 25% is excluded; and
 - a passenger counteroffer is not exposed as a driver-set payout candidate.
 
-The migration and test were committed to the feature branch; the manifest's current source hash for the modified migration was refreshed, retaining its original inventory blob separately. The new regression has not yet been reported as CI-passed. No production database, payout, payment configuration, Edge Function or deployment was changed. Live payouts remain disabled pending full CI, staging and release approval.
+The migration and test were committed to the feature branch; the manifest's current source hash for the modified migration was refreshed, retaining its original inventory blob separately. Fresh PR workflow run `53123030599` completed successfully: the `payout-safety` job ran “Verify driver payout and Paystack settlement safeguards” and passed. The associated migration-version collision guard and financial RLS integration jobs also passed (`53123030573` and `53123030536`). This closes the CI regression check for the candidate-list consistency change; it does not establish production deployment or live payout readiness. No production database, payout, payment configuration, Edge Function or deployment was changed. Live payouts remain disabled pending full staging and release approval.
 
 ## Support-case authorization SQLSTATE — client-consumer follow-up — 1 January 2027
 
