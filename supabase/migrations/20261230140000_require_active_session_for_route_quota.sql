@@ -36,6 +36,7 @@ end;
 $function$;
 
 -- PostgreSQL grants EXECUTE to PUBLIC by default for newly created functions.
--- Make the intended client contract explicit rather than relying on inherited ACLs.
+-- Revoking PUBLIC is essential: otherwise anon inherits EXECUTE even without a
+-- direct anon grant. Keep only authenticated callers, subject to the session guard.
 revoke all on function public.fairfare_consume_route_quota() from public, anon;
 grant execute on function public.fairfare_consume_route_quota() to authenticated;
