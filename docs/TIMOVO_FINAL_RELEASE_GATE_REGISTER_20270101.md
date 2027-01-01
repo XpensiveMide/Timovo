@@ -373,3 +373,8 @@ Scope limitation: this is the custom curated feature replay, **not** a replay of
 - Added branch migration `20270101000800_rate_limit_customer_support_case_intake.sql`. A database trigger serializes customer-originated case inserts through a private per-user counter and permits at most three new cases per hour. The counter table and trigger function are not directly executable/readable by anon or authenticated roles. Trusted service-originated records are not charged to a customer's quota.
 - Added isolated SQL regression coverage for the allowed three-case boundary, fourth-case rejection, counter privacy and active-session fixture. Wired it into support-triage CI and the disposable schema-replay workflow.
 - This is branch-only. The support-triage CI and latest schema replay have not yet been observed passing on the new head. No production database change was made.
+
+
+### Support intake regression harness correction — 1 January 2027
+
+A source review caught a test-harness privilege-context error: the regression attempted to inspect the private rate-limit counter while still running as the authenticated customer role. The test now verifies counter inaccessibility under that role, resets to the database owner, and only then checks the stored accepted-request count. This corrects the test without widening production privileges. The updated test is committed on the feature branch; the latest CI result remains pending.
