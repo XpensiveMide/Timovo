@@ -96,3 +96,12 @@ The custom schema replay was run as workflow `53104006842`, job `164443766083`. 
 The forward replay manifest has been refreshed to this exact head and records the 28/28 check cycle, replay run/job IDs, and Android build outcome. Its existing historical inventory and per-file dispositions remain unchanged. The manifest still explicitly records that SHA-256 digests for the 268 pre-existing branch migration files have not been computed; do not describe the full 387-file inventory as SHA-256 verified.
 
 The branch remains open and unmerged. The historical token-difference review still has 21 cases requiring semantic/dependency review beyond lexical classification; the latest payout and cancellation-boundary notes are additional focused inspections, not a claim that all 21 are closed.
+
+
+## Scheduled reminder cron migration — focused follow-up
+
+Re-read branch migration `20261223141000_scheduled_trip_participant_reminders.sql`. Its job lookup uses an `EXISTS` test followed by a scalar `SELECT jobid ... LIMIT 1` without ordering. The historical registry source chooses the lowest job ID deterministically. The read-only production snapshot recorded exactly one job with the target name, so the branch query is unambiguous in the current production state. No duplicate job was observed, and no migration change is justified solely by this difference. For a future forward-only hardening migration, prefer deterministic ordering and explicitly detect/resolve duplicate named jobs rather than altering historical migration history.
+
+## Remaining hash and semantic-review boundary
+
+The manifest contains 387 branch migration entries. SHA-256 is populated for the 119 exact recovered historical source files; SHA-256 remains blank for 268 pre-existing branch migration files. Their Git blob SHA-1 values are recorded, but those are not substitutes for SHA-256. The 21 token-different pairs have individual classifications and notes in the drift-review CSV; focused semantic/dependency inspections now include the Paystack payout contract and cancellation-review privilege boundary. The remaining cases must not be called fully semantically verified merely because each has a classification. A complete hash pass and remaining object/function/policy dependency review are still open.
