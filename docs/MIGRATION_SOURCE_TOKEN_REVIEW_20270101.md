@@ -168,3 +168,10 @@ Reviewed `20261223043500_support_case_audit_and_admin_triage.sql` together with 
 The prerequisite creates `support_cases_priority_check` allowing only `normal` and `urgent`. The triage RPC in the later historical source already accepts `normal`, `high`, and `urgent`; without expanding the table constraint, an admin request for `high` would pass RPC validation and then fail at the table constraint. The branch migration explicitly drops/recreates the constraint to include all three values, and the triage test asserts that `high` is present. The branch's priority ordering also places urgent first, high second, and normal last. The current production constraint was observed to allow all three.
 
 Disposition: this is a required schema/function dependency alignment, not a cosmetic or unsafe relaxation. Preserve the three-tier constraint in a from-zero replay. Since this migration is baseline-present in production, do not replay it over the existing database. No production change was made.
+
+
+## Service-area compliance upsert — unused local variable — 1 January 2027
+
+Compared the branch function `admin_upsert_service_area_compliance` in `20261223090000_safety_rate_limits_and_area_compliance_register.sql` with the exact archived production registry source. The historical function declares `v_existing jsonb`, but never reads or assigns it. The branch removes only that unused declaration. The active-session/AAL2/admin checks, service-mode validation, Nigerian service-area validation, eight compliance-key checks, status/evidence-note validation, upsert, audit insert and return value remain the same.
+
+Disposition: semantically neutral cleanup. No behavior change, test change or production migration is required for this difference.
