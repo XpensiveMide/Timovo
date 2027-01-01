@@ -42,3 +42,15 @@ assert.match(offlineOnRevocation,/after update of status on public\.bookings/i);
 assert.match(offlineOnRevocation,/old\.status in \('accepted','arrived','in_progress'\)[\s\S]*?new\.status not in \('accepted','arrived','in_progress'\)/i);
 
 console.log("TIMOVO city/service dispatch approval gates passed.");
+
+const pendingVisibility=fs.readFileSync(new URL("supabase/migrations/20270101000600_gate_pending_booking_visibility_on_service_compliance.sql",root),"utf8");
+assert.match(pendingVisibility,/create or replace function private\.timovo_can_view_booking\(p_booking_id uuid\)/i);
+assert.match(pendingVisibility,/b\.status = 'pending'/i);
+assert.match(pendingVisibility,/public\.driver_has_current_license\(d\.id\)/i);
+assert.match(pendingVisibility,/public\.vehicle_has_current_documents\(v\.id\)/i);
+assert.match(pendingVisibility,/private\.timovo_service_area_dispatch_approved\([\s\S]*?b\.city,[\s\S]*?b\.state,[\s\S]*?'car_ride'/i);
+assert.match(pendingVisibility,/private\.timovo_service_area_dispatch_approved\([\s\S]*?b\.city,[\s\S]*?b\.state,[\s\S]*?'motorcycle_parcel'/i);
+assert.match(pendingVisibility,/b\.service_type = 'ride'/i);
+assert.match(pendingVisibility,/b\.service_type = 'express'/i);
+assert.match(pendingVisibility,/pg_catalog\.lower\(pg_catalog\.btrim\(v\.vehicle_type\)\) = 'car'/i);
+assert.match(pendingVisibility,/pg_catalog\.lower\(pg_catalog\.btrim\(v\.vehicle_type\)\) = 'motorcycle'/i);
