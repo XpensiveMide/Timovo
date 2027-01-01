@@ -4,7 +4,6 @@ select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111'
 select set_config('request.jwt.claims','{"aal":"aal1","session_id":"f0000000-0000-4000-8000-000000000007"}',false);
 set role authenticated;
 do $support_intake_rate_limit$
-declare v_count integer;
 begin
   if not exists (
     select 1 from pg_trigger
@@ -37,7 +36,14 @@ begin
       raise;
     end if;
   end;
+end;
+$support_intake_rate_limit$;
+reset role;
 
+-- Inspect the private counter only as the database owner, never as a customer.
+do $support_intake_counter_assertion$
+declare v_count integer;
+begin
   select request_count into v_count
   from private.support_case_intake_rate_limits
   where user_id='11111111-1111-4111-8111-111111111111';
@@ -45,6 +51,5 @@ begin
     raise exception 'Expected exactly three accepted support cases in the active window, found %',v_count;
   end if;
 end;
-$support_intake_rate_limit$;
-reset role;
+$support_intake_counter_assertion$;
 select 'PASS: support intake is atomically limited to three cases per user per hour' as test_result;
