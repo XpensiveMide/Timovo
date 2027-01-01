@@ -1064,3 +1064,17 @@ No production database, Edge Function, Cloudflare deployment, Paystack settings,
 - [x] Added branch migration `20270101000300_prevent_duplicate_active_driver_payment_disputes.sql`: fail-safe historical duplicate check, partial unique active-dispute index, booking row lock, and friendly unique-violation handling.
 - [x] Extended the driver dispute regression script and wired the new migration into the custom isolated schema replay workflow.
 - [ ] Await latest PR CI and full schema replay; no production migration has been applied.
+
+
+## Trip completion, trusted contacts, trip sharing and reputation RPC review — 1 January 2027
+
+Inspected eight further production public SECURITY DEFINER RPCs: driver trip-status update, driver vehicle-detail update, FairFare route quota consumption (standard and motorcycle), own trip-rating summary, own trip-share status, own trusted-contact list and public trip-share resolution. Together with the earlier batches, **53 of 86** authenticated-executable SECURITY DEFINER functions have now been individually reviewed; **33 remain**. All eight have explicit function-level search_path settings.
+
+Positive findings: trip status updates lock the booking, enforce the accepted → arrived → in-progress → completed sequence, recheck current driver approval/licence and exact vehicle documents before trip start, and verify a passenger-specific six-digit pickup code with a five-attempt/15-minute lockout. Vehicle detail changes lock the driver and vehicle, require ownership, validate fields and reject edits during active trips. Route quota functions use atomic upsert/update counters. Trip-share status and trusted-contact reads are scoped to the authenticated owner. Public trip-share lookup accepts only a 64-character lowercase hexadecimal token, hashes it before lookup, rejects revoked/expired/ended trips, and returns location only when its timestamp is fresh (not older than 120 seconds and not more than 30 seconds in the future).
+
+Two product-trust gaps need correction before release:
+
+- Live `get_trip_counterpart_profile` and `customer_get_assigned_driver_details` set the driver's `verified`/ `verified_driver` flag from `verification_status='approved'` without also requiring a current driver licence. Other dispatch and trip-start controls do check licence validity, but the passenger-facing badge can remain green after licence expiry. Add `driver_has_current_license(driver_id)` to the displayed verification predicate while preserving trip-partner details and showing the verification flag as false when evidence is no longer current.
+- Live `driver_update_trip_status` completes a trip when the driver supplies the literal `COMPLETE`; this is not an independent passenger confirmation. The driver must attest to safe arrival, but this should not be described as passenger-confirmed completion. Consider a separate passenger confirmation/exception flow in staging.
+
+No production changes were made. R0/R2/R6 remain open.
