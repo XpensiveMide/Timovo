@@ -389,3 +389,16 @@ A source review caught a test-harness privilege-context error: the regression at
 - Latest PR check snapshot: 27 successful, zero failed, one in progress (custom schema replay). PR #136 remains open, draft and unmerged.
 - External/physical gates remain open: physical Android acceptance, isolated staging user-journey E2E, CAC incorporation and legal/regulatory evidence, verified driver/vehicle and city/service operations, Paystack sandbox/webhook/refund/payout acceptance, and final production security/release/rollback approval.
 - Production Cloudflare Pages, Supabase schema/data/grants, Edge Functions, payment settings and live operations remain unchanged. No merge, deployment, live dispatch or money movement occurred.
+
+
+## Fresh PR cycle completed and migration history reconciled — 1 January 2027
+
+- Latest inspected PR head before this documentation update: `dc439625da5dbfb8605738a43180562e884d9237`. GitHub reports **28/28 PR checks successful, zero failures, zero unfinished**.
+- The PR-triggered custom schema replay (run `53087212188`) completed successfully. The disposable stack restored the read-only production schema-only baseline, replayed the curated feature migration set, applied and validated single-active-session controls, passed configured Auth/TOTP, private Storage, RLS, passenger/driver, FairFare, trip-share, motorcycle-parcel PIN/evidence, safety/compliance and dispatch assertions, then stopped cleanly.
+- This is a successful **curated baseline-forward replay**, not a canonical from-zero replay of every historical migration. Do not close R0 on this result alone.
+- Fresh read-only inventory: 267 branch SQL migration files; 310 production migration registry records; 191 normalized-name matches; 76 unmatched branch filenames; 249 unique branch version prefixes; 13 duplicate-version groups covering 31 files. Of the 310 production registry records, 119 have no same-named branch source file.
+- Collision disposition: 28 duplicate-group files map to production registry records by normalized name; the other three have direct production catalog/function evidence showing their effects already exist in the schema baseline. Do not replay those 31 files over the baseline.
+- All 67 previously unmatched branch filenames were individually classified in the existing effect ledger; the nine newer 1 January migrations were individually assessed in `docs/MIGRATION_HISTORY_RECONCILIATION_20270101.md`. This classifies their disposition; it does not mean every file should be applied.
+- The complete source gap remains open: recover and verify the 119 missing historical migration bodies, or formally adopt an immutable schema baseline plus a reviewed forward-only manifest with dependencies and source hashes. No migration history rewriting, production DB mutation, or blind bulk replay.
+- PR #136 remains open, draft and unmerged. Production Cloudflare Pages, Supabase, Edge Functions, payment settings and live operations remain unchanged.
+- R0 is **partially advanced**: curated replay passed and collision/unmatched dispositions are documented; canonical historical source/manifest reconciliation remains open. R1–R6 remain as previously registered. No physical Android device acceptance is claimed.
