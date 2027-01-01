@@ -421,3 +421,12 @@ The inventory-to-ledger cross-check identified three older unmatched files not e
 - Scope limitation: this is a curated feature replay against a read-only production schema-only baseline, not a canonical from-zero replay of every historical migration. It does not close the 119-source recovery/baseline-manifest portion of R0.
 - The latest Android build/package smoke workflow also passed; it does not constitute emulator or physical-device acceptance. Physical Android acceptance remains open.
 - PR #136 remains open, draft and unmerged. Production Cloudflare Pages, production Supabase, Edge Functions, Paystack configuration, dispatch and live money movement remain unchanged.
+
+
+### FairFare route-quota ACL correction — 1 January 2027
+
+- The isolated schema replay on the prior head failed at the FairFare route-quota permission assertion. The assertion correctly detected that PostgreSQL's default PUBLIC EXECUTE privilege can make a routine executable by anon unless explicitly revoked.
+- Branch migration `supabase/migrations/20261230140000_require_active_session_for_route_quota.sql` now explicitly revokes all privileges from PUBLIC and anon and grants EXECUTE to authenticated, while retaining the current-active-session check. The change is branch-only and has not been applied to production.
+- The schema replay workflow assertion now documents that the anon privilege check also detects inherited PUBLIC EXECUTE. Latest branch commit: `9b0db44e283fb4a37d4e8c0a99035d2155ffb161`.
+- GitHub returned no push- or pull_request-triggered workflow run for that commit at the time of inspection. The earlier replay run `53091114058` remains failed at the FairFare ACL step; all later steps were skipped. Therefore the ACL correction and downstream replay tests are **not yet verified** on the latest head. Do not count the previous 28/28 result from an older head as current.
+- PR #136 remains open, draft and unmerged. No production database, Cloudflare Pages deployment, payment configuration, live dispatch or money movement was changed.
