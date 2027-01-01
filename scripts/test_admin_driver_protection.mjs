@@ -13,8 +13,8 @@ assert.ok(payout.includes("driver-paid closure is unavailable until timovo has a
 // and AAL2 checks for both read and write policy paths.
 assert.ok(reconciliation.includes("create policy admin_manage_cancellation_reviews"),"Cancellation review admin policy must be restored.");
 assert.ok(reconciliation.includes("create policy admin_manage_payment_disputes"),"Payment dispute admin policy must be restored.");
-assert.equal((reconciliation.match(/private\\.timovo_session_is_active\\(\\)/g)||[]).length,4,"Both admin policies must enforce active sessions in USING and WITH CHECK.");
-assert.equal((reconciliation.match(/coalesce\\(\\(select auth\\.jwt\\(\\)->>'aal'\\),'aal1'\\)='aal2'/g)||[]).length,4,"Both admin policies must enforce AAL2 in USING and WITH CHECK.");
+assert.equal(reconciliation.split("private.timovo_session_is_active()").length-1,4,"Both admin policies must enforce active sessions in USING and WITH CHECK.");
+assert.equal(reconciliation.split("coalesce((select auth.jwt()->>'aal'),'aal1')='aal2'").length-1,4,"Both admin policies must enforce AAL2 in USING and WITH CHECK.");
 
 assert.ok(app.includes('db.rpc("admin_list_driver_cancellation_reviews"'),"Admin cancellation queue is not wired.");
 assert.ok(app.includes('db.rpc("admin_list_driver_payment_disputes"'),"Admin payment dispute queue is not wired.");
