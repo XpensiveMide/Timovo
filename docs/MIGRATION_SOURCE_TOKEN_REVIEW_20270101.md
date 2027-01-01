@@ -85,3 +85,14 @@ Inspected the exact branch SQL for `20261223023000_driver_cancellation_protectio
 - The subsequent migration adds the dispute resolution reference and defines the payment-dispute review RPC with the same active-session/AAL2 gate.
 
 This confirms the recorded issue is a **migration-boundary exposure**, not a missing final-state control. Preserve the existing production final state. For any true from-empty rebuild, do not expose the intermediate broad DML policy to application traffic: use a reviewed, transactionally safe rebuild/maintenance sequence or a new forward-only hardening plan. Do not rewrite already-applied migration history or replay these baseline-present migrations over production. No live database was queried or changed in this follow-up inspection.
+
+
+## Latest complete PR and curated replay cycle — 1 January 2027
+
+The feature-branch head `f5497d0161ae910c1f9638cd4072902cb4768e00` completed all 28 GitHub Actions pull-request checks successfully (28 passed, 0 failed, 0 pending). The completed cycle includes Android debug APK build and packaged-APK smoke test (emulator install/launch was skipped), the custom schema replay, FairFare, single-session, driver activation, service safety, financial RLS, payout settlement, refund reconciliation, and trip lifecycle checks.
+
+The custom schema replay was run as workflow `53104006842`, job `164443766083`. It restored a read-only production public/private schema and Storage settings into disposable local Supabase, replayed only feature migrations absent from the baseline, ran the session, dispatch-arrangement, scheduled-reminder, FairFare, financial rollback-only, and payout webhook integration checks, and shut down the disposable stack successfully. This is a curated baseline-forward replay; it is not a from-zero replay of every historical migration. No production migration was applied.
+
+The forward replay manifest has been refreshed to this exact head and records the 28/28 check cycle, replay run/job IDs, and Android build outcome. Its existing historical inventory and per-file dispositions remain unchanged. The manifest still explicitly records that SHA-256 digests for the 268 pre-existing branch migration files have not been computed; do not describe the full 387-file inventory as SHA-256 verified.
+
+The branch remains open and unmerged. The historical token-difference review still has 21 cases requiring semantic/dependency review beyond lexical classification; the latest payout and cancellation-boundary notes are additional focused inspections, not a claim that all 21 are closed.
