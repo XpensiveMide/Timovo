@@ -141,3 +141,11 @@ The cross-check now accounts for all **67 older unmatched branch filenames** in 
 The latest PR head `a1a4d17c71f62a52514eee22ed89f2195ad138f9` completed **28/28 pull-request checks successfully**. The custom schema replay restored a read-only production schema-only baseline in a disposable local Supabase stack, replayed the selected feature migrations, passed its Auth/TOTP, Storage, RLS, booking, fare, trip-share, parcel, compliance and dispatch checks, and stopped the disposable stack successfully. This is a curated baseline-forward replay, not a from-zero replay of all 267 branch files or all 310 production registry entries.
 
 A machine-readable forward replay manifest is recorded in [`MIGRATION_FORWARD_REPLAY_MANIFEST_20270101.json`](./MIGRATION_FORWARD_REPLAY_MANIFEST_20270101.json). It preserves Git blob SHA-1 values as Git object identifiers; it does not mislabel them as SHA-256 content digests. Production records without matching branch source remain on hold pending source recovery or formal immutable-baseline approval.
+
+
+
+## Dispatch vehicle-arrangement correction — 1 January 2027
+
+A further branch-only migration, `20270101001000_require_vehicle_arrangement_for_dispatch_presence.sql`, was added after the nine-migration review above. It makes a driver's declared vehicle arrangement a database-level prerequisite for online dispatch presence: only `own_vehicle`, `partner_vehicle` or `rented_leased` are accepted. `no_vehicle` remains valid for application intake but cannot be combined with `is_available = true`. A one-time cleanup takes inconsistent drivers offline while preserving drivers with an active booking in accepted, arrived or in-progress state.
+
+The migration and static regression assertions are recorded in the branch inventory and forward replay manifest. The migration is a new unmatched branch filename, so the inventory is now **268 branch files / 77 unmatched branch filenames**; the 119 production registry source gaps are unchanged. The migration has **not** been applied to production, and no fresh isolated schema replay or CI run has validated it yet. Its disposition is `BRANCH_ONLY_FORWARD_HARDENING_PENDING_ISOLATED_REPLAY`.
