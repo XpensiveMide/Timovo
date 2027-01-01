@@ -3,12 +3,12 @@
   "generated_on": "2027-01-01",
   "repository": "XpensiveMide/Timovo",
   "branch": "product/complete-workspace-structure",
-  "verified_head": "a1a4d17c71f62a52514eee22ed89f2195ad138f9",
+  "verified_head": "4d21f4eec467007765a05b0d4efe78b76b430360",
   "evidence": {
-    "branch_migration_file_count": 267,
+    "branch_migration_file_count": 268,
     "production_registry_record_count": 310,
     "normalized_name_matches": 191,
-    "unmatched_branch_filenames": 76,
+    "unmatched_branch_filenames": 77,
     "production_records_without_same_named_branch_source": 119,
     "duplicate_version_groups": 13,
     "files_in_duplicate_groups": 31,
@@ -17,13 +17,20 @@
       "completed": 28,
       "passed": 28,
       "failed": 0,
-      "conclusion": "success"
+      "conclusion": "success",
+      "verified_head": "a1a4d17c71f62a52514eee22ed89f2195ad138f9",
+      "note": "Historical check result only; new 20270101001000 dispatch-arrangement migration and its regression assertions are not yet validated by a fresh workflow run."
     },
     "curated_schema_replay": {
       "conclusion": "success",
       "baseline": "read-only production schema-only dump",
       "environment": "disposable local Supabase",
       "full_historical_replay": false
+    },
+    "post_latest_dispatch_arrangement_guard": {
+      "migration": "20270101001000_require_vehicle_arrangement_for_dispatch_presence.sql",
+      "git_blob_sha1": "7cef22543f13ce5f611ac7b916297673b39f97a1",
+      "status": "branch_only_not_replayed_or_ci_verified"
     }
   },
   "hash_semantics": {
@@ -2975,6 +2982,17 @@
       "duplicate_version_group": "no",
       "source_sha256": "",
       "replay_disposition": "BRANCH_ONLY_FORWARD_CANDIDATE_HOLD_FOR_DEPENDENCY_REVIEW"
+    },
+    {
+      "branch_filename": "20270101001000_require_vehicle_arrangement_for_dispatch_presence.sql",
+      "version_prefix": "20270101001000",
+      "normalized_name": "require_vehicle_arrangement_for_dispatch_presence",
+      "github_git_blob_sha1": "7cef22543f13ce5f611ac7b916297673b39f97a1",
+      "production_registry_match": "no",
+      "production_registry_version": "",
+      "duplicate_version_group": "no",
+      "source_sha256": "",
+      "replay_disposition": "BRANCH_ONLY_FORWARD_HARDENING_PENDING_ISOLATED_REPLAY"
     }
   ],
   "production_source_gaps": [
