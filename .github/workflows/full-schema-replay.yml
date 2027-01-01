@@ -184,6 +184,7 @@ jobs:
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000100_enforce_live_auth_session_for_rls.sql
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000200_guard_security_definer_rpcs_by_live_session.sql
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261230130000_restrict_scheduled_booking_reminder_function_execute.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261230140000_require_active_session_for_route_quota.sql
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270101000100_enforce_aal2_for_admin_driver_updates.sql
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270101000200_enforce_financial_read_restrictions.sql
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270101000300_prevent_duplicate_active_driver_payment_disputes.sql
@@ -226,6 +227,33 @@ jobs:
           $check$;
           SQL
           echo "Scheduled reminder function is retained for postgres cron and denied to client/service roles."
+
+      - name: Verify FairFare route quota requires the current active session
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $check$
+          DECLARE
+            routine oid := to_regprocedure('public.fairfare_consume_route_quota()');
+            definition text;
+          BEGIN
+            IF routine IS NULL THEN
+              RAISE EXCEPTION 'FairFare route quota routine is missing';
+            END IF;
+            SELECT lower(pg_get_functiondef(routine)) INTO definition;
+            IF position('private.timovo_session_is_active()' in definition) = 0 THEN
+              RAISE EXCEPTION 'FairFare route quota routine is missing the active-session check';
+            END IF;
+            IF NOT has_function_privilege('authenticated', routine, 'EXECUTE')
+              OR has_function_privilege('anon', routine, 'EXECUTE') THEN
+              RAISE EXCEPTION 'FairFare route quota EXECUTE grants are incorrect';
+            END IF;
+          END
+          $check$;
+          SQL
+          echo "FairFare route quota is authenticated-only and enforces a current TIMOVO session."
 
       - name: Verify expected feature objects exist
         if: steps.source.outputs.available == 'true'
