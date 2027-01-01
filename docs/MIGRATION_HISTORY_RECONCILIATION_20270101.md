@@ -1,0 +1,113 @@
+# TIMOVO historical migration reconciliation — 1 January 2027
+
+**Scope:** feature branch `product/complete-workspace-structure`, production Supabase migration registry, and the current migration-effect ledger.  
+**Method:** read-only GitHub tree inventory plus read-only `supabase_migrations.schema_migrations` query. No production mutation.
+
+## Reconciled inventory
+
+| Measure | Verified result |
+|---|---:|
+| Branch SQL migration files | **267** |
+| Production migration registry records | **310** |
+| Normalized migration-name matches | **191** |
+| Unmatched branch filenames | **76** |
+| Unique branch version prefixes | **249** |
+| Duplicate version groups | **13** |
+| Files in duplicate groups | **31** |
+| Malformed timestamp prefixes | **0** |
+
+Normalization strips a leading 12- or 14-digit prefix and `.sql` from branch filenames, and strips the same optional timestamp prefix from production registry names. The production registry currently runs from `20261206080843` through `20261223065554`.
+
+The earlier 31 December inventory had 258 branch files and 67 unmatched names. The nine 1 January migrations account for the exact increase to 267 files and 76 unmatched names. The previous inventory's 191 name matches remain unchanged.
+
+**Important:** normalized-name matches establish a filename/registry mapping only. They do not prove byte-for-byte equality of the historical SQL source. The production registry has 310 records while the branch contains 267 files; the repository is not a complete copy of the production migration history.
+
+## Duplicate-version collision disposition
+
+All 13 duplicate groups and 31 files were checked against the production registry by normalized migration name.
+
+### 28 files with exact normalized production registry-name matches
+
+| Duplicate branch prefix | Branch migration | Production applied version |
+|---|---|---|
+| 20261214120000 | `harden_intercity_booking_routes` | 20261214103119 |
+| 20261214120000 | `move_vehicle_storage_upload_guard_into_private_schema` | 20261214050349 |
+| 20261214120000 | `prevent_duplicate_open_paystack_attempts` | 20261214073542 |
+| 20261214130000 | `enforce_scheduled_dispatch_window_during_negotiation` | 20261214114430 |
+| 20261214130000 | `fix_refund_selection_after_failed_retry` | 20261214073713 |
+| 20261214130000 | `optimize_verified_driver_discovery_indexes` | 20261214060141 |
+| 20261214133000 | `index_support_and_refund_foreign_keys` | 20261214123511 |
+| 20261214133000 | `require_fresh_driver_presence_for_dispatch` | 20261214114607 |
+| 20261214140000 | `remove_duplicate_driver_offer_notifications` | 20261214123622 |
+| 20261214150000 | `prevent_approval_of_superseded_driver_documents` | 20261214125852 |
+| 20261214150000 | `throttle_driver_trip_location_writes` | 20261214060515 |
+| 20261214160000 | `harden_admin_safety_report_review_concurrency` | 20261214060632 |
+| 20261214160000 | `queue_refund_for_payment_after_cancellation` | 20261214194327 |
+| 20261214160000 | `revalidate_driver_eligibility_when_countering_fares` | 20261214133419 |
+| 20261214170000 | `bound_driver_and_passenger_fares_to_supported_ngn_range` | 20261214061548 |
+| 20261214170000 | `prefer_captured_payment_in_driver_trip_summary` | 20261214133558 |
+| 20261215170000 | `add_transactional_dispatch_offer_notifications` | 20261214075532 |
+| 20261215170000 | `notify_driver_offer_negotiation_changes` | 20261214075301 |
+| 20261223031000 | `capture_assigned_driver_cancellation_when_assignment_cleared` | 20261223020018 |
+| 20261223031000 | `classify_assigned_trip_cancellation_actor` | 20261223014753 |
+| 20261223032000 | `normalize_driver_cancellation_actor_classification` | 20261223020559 |
+| 20261223032000 | `require_admin_mfa_for_driver_protection_reviews` | 20261223014854 |
+| 20261223040500 | `fairfare_readiness_fuel_coverage_gaps` | 20261223040605 |
+| 20261223040500 | `fix_declined_compensation_amount` | 20261223023250 |
+| 20261223043500 | `reconcile_reversed_driver_transfers` | 20261223023653 |
+| 20261223043500 | `support_case_audit_and_admin_triage` | 20261223043319 |
+| 20261223045500 | `driver_payout_transfer_initiation_claim` | 20261223024103 |
+| 20261223045500 | `fairfare_motorcycle_parcel_cost_components` | 20261223030724 |
+
+These 28 filename mappings are not permission to replay the files on top of a production schema snapshot: their effects are already represented in the snapshot/production history and must not be applied a second time.
+
+### Three duplicate-group files without a normalized registry-name match
+
+| Branch migration | Read-only production effect evidence | Baseline disposition |
+|---|---|---|
+| `20261214140000_enforce_one_active_trip_per_driver.sql` | Production has partial unique index `bookings_one_active_trip_per_driver_idx` covering accepted, arrived and in-progress bookings. | Effect already represented in the baseline; do not replay this duplicate file. |
+| `20261214140000_restrict_internal_verification_helpers.sql` | Production privilege checks show anon and authenticated cannot execute `driver_has_current_license(uuid)` or `vehicle_has_current_documents(uuid)`. | Effect already represented in the baseline; do not replay this duplicate file. |
+| `20261214150000_exclude_busy_drivers_from_nearby_matching.sql` | Production `customer_find_nearby_drivers` excludes drivers with accepted, arrived or in-progress bookings. | Effect already represented in the baseline; do not replay this duplicate file. |
+
+**Collision conclusion:** all 31 files in the 13 duplicate groups are accounted for as baseline-present effects (28 normalized-name matches and three catalog/function verifications). This resolves their disposition for a schema-snapshot-based replay. It does **not** make the raw branch migration directory safe for a from-zero Supabase CLI replay.
+
+## Nine new 1 January migrations — per-file disposition
+
+The nine latest files were read individually and compared with the production findings already recorded in the security/effect review.
+
+| Migration | Finding / intended correction | Disposition |
+|---|---|---|
+| `20270101000100_enforce_aal2_for_admin_driver_updates.sql` | Live driver UPDATE policies include permissive OR composition; a separate permissive AAL2 policy would not constrain the broad admin path. Branch adds a restrictive AAL2 + active-session guard while preserving driver self-update. | **Branch-only forward hardening; retain for controlled release.** |
+| `20270101000200_enforce_financial_read_restrictions.sql` | Live financial owner-read policies do not consistently enforce active TIMOVO session; restrictive SELECT gates are needed so later permissive policies cannot bypass session/AAL2 boundaries. | **Branch-only forward hardening; retain for controlled release.** |
+| `20270101000300_prevent_duplicate_active_driver_payment_disputes.sql` | Live intake lacked a unique active-dispute guard for concurrent duplicate submissions. Branch adds fail-safe duplicate detection, partial unique index and completed-booking row lock. | **Branch-only forward integrity correction; isolated regression included.** |
+| `20270101000400_align_passenger_driver_verification_badges.sql` | Passenger-facing verification badge must not remain true after current driver-licence evidence expires. | **Branch-only privacy/accuracy correction; retain for controlled release.** |
+| `20270101000500_minimize_route_and_demand_aggregate_disclosure.sql` | Exact FairFare route counts and demand-pulse bucket counts can reveal small cohorts through direct values or differencing. Branch suppresses below-threshold values. | **Branch-only privacy correction; retain for controlled release.** |
+| `20270101000600_gate_pending_booking_visibility_on_service_compliance.sql` | Live pending-booking visibility lacked exact city/service approval and service/vehicle pairing checks. Branch adds fail-closed visibility with current licence and vehicle-document checks. | **Branch-only dispatch/privacy security correction; retain for controlled release.** |
+| `20270101000700_gate_passenger_offer_summary_on_service_compliance.sql` | Live passenger offer summary could report pending offers/dispatch readiness after compliance revocation. Branch hides offers unless exact service, licence, vehicle and city approval checks pass. | **Branch-only dispatch/privacy security correction; retain for controlled release.** |
+| `20270101000800_rate_limit_customer_support_case_intake.sql` | Live customer case intake lacked an atomic per-user case-creation throttle. Branch limits customer-originated new cases to three per hour using a private counter and trigger. | **Branch-only abuse-control correction; isolated SQL regression included.** |
+| `20270101000900_audit_and_lock_trip_safety_report_review_states.sql` | Live safety-report review did not have the branch's private immutable status-transition audit and one-way terminal-state guard. | **Branch-only audit/state-machine correction; dedicated isolated SQL regression passed on code head 21e349a.** |
+
+These nine migrations are not recorded as applied in the production registry. They must remain forward-only and un-deployed until the complete release gates are satisfied.
+
+## Disposition of all 76 unmatched filenames
+
+- The earlier 67 unmatched branch filenames have individual effect dispositions in `docs/MIGRATION_EFFECT_LEDGER_20261231.md`. The ledger's final batch states 67/67 classified. Those dispositions include already represented, partially represented, missing, superseded, redundant and do-not-apply-as-written cases; **classification does not mean all 67 should be applied**.
+- The nine new 1 January migrations are classified individually above.
+- Therefore all 76 unmatched filenames now have a documented disposition. Remaining work is to validate the dependency graph, resolve any source/effect ambiguities, and produce an executable, reviewed replay manifest. Do not batch-apply all 76.
+
+## Safe historical replay plan
+
+1. **Preserve history.** Do not rename, rewrite, delete or re-prefix historical migrations to silence the 13 collisions. Do not use `supabase db push` against production.
+2. **Use the schema-only production baseline.** The baseline must contain the exact current schema objects, policies, grants, functions, triggers and Storage configuration, but no production rows, secrets or Storage objects.
+3. **Treat all 31 collision-group files as baseline-present.** Their effects are accounted for above. Exclude them from a baseline-forward replay so no duplicate version or duplicate effect is introduced.
+4. **Apply only unmatched files whose ledger disposition is explicitly missing/required**, in dependency order, after reviewing the exact current source and tests. Exclude effects already represented, superseded, redundant or marked do-not-apply-as-written. Keep intentionally unlaunched feature migrations disabled.
+5. **Resolve the complete migration-source gap.** The production registry has 310 applied records but the branch only has 267 SQL files. A true from-zero replay requires recovering and verifying every missing historical source migration (or a formally approved immutable baseline plus forward chain). Filename mapping alone cannot reconstruct those 310 historical SQL bodies.
+6. **Build a machine-readable manifest** with each branch file's version, name, source SHA-256, registry match/version, effect evidence, dependency predecessors, disposition and replay action. Fail closed on unknown files, collisions, source hash changes or an unreviewed disposition.
+7. **Validate in disposable Supabase only.** Run the baseline and approved forward set against a clean local Supabase stack, then Auth/TOTP, Storage, RLS, function grants, triggers, concurrency and full application acceptance tests. Save logs, schema diff, manifest hash and exact commit.
+8. **Keep release separate.** No production migration, Edge Function deployment, merge, Pages deployment, dispatch activation or live money movement is authorized by this reconciliation.
+
+## Current CI scope
+
+On the documentation-updated PR head inspected during this reconciliation, 27 of 28 PR checks had passed, zero had failed, and the custom schema replay was still running. The earlier curated push replay on code head `21e349ae60d660c674b42f58cae10900d0c8ad49` passed, but is not a from-zero replay of all 267 files. The fresh PR schema replay must reach a terminal success before its check can be counted as green.
+
+**Release decision remains NOT READY FOR PUBLIC OPERATIONS.** Physical Android acceptance, staging end-to-end acceptance, CAC/legal approvals, operational supply, Paystack acceptance and independent production security/release review remain external gates.
