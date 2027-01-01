@@ -13,7 +13,7 @@ const MAX_WEBHOOK_BODY_BYTES = 1024 * 1024;
 
 async function readBoundedBody(req: Request): Promise<Uint8Array | null> {
   const declaredLength = req.headers.get("content-length");
-  if (declaredLength && /^\\d+$/.test(declaredLength) && Number(declaredLength) > MAX_WEBHOOK_BODY_BYTES) {
+  if (declaredLength && /^\d+$/.test(declaredLength) && Number(declaredLength) > MAX_WEBHOOK_BODY_BYTES) {
     return null;
   }
   if (!req.body) return new Uint8Array();
