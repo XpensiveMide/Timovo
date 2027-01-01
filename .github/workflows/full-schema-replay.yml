@@ -43,6 +43,10 @@ on:
       - ".github/workflows/full-schema-replay.yml"
   workflow_dispatch:
 
+concurrency:
+  group: timovo-schema-replay-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
