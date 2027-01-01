@@ -63,13 +63,25 @@ select public.customer_open_support_case(
 );
 reset role;
 do $support_intake_window_reset$
-declare v_count integer;
+declare
+  v_count integer;
+  v_started_at timestamptz;
 begin
-  select request_count into v_count
+  select request_count,window_started_at into v_count,v_started_at
   from private.support_case_intake_rate_limits
   where user_id='11111111-1111-4111-8111-111111111111';
   if v_count<>1 then
     raise exception 'Expired support intake window did not reset to one accepted case; found %',v_count;
+  end if;
+  if v_started_at < clock_timestamp()-interval '2 minutes' then
+    raise exception 'Expired support intake window did not receive a fresh start timestamp';
+  end if;
+  if not exists (
+    select 1 from public.support_cases
+    where user_id='11111111-1111-4111-8111-111111111111'
+      and subject='Fresh-window synthetic issue'
+  ) then
+    raise exception 'Fresh-window support request was not persisted';
   end if;
 end;
 $support_intake_window_reset$;
