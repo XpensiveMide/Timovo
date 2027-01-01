@@ -522,6 +522,49 @@ jobs:
           node scripts/test_safety_compliance_readiness.mjs
           node scripts/test_dispatch_service_area_gate.mjs
 
+
+      - name: Verify compliance-gated booking visibility and passenger offer RPCs
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $check$
+          DECLARE
+            booking_visibility text;
+            passenger_offer text;
+          BEGIN
+            SELECT pg_get_functiondef('private.timovo_can_view_booking(uuid)'::regprocedure)
+              INTO booking_visibility;
+            SELECT pg_get_functiondef('public.customer_get_driver_offer_summary(uuid,uuid)'::regprocedure)
+              INTO passenger_offer;
+
+            IF position('timovo_service_area_dispatch_approved' in lower(booking_visibility)) = 0
+              OR position('motorcycle_parcel' in lower(booking_visibility)) = 0
+              OR position('car_ride' in lower(booking_visibility)) = 0
+              OR position('driver_has_current_license' in lower(booking_visibility)) = 0
+              OR position('vehicle_has_current_documents' in lower(booking_visibility)) = 0 THEN
+              RAISE EXCEPTION 'Pending booking visibility is missing exact service compliance or current document gates';
+            END IF;
+
+            IF position('timovo_service_area_dispatch_approved' in lower(passenger_offer)) = 0
+              OR position('motorcycle_parcel' in lower(passenger_offer)) = 0
+              OR position('car_ride' in lower(passenger_offer)) = 0
+              OR position('driver_has_current_license' in lower(passenger_offer)) = 0
+              OR position('vehicle_has_current_documents' in lower(passenger_offer)) = 0 THEN
+              RAISE EXCEPTION 'Passenger offer summary is missing exact service compliance or current document gates';
+            END IF;
+
+            IF has_function_privilege('anon',
+              'public.customer_get_driver_offer_summary(uuid,uuid)','EXECUTE')
+              OR NOT has_function_privilege('authenticated',
+              'public.customer_get_driver_offer_summary(uuid,uuid)','EXECUTE') THEN
+              RAISE EXCEPTION 'Passenger offer summary EXECUTE grants are not least-privilege';
+            END IF;
+          END
+          $check$;
+          SQL
+
       - name: Stop disposable local Supabase stack
         if: always()
         run: supabase stop || true
