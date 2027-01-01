@@ -5,7 +5,7 @@ create schema if not exists private;
 create table if not exists private.support_case_intake_rate_limits (
   user_id uuid primary key references auth.users(id) on delete cascade,
   window_started_at timestamptz not null,
-  request_count integer not null check (request_count between 1 and 3)
+  request_count integer not null check (request_count >= 1)
 );
 
 revoke all on table private.support_case_intake_rate_limits from public, anon, authenticated;
