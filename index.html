@@ -8079,7 +8079,7 @@ async function checkJourneyOptions(){
    const guide=fareResult.data[0];const fareBox=document.createElement('div');fareBox.className='offeritem';
    const title=document.createElement('strong');title.textContent='Historical route fare guide';
    const details=document.createElement('p');details.className='muted';
-   details.textContent=guide.available?'Typical ₦'+Number(guide.typical_fare).toLocaleString('en-NG')+' · usual range ₦'+Number(guide.lower_fare).toLocaleString('en-NG')+'–₦'+Number(guide.upper_fare).toLocaleString('en-NG')+' · based on '+guide.sample_count+' completed trips':'Not enough comparable completed trips yet ('+guide.sample_count+' of 10 required).';
+   details.textContent=guide.available?'Typical ₦'+Number(guide.typical_fare).toLocaleString('en-NG')+' · usual range ₦'+Number(guide.lower_fare).toLocaleString('en-NG')+'–₦'+Number(guide.upper_fare).toLocaleString('en-NG')+' · based on '+guide.sample_count+' completed trips':'Not enough comparable completed trips yet. A guide appears once at least 10 comparable trips are available.';
    fareBox.append(title,details);panel.appendChild(fareBox);
   }else{
    const note=document.createElement('p');note.className='muted';note.textContent='No historical fare guide is available for this route yet.';panel.appendChild(note);
