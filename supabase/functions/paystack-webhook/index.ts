@@ -8,6 +8,40 @@ async function hmacSha512(secret: string, message: Uint8Array) {
   payload.set(message);
   return hex(new Uint8Array(await crypto.subtle.sign("HMAC", key, payload.buffer)));
 }
+
+const MAX_WEBHOOK_BODY_BYTES = 1024 * 1024;
+
+async function readBoundedBody(req: Request): Promise<Uint8Array | null> {
+  const declaredLength = req.headers.get("content-length");
+  if (declaredLength && /^\\d+$/.test(declaredLength) && Number(declaredLength) > MAX_WEBHOOK_BODY_BYTES) {
+    return null;
+  }
+  if (!req.body) return new Uint8Array();
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_WEBHOOK_BODY_BYTES) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const body = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return body;
+}
 function constantTimeEqual(a: string, b: string) {
   if (a.length !== b.length) return false;
   let diff = 0; for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
@@ -25,7 +59,8 @@ Deno.serve(async (req) => {
   if (!secretKey || !supabaseUrl || !serviceKey) return new Response("Not configured", { status: 503 });
   if (!/^sk_(test|live)_/.test(secretKey) || (secretKey.startsWith("sk_live_") && Deno.env.get("PAYSTACK_ALLOW_LIVE_PAYMENTS") !== "true")) return new Response("Payments are locked until live launch is approved.", { status: 503 });
 
-  const raw = new Uint8Array(await req.arrayBuffer());
+  const raw = await readBoundedBody(req);
+  if (!raw) return new Response("Webhook payload too large", { status: 413 });
   const newSignature = req.headers.get("Paystack-Signature");
   const legacySignature = req.headers.get("x-paystack-signature");
   let valid = false;
