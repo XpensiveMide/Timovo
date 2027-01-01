@@ -239,3 +239,8 @@ Two product-trust gaps need correction before release:
 - Live `driver_update_trip_status` completes a trip when the driver supplies the literal `COMPLETE`; this is not an independent passenger confirmation. The driver must attest to safe arrival, but this should not be described as passenger-confirmed completion. Consider a separate passenger confirmation/exception flow in staging.
 
 No production changes were made. R0/R2/R6 remain open.
+
+
+## Passenger-facing driver verification badge correction — 1 January 2027
+
+The production review found that two passenger-facing RPCs used the driver's approved review status alone for the verified badge, even though current licence validity is enforced separately before trip start and dispatch. Development-branch migration `20270101000400_align_passenger_driver_verification_badges.sql` now requires both approved driver status and `public.driver_has_current_license(driver_id)` before returning a verified flag. Assigned trip-partner details remain visible; only the verification label changes when licence evidence is no longer current. The trip-lifecycle static regression checks now assert this predicate, and the isolated schema replay workflow applies the migration after the duplicate-dispute guard. Branch-only; no production change.
