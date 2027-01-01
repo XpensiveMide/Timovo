@@ -1045,3 +1045,14 @@ Still open: durable Paystack event-ID receipt/deduplication, isolated Edge Runti
 Read the branch transfer webhook path together with `20261223065000_idempotent_trip_earnings_transfer_webhooks.sql`, `20261229120000_guard_payout_transfer_status_transitions.sql`, and `supabase/tests/payout_transfer_state_machine_test.sql`. Positive branch controls: the webhook verifies transfer reference, status, amount, currency, recipient snapshot and provider environment against Paystack before calling the service-role RPC; the RPC locks the transfer row `FOR UPDATE`, checks the database transition state machine, ignores stale/invalid late transitions, and uses existing payout-ledger/reversal records to make successful/reversed trip-earnings handling idempotent. The state-machine test covers valid progression and rejection of delayed events reopening failed/reversed/rejected transfers. These are branch-side controls and tests; full migration-chain/staging execution remains unverified.
 
 Remaining gap: webhook handler does not persist a durable Paystack event-ID inbox/receipt with processing outcome. Transfer safety currently depends on provider verification plus transfer-row state machine and ledger/reversal idempotency. A durable inbox needs a transactional claim/complete/retry design so a transient failure is not permanently marked processed. Do not simply insert-and-ignore event IDs before business reconciliation. R0/R2/R5/R6 remain open.
+
+## Paystack webhook verification and event concurrency — 1 January 2027
+
+- [x] Wire `supabase/functions/paystack-webhook/index.ts` to the shared `verifyPaystackSignature` helper so the code exercised by helper regression tests is the code used by the Edge Function handler.
+- [x] Preserve fail-closed modern-header behavior when the dedicated webhook secret is absent; preserve legacy HMAC only when the modern header is absent.
+- [x] Confirm refund webhook status updates use compare-and-set and re-read after concurrent update conflicts; confirm transfer-event RPC uses row locking and duplicate ledger/reversal guards.
+- [ ] Add a durable provider-event-ID inbox/deduplication record if the Paystack event contract supplies a stable unique ID and the schema can enforce atomic claim/processing safely.
+- [ ] Run and verify CI for commit `8f7044266a14db7a9ec92c363c078d13807e6ede`.
+- [ ] Verify real Paystack test-mode webhook delivery, retry schedule, duplicate delivery and out-of-order events in isolated staging. No such end-to-end delivery is evidenced yet.
+
+No production database, Edge Function, Cloudflare deployment, Paystack settings, payment, refund or payout was changed.
