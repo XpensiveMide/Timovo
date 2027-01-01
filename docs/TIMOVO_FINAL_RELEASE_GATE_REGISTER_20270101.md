@@ -301,3 +301,10 @@ Two material controls remain open:
 - Live `admin_review_trip_safety_report` locks and updates the report and notifies the reporter, but this function body does not append a dedicated immutable status-transition audit event or enforce a one-way review state machine. Add explicit transition rules and an append-only audit event in branch staging, preserving authorized re-review if policy requires it.
 
 No production changes were made. R0/R2/R6 remain open.
+
+
+## Deployed Paystack webhook drift check — 1 January 2027
+
+Read the live Supabase Edge Function inventory and fetched deployed `paystack-webhook` source (active version **21**, `verify_jwt=false`, expected for a provider webhook authenticated by Paystack signature rather than a Supabase user JWT). The deployed version still contains the older inline HMAC verifier and reads the request body with unbounded `req.arrayBuffer()`. If a modern `Paystack-Signature` header is present but `PAYSTACK_WEBHOOK_SECRET` is absent, its `else if (legacySignature)` branch can fall back to the legacy signature; the deployed code also has no 1 MiB body cap.
+
+The development branch has the corrective implementation: a 1 MiB streamed body limit, explicit 503 when a modern signature header is present without its dedicated secret, and shared `verifyPaystackSignature` logic that permits legacy HMAC only when the modern header is absent. The deployed function has **not** yet been updated to that branch code. Do not claim the branch webhook correction is active in production; do not enable live payments or payouts until an approved deployment, configured webhook secret, Paystack test-mode delivery/retry tests and full reconciliation checks are complete. No Edge Function was deployed or changed in this review.
