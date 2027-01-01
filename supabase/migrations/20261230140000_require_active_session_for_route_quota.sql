@@ -34,3 +34,8 @@ begin
   return v_count <= 10;
 end;
 $function$;
+
+-- PostgreSQL grants EXECUTE to PUBLIC by default for newly created functions.
+-- Make the intended client contract explicit rather than relying on inherited ACLs.
+revoke all on function public.fairfare_consume_route_quota() from public, anon;
+grant execute on function public.fairfare_consume_route_quota() to authenticated;
