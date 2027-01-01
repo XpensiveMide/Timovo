@@ -78,6 +78,15 @@ DO $privilege_tests$ BEGIN
  IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='storage.objects'::regclass) THEN
   RAISE EXCEPTION 'Storage object RLS must remain enabled for compliance evidence';
  END IF;
+ IF NOT EXISTS (
+  SELECT 1 FROM storage.buckets
+  WHERE id='service-area-compliance-evidence'
+    AND public IS false
+    AND file_size_limit=15728640
+    AND allowed_mime_types=array['application/pdf','image/jpeg','image/png']::text[]
+ ) THEN
+  RAISE EXCEPTION 'Compliance evidence bucket must remain private with the approved MIME and 15 MB limits';
+ END IF;
  IF has_function_privilege('anon',
    'public.admin_register_service_area_compliance_evidence(uuid,text,text,text,text,text,text,date,date)','EXECUTE')
     OR NOT has_function_privilege('authenticated',
