@@ -58,6 +58,7 @@ checks={
  "reconciliation never auto-retries unresolved transfer": "do not initiate another transfer" in reconcile_endpoint and '["initiating","pending"].includes' in reconcile_endpoint,
  "admin UI exposes read-only reconciliation for unresolved transfers": 't.status==="initiating"||t.status==="pending"' in app and 'admin-reconcile-driver-payout' in app and "no new transfer" in app,
  "OTP finalization requires admin MFA queue": "admin_list_driver_payout_transfers" in finalize and "row.status!==\"otp\"" in finalize,
+ "live payout OTP finalization requires both explicit live release switches": 'paystack.startsWith("sk_live_")' in finalize and "PAYSTACK_ALLOW_LIVE_PAYMENTS" in finalize and "PAYSTACK_ALLOW_LIVE_PAYOUTS" in finalize,
  "OTP payout is independently verified against original recipient snapshot": "transfer/finalize_transfer" in finalize and "transfer/verify/" in finalize and "recipient_code_snapshot" in finalize and "tx?.recipient?.recipient_code!==recipientCodeSnapshot" in finalize,
  "webhook verifies signed event with replay window": "verifyPaystackSignature" in webhook and "await verifyPaystackSignature" in webhook and "Paystack-Signature" in webhook_helpers and "Math.abs(nowSeconds - ts) > 300" in webhook_helpers,
  "webhook independently verifies Paystack transfer details against original recipient": "tx?.status !== expectedStatus" in webhook and "tx?.recipient?.recipient_code !== recipientCodeSnapshot" in webhook and "recipient_code_snapshot" in webhook,
