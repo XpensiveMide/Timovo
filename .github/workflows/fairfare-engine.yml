@@ -37,6 +37,9 @@ on:
       - 'supabase/functions/fairfare-motorcycle-quote/**'
       - 'supabase/migrations/*motorcycle*'
       - 'scripts/test_fairfare_quote_issuer.mjs'
+      - 'scripts/test_fairfare_aggregate_privacy.mjs'
+      - 'supabase/migrations/20270101000500_minimize_route_and_demand_aggregate_disclosure.sql'
+      - 'index.html'
       - '.github/workflows/fairfare-engine.yml'
 
 permissions:
