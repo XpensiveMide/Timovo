@@ -185,7 +185,7 @@
   },
   "hash_semantics": {
     "branch_blob_sha1": "Git blob object identifier (SHA-1); not a SHA-256 digest",
-    "source_sha256": "Computed and independently checked against exact branch SQL text for 259 of 268 pre-existing branch migration files; remaining hashes are pending."
+    "source_sha256": "Computed and independently checked against exact branch SQL text for 264 of 268 pre-existing branch migration files; remaining hashes are pending."
   },
   "replay_policy": {
     "preserve_historical_files": true,
@@ -3043,7 +3043,7 @@
       "production_registry_match": "yes",
       "production_registry_version": "20261223014753",
       "duplicate_version_group": "yes",
-      "source_sha256": "",
+      "source_sha256": "19c84f104696ac9d250c8ca5ab22406f03241badc39eb3e08687d4388ca17b22",
       "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
     },
     {
@@ -3054,7 +3054,7 @@
       "production_registry_match": "yes",
       "production_registry_version": "20261223020428",
       "duplicate_version_group": "no",
-      "source_sha256": "",
+      "source_sha256": "16ad69ecfd8999992363ed75f4efa66e8517e657669f1194dcdccd662c267cf3",
       "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
     },
     {
@@ -3065,7 +3065,7 @@
       "production_registry_match": "yes",
       "production_registry_version": "20261223020559",
       "duplicate_version_group": "yes",
-      "source_sha256": "",
+      "source_sha256": "b1fad29cbe0c5ca81a0510a58a25f37e0caa92efcb183de0bb9f8b925f465bcd",
       "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
     },
     {
@@ -3076,7 +3076,7 @@
       "production_registry_match": "yes",
       "production_registry_version": "20261223014854",
       "duplicate_version_group": "yes",
-      "source_sha256": "",
+      "source_sha256": "14615e0498912ebf784d850d186ca80ac57558bd0fafbd2c16c1d07921d14153",
       "replay_disposition": "BASELINE_PRESENT_SKIP_DUPLICATE_GROUP"
     },
     {
@@ -3087,7 +3087,7 @@
       "production_registry_match": "yes",
       "production_registry_version": "20261223014935",
       "duplicate_version_group": "no",
-      "source_sha256": "",
+      "source_sha256": "d7c459a1f34cf1dc1c11305270a9d4538218b0361db132ec8df4070bd68d541e",
       "replay_disposition": "NAME_MATCH_ONLY_VERIFY_SOURCE_BEFORE_REPLAY"
     },
     {
