@@ -3,24 +3,26 @@
 **Scope:** feature branch `product/complete-workspace-structure`, production Supabase migration registry, and the current migration-effect ledger.  
 **Method:** read-only GitHub tree inventory plus read-only `supabase_migrations.schema_migrations` query. No production mutation.
 
+> **Current reconciled position (1 January 2027; supersedes earlier point-in-time counts and unresolved-gap statements retained in the chronological notes below):** The branch contains **387 SQL migration files** and the production registry contains **310 unique, non-empty SQL records**. All **119** production registry SQL sources that previously lacked same-named branch files have been recovered exactly from the registry's stored SQL text, with non-empty content, unique registry versions, no collision with the 268 pre-recovery branch prefixes, verified byte lengths and SHA-256 digests. The current inventory therefore has **310 normalized production-name matches**, **77 unmatched branch filenames** (these are branch-only files, not missing production sources), and **zero unresolved production-source gaps**. The 119 recovered files are explicitly classified baseline-present and excluded from forward replay. The current manifest and source-recovery CSV retain the row-by-row evidence. The fresh curated baseline-forward replay on code commit `2e03e5ae1f8bc678963507d5540d0c9568d2237f` passed, including the rollback-only held financial-policy test; it is not a from-zero replay of all history. Historical paragraphs below describe earlier review stages and must not be read as the current inventory.
+
 ## Reconciled inventory
 
 | Measure | Verified result |
 |---|---:|
-| Branch SQL migration files | **267** |
+| Branch SQL migration files | **387** |
 | Production migration registry records | **310** |
-| Normalized migration-name matches | **191** |
-| Unmatched branch filenames | **76** |
-| Unique branch version prefixes | **249** |
+| Normalized migration-name matches | **310** |
+| Unmatched branch filenames | **77** |
+| Unique branch version prefixes | **369** |
 | Duplicate version groups | **13** |
 | Files in duplicate groups | **31** |
 | Malformed timestamp prefixes | **0** |
 
 Normalization strips a leading 12- or 14-digit prefix and `.sql` from branch filenames, and strips the same optional timestamp prefix from production registry names. The production registry currently runs from `20261206080843` through `20261223065554`.
 
-The earlier 31 December inventory had 258 branch files and 67 unmatched names. The nine 1 January migrations account for the exact increase to 267 files and 76 unmatched names. The previous inventory's 191 name matches remain unchanged.
+The 387-file inventory includes 119 recovered historical SQL sources from the production registry, in addition to the 268 pre-recovery branch files. The 77 unmatched branch filenames are branch-only candidates that require per-file disposition; they are not missing production registry sources.
 
-**Important:** normalized-name matches establish a filename/registry mapping only. They do not prove byte-for-byte equality of the historical SQL source. The production registry has 310 records while the branch contains 267 files; **119 production registry records have no same-named SQL source file in this branch**. The repository is not a complete copy of the production migration history. These are source-recovery gaps, not proof that all 119 effects are absent from the live schema.
+**Important:** normalized-name matches establish a filename/registry mapping only. They do not prove byte-for-byte equality of the historical SQL source. The 119 production registry records that previously lacked same-named branch files have since been recovered exactly from `supabase_migrations.schema_migrations.statements[1]`. There are now zero unresolved production-source gaps. Their recovered SQL files are baseline-present and must remain excluded from forward replay.
 
 ## Duplicate-version collision disposition
 
@@ -89,11 +91,11 @@ The nine latest files were read individually and compared with the production fi
 
 These nine migrations are not recorded as applied in the production registry. They must remain forward-only and un-deployed until the complete release gates are satisfied.
 
-## Disposition of all 76 unmatched filenames
+## Disposition of all 77 unmatched filenames
 
 - The earlier 67 unmatched branch filenames have individual effect dispositions in `docs/MIGRATION_EFFECT_LEDGER_20261231.md`. The ledger's final batch states 67/67 classified. Those dispositions include already represented, partially represented, missing, superseded, redundant and do-not-apply-as-written cases; **classification does not mean all 67 should be applied**.
 - The nine new 1 January migrations are classified individually above.
-- Therefore all 76 unmatched filenames now have a documented disposition. Remaining work is to validate the dependency graph, resolve any source/effect ambiguities, and produce an executable, reviewed replay manifest. Do not batch-apply all 76.
+- Therefore all 77 unmatched filenames now have a documented disposition. Remaining work is to validate the dependency graph, resolve any source/effect ambiguities, and produce an executable, reviewed replay manifest. Do not batch-apply all 77.
 
 ## Safe historical replay plan
 
@@ -101,7 +103,7 @@ These nine migrations are not recorded as applied in the production registry. Th
 2. **Use the schema-only production baseline.** The baseline must contain the exact current schema objects, policies, grants, functions, triggers and Storage configuration, but no production rows, secrets or Storage objects.
 3. **Treat all 31 collision-group files as baseline-present.** Their effects are accounted for above. Exclude them from a baseline-forward replay so no duplicate version or duplicate effect is introduced.
 4. **Apply only unmatched files whose ledger disposition is explicitly missing/required**, in dependency order, after reviewing the exact current source and tests. Exclude effects already represented, superseded, redundant or marked do-not-apply-as-written. Keep intentionally unlaunched feature migrations disabled.
-5. **Resolve the complete migration-source gap.** The production registry has 310 applied records; 191 have normalized-name matches among the 267 branch files, leaving **119 production registry records without a same-named branch source file**. A true from-zero replay requires recovering and verifying every missing historical source migration (or a formally approved immutable baseline plus forward chain). Filename mapping alone cannot reconstruct those 310 historical SQL bodies.
+5. **Historical source recovery is complete.** All 119 formerly missing production registry SQL sources have been recovered exactly from the registry's stored statements and verified. Keep them classified baseline-present and exclude them from curated forward replay. A full from-zero replay is still not the chosen validation path: preserve the production schema snapshot as the immutable baseline and replay only the reviewed forward set.
 6. **Build a machine-readable manifest** with each branch file's version, name, source SHA-256, registry match/version, effect evidence, dependency predecessors, disposition and replay action. Fail closed on unknown files, collisions, source hash changes or an unreviewed disposition.
 7. **Validate in disposable Supabase only.** Run the baseline and approved forward set against a clean local Supabase stack, then Auth/TOTP, Storage, RLS, function grants, triggers, concurrency and full application acceptance tests. Save logs, schema diff, manifest hash and exact commit.
 8. **Keep release separate.** No production migration, Edge Function deployment, merge, Pages deployment, dispatch activation or live money movement is authorized by this reconciliation.
@@ -110,7 +112,7 @@ These nine migrations are not recorded as applied in the production registry. Th
 
 On PR head `dc439625da5dbfb8605738a43180562e884d9237`, all **28/28 PR checks completed successfully; zero failed and none remain queued or in progress**. The PR-triggered disposable schema replay was run **53087212188** and completed successfully. Its job passed read-only schema and Storage capture, disposable Supabase startup, schema-only baseline restore, curated feature-migration replay, single-active-session security, all configured Auth/TOTP, Storage, RLS, passenger/driver, FairFare, trip-share, motorcycle-parcel and compliance assertions, and clean stack shutdown.
 
-This green check closes the CI execution gate for the **curated baseline-forward replay only**. It is not a from-zero replay of all 267 branch files or the 310 production registry records. The production registry has 119 records with no same-named source file in this branch. The 13 duplicate-version groups have documented dispositions, but a complete historical source archive or formally approved immutable baseline/forward-chain manifest is still needed before claiming canonical historical replay. No production mutation occurred.
+This green check closes the CI execution gate for the **curated baseline-forward replay only**. It is not a from-zero replay of all 387 branch files or the 310 production registry records. The 119 formerly missing registry sources have been recovered, but remain baseline-present and excluded from forward replay. The 13 duplicate-version groups have documented dispositions, but a complete historical source archive or formally approved immutable baseline/forward-chain manifest is still needed before claiming canonical historical replay. No production mutation occurred.
 
 **Release decision remains NOT READY FOR PUBLIC OPERATIONS.** Physical Android acceptance, staging end-to-end acceptance, CAC/legal approvals, operational supply, Paystack acceptance and independent production security/release review remain external gates.
 
@@ -119,8 +121,8 @@ This green check closes the CI execution gate for the **curated baseline-forward
 
 Created two CSV inventories on this branch:
 
-- `docs/MIGRATION_BRANCH_INVENTORY_20270101.csv`: one row for each of the 267 branch SQL files, with timestamp prefix, normalized name, Git blob SHA-1, normalized production-registry name match/version, duplicate-group flag and a fail-closed replay disposition.
-- `docs/MIGRATION_PRODUCTION_SOURCE_GAP_20270101.csv`: one row for each of the 119 production registry records without a same-named branch source file, for historical source recovery.
+- `docs/MIGRATION_BRANCH_INVENTORY_20270101.csv`: one row for each of the 387 branch SQL files, with timestamp prefix, normalized name, Git blob SHA-1, normalized production-registry name match/version, duplicate-group flag and a fail-closed replay disposition.
+- `docs/MIGRATION_PRODUCTION_SOURCE_GAP_20270101.csv`: one row for each of the 119 formerly missing production registry sources, now recovered from registry SQL and classified baseline-present; this is a historical recovery evidence ledger, not an unresolved-gap list.
 
 The inventory deliberately leaves `source_sha256` blank. The Git blob SHA-1 is not represented as SHA-256; exact raw source bytes still need hashing before an executable manifest can be approved. The replay disposition is HOLD/skip unless a separately reviewed source/effect/dependency decision authorizes it. These files are inventory aids, not instructions to apply migrations.
 
@@ -148,7 +150,7 @@ A machine-readable forward replay manifest is recorded in [`MIGRATION_FORWARD_RE
 
 A further branch-only migration, `20270101001000_require_vehicle_arrangement_for_dispatch_presence.sql`, was added after the nine-migration review above. It makes a driver's declared vehicle arrangement a database-level prerequisite for online dispatch presence: only `own_vehicle`, `partner_vehicle` or `rented_leased` are accepted. `no_vehicle` remains valid for application intake but cannot be combined with `is_available = true`. A one-time cleanup takes inconsistent approved drivers offline while preserving drivers with an active booking in accepted, arrived or in-progress state. The cleanup is scoped to approved drivers because the existing production `protect_driver_status` trigger rejects availability changes for unapproved drivers; the new guard still blocks any subsequent attempt to set an invalid arrangement online.
 
-The migration and static regression assertions are recorded in the branch inventory and forward replay manifest. The migration is a new unmatched branch filename, so the inventory is now **268 branch files / 77 unmatched branch filenames**; the 119 production registry source gaps are unchanged. The migration has **not** been applied to production, and no fresh isolated schema replay or CI run has validated it yet. Its disposition is `BRANCH_ONLY_FORWARD_HARDENING_PENDING_ISOLATED_REPLAY`.
+The migration and static regression assertions are recorded in the branch inventory and forward replay manifest. The migration is a new unmatched branch filename, so the inventory is now **268 branch files / 77 unmatched branch filenames**; the 119 formerly missing production registry sources have now been recovered exactly and remain baseline-present. The migration has **not** been applied to production, and no fresh isolated schema replay or CI run has validated it yet. Its disposition is `BRANCH_ONLY_FORWARD_HARDENING_PENDING_ISOLATED_REPLAY`.
 
 
 ## Dispatch guard replay coverage correction — 1 January 2027
@@ -160,14 +162,14 @@ Review found the custom curated replay did not yet explicitly execute the newly 
 
 Fresh PR workflow run `53093097751` (job `164409054780`) completed successfully on tested code head `3afdf8edde69c4248333ff1229970de7359e4876`. The replay restored the read-only production schema-only baseline into disposable local Supabase, replayed the curated forward migration set, explicitly applied `20270101001000_require_vehicle_arrangement_for_dispatch_presence.sql`, and passed its catalog/ACL/behavior assertions: invalid online insert and invalid online arrangement update were rejected; offline `no_vehicle` application-intake state remained valid. The remaining Auth/TOTP, Storage, RLS, fare, booking, trip-share, motorcycle-parcel and service-compliance checks passed, and disposable-stack shutdown succeeded.
 
-All 28/28 PR workflows for this tested code head completed successfully with zero failures. This closes the CI gate for this curated baseline-forward replay and current PR checks. It does **not** reconstruct or replay every historical migration from zero: 119 production registry records still lack same-named branch source files, 13 duplicate-version groups remain governed by the documented baseline-present policy, and the source SHA-256 values remain uncomputed. No production migration, merge or deployment occurred.
+All 28/28 PR workflows for this tested code head completed successfully with zero failures. This closes the CI gate for this curated baseline-forward replay and current PR checks. It does **not** reconstruct or replay every historical migration from zero: the 119 formerly missing production registry sources have been recovered and remain baseline-present, 13 duplicate-version groups remain governed by the documented baseline-present policy, and the source SHA-256 values remain uncomputed. No production migration, merge or deployment occurred.
 
 
 ## Financial direct-read rollback validation completed — 1 January 2027
 
 Fresh PR workflow run `53094283031` (job `164412653902`) completed successfully on branch head `9b83ce177902ddbdfbc004eea2d356752a822d9e`. The curated schema replay restored the read-only production schema-only baseline into disposable local Supabase, replayed its selected forward migrations, and then executed `scripts/test_financial_direct_read_policy_replay.sql`. That test temporarily included held migration `20261231004000_require_active_sessions_for_financial_direct_reads.sql`, checked the expected nine policy definitions, verified active-session predicates and administrator AAL2/admin-membership requirements, confirmed the restrictive refund policy remained present, and ended with an explicit `ROLLBACK`. The disposable Supabase stack then stopped successfully. This is isolated validation only: the held migration remains unapplied to production and is not approved for release by this test.
 
-All **28/28 PR-triggered GitHub Actions workflows** for this exact head completed successfully (zero failed or pending PR workflow runs). The CI check-run set also contains the successful Cloudflare Pages preview check; it does not change the release/deployment boundary. The replay remains a curated production-schema-baseline-forward test, not a from-zero replay of every historical migration. The **119 production registry records without same-named branch source remain unresolved source gaps**; no original SQL was fabricated, no duplicate migration prefixes were rewritten, and no production database change, merge or production deployment occurred.
+All **28/28 PR-triggered GitHub Actions workflows** for this exact head completed successfully (zero failed or pending PR workflow runs). The CI check-run set also contains the successful Cloudflare Pages preview check; it does not change the release/deployment boundary. The replay remains a curated production-schema-baseline-forward test, not a from-zero replay of every historical migration. The 119 formerly missing production registry sources have been recovered exactly and remain baseline-present; no original SQL was fabricated, no duplicate migration prefixes were rewritten, and no production database change, merge or production deployment occurred.
 
 
 ## Historical source recovery from the production migration registry — 1 January 2027
