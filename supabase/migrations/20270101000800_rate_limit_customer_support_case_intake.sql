@@ -1,3 +1,4 @@
+BEGIN;
 -- Bound customer support intake to three new cases per user per hour.
 -- A BEFORE INSERT trigger protects every insertion path, including future RPCs.
 create schema if not exists private;
@@ -57,3 +58,5 @@ drop trigger if exists support_case_intake_rate_limit_before_insert on public.su
 create trigger support_case_intake_rate_limit_before_insert
 before insert on public.support_cases
 for each row execute function private.enforce_support_case_intake_rate_limit();
+
+COMMIT;
