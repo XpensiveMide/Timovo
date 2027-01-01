@@ -62,11 +62,18 @@ assert.ok(!app.includes('from("driver_payment_disputes").update'),"Admin payment
 
 const actorClassification=readFileSync("supabase/migrations/20261223031500_classify_driver_cancellation_actor.sql","utf8").toLowerCase();
 const actorNormalization=readFileSync("supabase/migrations/20261223032000_normalize_driver_cancellation_actor_classification.sql","utf8").toLowerCase();
+const adminUi=readFileSync("index.html","utf8").toLowerCase();
 assert.ok(actorClassification.includes("old.driver_id is not null"),"Cancellation capture must use the pre-cancellation driver.");
 assert.ok(actorClassification.includes("new.cancelled_by=old.driver_id"),"Driver cancellations must be classified.");
 assert.ok(actorClassification.includes("new.cancelled_by=old.customer_id"),"Passenger cancellations must be classified.");
 assert.ok(actorClassification.includes("admin_or_system"),"Admin/system cancellations must be classified.");
 assert.ok(actorClassification.includes("unknown"),"Unknown cancellation actors must remain representable.");
 assert.ok(actorNormalization.includes("admin_or_system"),"Final actor constraint must allow admin/system classification.");
+
+// The admin readiness summary must mirror the Ekiti document gates used by SQL.
+assert.ok(adminUi.includes('latestreviewdocument(driverdocs, "ekiti_riding_permit")'),"Admin readiness must load the latest Ekiti riding permit.");
+assert.ok(adminUi.includes('currentridingpermit: currentridingpermit'),"Admin readiness must expose riding-permit status.");
+assert.ok(adminUi.includes('latestreviewdocument(docs, "ekiti_vehicle_inspection")'),"Admin readiness must load the Ekiti vehicle inspection certificate.");
+assert.ok(adminUi.includes('!isekitidriver || current(ekitiinspection, true)'),"Admin vehicle readiness must require a current Ekiti inspection certificate for Ekiti operations.");
 
 console.log("Admin driver protection review contract tests passed.");
