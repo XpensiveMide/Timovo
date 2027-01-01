@@ -123,3 +123,14 @@ Created two CSV inventories on this branch:
 - `docs/MIGRATION_PRODUCTION_SOURCE_GAP_20270101.csv`: one row for each of the 119 production registry records without a same-named branch source file, for historical source recovery.
 
 The inventory deliberately leaves `source_sha256` blank. The Git blob SHA-1 is not represented as SHA-256; exact raw source bytes still need hashing before an executable manifest can be approved. The replay disposition is HOLD/skip unless a separately reviewed source/effect/dependency decision authorizes it. These files are inventory aids, not instructions to apply migrations.
+
+
+## Final cross-check of the 67 older unmatched branch files
+
+A filename-set comparison against the machine-readable branch inventory found three older unmatched files that were not explicitly named in the prior effect ledger. They have now been read and compared with production catalog evidence, and their dispositions were added to `docs/MIGRATION_EFFECT_LEDGER_20261231.md`:
+
+- Legacy `driver_submit_fare_offer` replacement: **do not apply as written**; production intentionally fails closed on the old no-quote RPC and uses a session-checked, server-issued FairFare-quote flow.
+- Booking pickup coordinates: **already represented**; both columns, range/pair CHECK and pending-booking partial index exist.
+- Trip chat message length: **already represented**; production has the matching trimmed 1–1000 character CHECK.
+
+The cross-check now accounts for all **67 older unmatched branch filenames** in the effect ledger. The nine 1 January migrations are separately classified in this reconciliation. Classification is not permission to apply; HOLD/skip rules remain.
