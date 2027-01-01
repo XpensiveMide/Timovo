@@ -62,6 +62,33 @@ INSERT INTO public.admin_users VALUES
 INSERT INTO public.service_cities VALUES('10000000-0000-4000-8000-000000000001','Nigeria');
 \ir ../migrations/20261231330000_require_verified_service_area_evidence.sql
 
+-- Private evidence metadata must never be directly readable or writable by clients.
+DO $privilege_tests$ BEGIN
+ IF has_table_privilege('authenticated','public.service_area_compliance_evidence','SELECT')
+    OR has_table_privilege('authenticated','public.service_area_compliance_evidence','INSERT')
+    OR has_table_privilege('authenticated','public.service_area_compliance_evidence','UPDATE')
+    OR has_table_privilege('authenticated','public.service_area_compliance_evidence','DELETE')
+    OR has_table_privilege('anon','public.service_area_compliance_evidence','SELECT')
+    OR has_table_privilege('anon','public.service_area_compliance_evidence','INSERT')
+    OR has_table_privilege('anon','public.service_area_compliance_evidence','UPDATE')
+    OR has_table_privilege('anon','public.service_area_compliance_evidence','DELETE') THEN
+  RAISE EXCEPTION 'Compliance evidence metadata must not be directly accessible to client roles';
+ END IF;
+ IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='storage.objects'::regclass) THEN
+  RAISE EXCEPTION 'Storage object RLS must remain enabled for compliance evidence';
+ END IF;
+ IF has_function_privilege('anon',
+   'public.admin_register_service_area_compliance_evidence(uuid,text,text,text,text,text,text,date,date)','EXECUTE')
+    OR NOT has_function_privilege('authenticated',
+   'public.admin_register_service_area_compliance_evidence(uuid,text,text,text,text,text,text,date,date)','EXECUTE')
+    OR has_function_privilege('anon',
+   'public.admin_review_service_area_compliance_evidence(uuid,text,text)','EXECUTE')
+    OR NOT has_function_privilege('authenticated',
+   'public.admin_review_service_area_compliance_evidence(uuid,text,text)','EXECUTE') THEN
+  RAISE EXCEPTION 'Compliance evidence RPC execute grants are incorrect';
+ END IF;
+END $privilege_tests$;
+
 -- The migration commits its own transaction; start a fresh one so SET LOCAL
 -- and the authenticated administrator claims remain active for the RPC tests.
 BEGIN;
