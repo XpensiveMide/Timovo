@@ -16690,7 +16690,7 @@ async function loadAdminDashboard() {
       (!arrangementSelect.value || (arrangementSelect.value === "not_selected" ? !driver.vehicle_arrangement : driver.vehicle_arrangement === arrangementSelect.value)) &&
       (!readinessSelect.value || (readinessSelect.value === "complete"
         ? (!licenceError && !vehicleRowsError && !!(readinessByDriver.get(driver.id)?.identity && readinessByDriver.get(driver.id)?.licence && readinessByDriver.get(driver.id)?.ridingPermit && readinessByDriver.get(driver.id)?.vehicle))
-        : (licenceError || vehicleRowsError || !(readinessByDriver.get(driver.id)?.identity && readinessByDriver.get(driver.id)?.licence && readinessByDriver.get(driver.id)?.vehicle)))) &&
+        : (licenceError || vehicleRowsError || !(readinessByDriver.get(driver.id)?.identity && readinessByDriver.get(driver.id)?.licence && readinessByDriver.get(driver.id)?.ridingPermit && readinessByDriver.get(driver.id)?.vehicle)))) &&
       (!search || driver.id.toLowerCase().includes(search))
     );
     const columns = ["driver_id","operating_state","operating_town","verification_status","vehicle_arrangement","document_readiness","application_date","availability"];
@@ -16698,7 +16698,7 @@ async function loadAdminDashboard() {
     const rows = selected.map(driver => [
       driver.id, driver.operating_state, driver.operating_city,
       driver.verification_status, driver.vehicle_arrangement,
-      (!licenceError && !vehicleRowsError && readinessByDriver.get(driver.id)?.identity && readinessByDriver.get(driver.id)?.licence && readinessByDriver.get(driver.id)?.vehicle) ? "requirements_complete" : (licenceError || vehicleRowsError ? "not_confirmed" : "needs_documents_or_review"),
+      (!licenceError && !vehicleRowsError && readinessByDriver.get(driver.id)?.identity && readinessByDriver.get(driver.id)?.licence && readinessByDriver.get(driver.id)?.ridingPermit && readinessByDriver.get(driver.id)?.vehicle) ? "requirements_complete" : (licenceError || vehicleRowsError ? "not_confirmed" : "needs_documents_or_review"),
       driver.created_at ? new Date(driver.created_at).toISOString() : "",
       driver.is_available ? "online" : "offline"
     ]);
