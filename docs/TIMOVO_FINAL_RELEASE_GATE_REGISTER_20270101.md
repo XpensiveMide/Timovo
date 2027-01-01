@@ -344,3 +344,10 @@ No production changes were made. R0/R2/R6 remain open.
 ### Live refund-vs-payout gate comparison — 1 January 2027
 
 A follow-up deployed-source comparison confirmed `admin-submit-trip-refund` v7 already validates the Paystack key prefix and requires `PAYSTACK_ALLOW_LIVE_PAYMENTS=true` before a live refund POST. In contrast, deployed `admin-initiate-driver-payout` v3 and `admin-finalize-driver-payout` v1 both lack either live-release flag while containing Paystack transfer POST calls. The branch correction therefore adds the missing independent payout gate to both payout endpoints; refund gating is already present. This confirms a specific production code gap, not whether a live secret is currently configured. No live money action was attempted.
+
+
+## Final customer support intake review and inventory reconciliation — 1 January 2027
+
+Inspected `customer_open_support_case(uuid,text,text,text)`: it requires an active session, blocks administrator accounts, validates category/subject/message lengths, permits a linked booking only when the caller is its passenger or assigned driver, creates the case and first message atomically, marks safety cases urgent, and notifies administrators. The function body contains no explicit per-user submission throttle; this is an abuse-resilience/operations improvement to define and test before public launch, not evidence of cross-account access.
+
+**Inventory-count correction:** the direct catalog inventory includes 86 authenticated-executable SECURITY DEFINER functions across public/private schemas. Earlier incremental figures (such as 81/86) were batch estimates and overlapped with functions inspected in earlier privacy/admin reviews; they must not be treated as a certified final tally. The review has now covered the complete RPC categories and the remaining named support-intake path, but a function-by-function evidence matrix and isolated runtime authorization tests are still required before calling the review complete. Structural search_path checks do not replace those tests.
