@@ -407,3 +407,8 @@ A source review caught a test-harness privilege-context error: the regression at
 ### Machine-readable migration inventories — 1 January 2027
 
 Added `docs/MIGRATION_BRANCH_INVENTORY_20270101.csv` (267 branch migration rows) and `docs/MIGRATION_PRODUCTION_SOURCE_GAP_20270101.csv` (119 production registry rows without same-named branch sources). The branch inventory includes Git blob SHA-1, normalized registry mapping, collision flags and fail-closed HOLD/skip dispositions. It does **not** claim SHA-256: the `source_sha256` column is intentionally blank pending hashing of exact source bytes. These are audit inventories, not an executable migration manifest. R0 remains open until source recovery/baseline approval, dependency review, hashes and complete isolated replay evidence are finished.
+
+
+### Final three historical migration dispositions — 1 January 2027
+
+The inventory-to-ledger cross-check identified three older unmatched files not explicitly named in the earlier ledger batches. Read-only source/catalog review is now recorded in `docs/MIGRATION_EFFECT_LEDGER_20261231.md`: (1) the legacy fare-offer migration must **not** be applied because it would replace the production FairFare quote-bound flow with a weaker no-quote RPC; (2) pickup coordinate columns, range/pair constraint and pending-booking index already exist; (3) the trimmed 1–1000 trip-message constraint already exists. With these dispositions, all 67 older unmatched branch files are individually classified; the nine newer migrations are separately classified in the migration-history reconciliation. This is effect classification only, not a bulk replay authorization.
