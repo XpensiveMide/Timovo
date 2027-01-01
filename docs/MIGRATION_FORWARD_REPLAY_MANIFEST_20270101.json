@@ -185,7 +185,7 @@
   },
   "hash_semantics": {
     "branch_blob_sha1": "Git blob object identifier (SHA-1); not a SHA-256 digest",
-    "source_sha256": "Computed and independently checked against exact branch SQL text for 349 of 387 branch migration files; remaining hashes are pending."
+    "source_sha256": "Computed and independently checked against exact current branch SQL text for 355 of 387 branch migration files; remaining hashes are pending. Where source drift was found, original inventory blob identity is retained separately."
   },
   "replay_policy": {
     "preserve_historical_files": true,
@@ -4044,19 +4044,22 @@
       "production_registry_match": "no",
       "production_registry_version": "",
       "duplicate_version_group": "no",
-      "source_sha256": "",
+      "source_sha256": "e00aa098803c611b649bfe43cba186a3fac1acaad87e68d7067a2af911a49dce",
       "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
     },
     {
       "branch_filename": "20261230140000_require_active_session_for_route_quota.sql",
       "version_prefix": "20261230140000",
       "normalized_name": "require_active_session_for_route_quota",
-      "github_git_blob_sha1": "2296ba3e625740307c0b54e7a8b4f86cfd59f0bb",
+      "github_git_blob_sha1": "1f28c249b7dd254997c7eef846ed1cc199052022",
       "production_registry_match": "no",
       "production_registry_version": "",
       "duplicate_version_group": "no",
-      "source_sha256": "",
-      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+      "source_sha256": "57cd474a806e667cfde5a0745de9630f277e8c33b5b339d9244f43f828209c6b",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED",
+      "initial_inventory_git_blob_sha1": "2296ba3e625740307c0b54e7a8b4f86cfd59f0bb",
+      "source_drift_review": "docs/MIGRATION_SOURCE_TOKEN_REVIEW_20270101.md#branch-migration-source-changed-after-inventory--route-quota-acl",
+      "source_drift_status": "Reviewed: two follow-up commits corrected PUBLIC/anon EXECUTE ACL; original blob retained in initial_inventory_git_blob_sha1."
     },
     {
       "branch_filename": "20261230150000_require_compliance_before_motorcycle_parcel_booking.sql",
@@ -4066,7 +4069,7 @@
       "production_registry_match": "no",
       "production_registry_version": "",
       "duplicate_version_group": "no",
-      "source_sha256": "",
+      "source_sha256": "c46eb9a642b4b9cc20c4a070a7f457b163d704fff2b83e102c25912c4b481181",
       "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
     },
     {
@@ -4077,7 +4080,7 @@
       "production_registry_match": "no",
       "production_registry_version": "",
       "duplicate_version_group": "no",
-      "source_sha256": "",
+      "source_sha256": "9c539e47a755f5216c7b470277409d952866779bdc89f370111e7f925f69b76a",
       "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
     },
     {
@@ -4088,7 +4091,7 @@
       "production_registry_match": "no",
       "production_registry_version": "",
       "duplicate_version_group": "no",
-      "source_sha256": "",
+      "source_sha256": "a99511edbbdc0443f52f8dfa6ea5b9603589633e56f51ae5b53ae262601a42eb",
       "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
     },
     {
@@ -4099,7 +4102,7 @@
       "production_registry_match": "no",
       "production_registry_version": "",
       "duplicate_version_group": "no",
-      "source_sha256": "",
+      "source_sha256": "cb7334903b36f8f0192aec1226c1580048570d6ce075c07aa6ea29743cc5fdbf",
       "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
     },
     {
