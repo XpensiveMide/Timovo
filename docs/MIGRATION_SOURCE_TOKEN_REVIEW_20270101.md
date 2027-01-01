@@ -47,3 +47,5 @@ The remaining token-different pairs require individual object/function/policy an
 - Existing branch migration files were not overwritten. No historical migration was applied to production.
 - The current branch's disposable schema replay passed, including the held financial direct-read migration's rollback-only test. This remains a curated baseline-forward replay, not a complete from-zero historical replay.
 - PR #136 remains open and unmerged; production database, Cloudflare Pages and payment settings remain unchanged.
+
+The complete per-file review of all 100 byte-different pairs, including the 21 token-different cases and their current evidence/dispositions, is recorded in `docs/MIGRATION_SOURCE_DRIFT_REVIEW_20270101.csv`. The companion `docs/MIGRATION_SOURCE_DRIFT_20270101.csv` retains the exact branch/production Git blob hashes and byte lengths. The corrected recursive comparison is 79 token-equivalent and 21 token-different.
