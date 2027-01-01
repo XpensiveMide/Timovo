@@ -7,7 +7,7 @@ assert.ok(start>0 && end>start,"driver supply panel must be rendered inside the 
 const panel=html.slice(start,end);
 for(const term of [
  'readinessByDriver.get(driver.id)',
- 'r.application && r.identity && r.licence && r.vehicle && r.arrangement',
+ 'r.application && r.identity && r.licence && r.ridingPermit && r.vehicle && r.arrangement',
  'r.location && !r.vehicleArrangementConflict',
  '["Applicants", drivers.length]',
  '["Approved", drivers.filter',
