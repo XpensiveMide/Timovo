@@ -70,7 +70,7 @@ BEGIN
   END IF;
 
   v_previous_status:=v_row.status;
-  v_note:=pg_catalog.nullif(pg_catalog.btrim(p_admin_note),'');
+  v_note:=nullif(pg_catalog.btrim(p_admin_note),'');
 
   IF v_previous_status IN ('resolved','dismissed')
      AND p_status IS DISTINCT FROM v_previous_status THEN
