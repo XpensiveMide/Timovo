@@ -3,9 +3,18 @@ import { readFileSync } from "node:fs";
 const app=readFileSync("index.html","utf8");
 const admin=readFileSync("supabase/migrations/20261223025500_admin_mfa_driver_protection_review_workflow.sql","utf8").toLowerCase();
 const payout=readFileSync("supabase/migrations/20261223030500_block_paid_dispute_closure_without_payout_ledger.sql","utf8").toLowerCase();
+const reconciliation=readFileSync("supabase/migrations/20261231230000_reconcile_driver_cancellation_mfa_and_actor_role.sql","utf8").toLowerCase();
 for(const token of ["private.timovo_session_is_active()","coalesce(auth.jwt()->>'aal','aal1')<>'aal2'","public.admin_users","revoke all on function public.admin_list_driver_cancellation_reviews","revoke all on function public.admin_review_driver_cancellation","revoke all on function public.admin_list_driver_payment_disputes"])
  assert.ok(admin.includes(token.toLowerCase()),"Missing admin MFA safeguard: "+token);
 assert.ok(payout.includes("driver-paid closure is unavailable until timovo has a verified payout record"),"Paid closure must remain disabled until a real payout ledger exists.");
+
+// The reconciliation migration creates new permissive admin policies after the
+// global session-policy migration, so it must explicitly retain active-session
+// and AAL2 checks for both read and write policy paths.
+assert.ok(reconciliation.includes("create policy admin_manage_cancellation_reviews"),"Cancellation review admin policy must be restored.");
+assert.ok(reconciliation.includes("create policy admin_manage_payment_disputes"),"Payment dispute admin policy must be restored.");
+assert.equal((reconciliation.match(/private\\.timovo_session_is_active\\(\\)/g)||[]).length,4,"Both admin policies must enforce active sessions in USING and WITH CHECK.");
+assert.equal((reconciliation.match(/coalesce\\(\\(select auth\\.jwt\\(\\)->>'aal'\\),'aal1'\\)='aal2'/g)||[]).length,4,"Both admin policies must enforce AAL2 in USING and WITH CHECK.");
 
 assert.ok(app.includes('db.rpc("admin_list_driver_cancellation_reviews"'),"Admin cancellation queue is not wired.");
 assert.ok(app.includes('db.rpc("admin_list_driver_payment_disputes"'),"Admin payment dispute queue is not wired.");
