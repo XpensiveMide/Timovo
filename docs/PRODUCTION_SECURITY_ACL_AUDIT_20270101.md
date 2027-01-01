@@ -51,3 +51,9 @@ The isolated schema-replay workflow previously omitted this follow-up migration.
 - anon EXECUTE remains denied.
 
 The updated workflow is awaiting its fresh run. This is a branch-side test correction only. No production grant, function, schema, or migration registry was changed. Before any future production migration, this correction requires review, staging verification, a rollback/recovery plan, and separate explicit production authorization.
+
+## Follow-up admin RPC source-pattern inventory
+
+A read-only catalog scan enumerated 28 authenticated-executable public functions whose names begin with `admin_` or contain `admin`. All 28 function bodies contain the expected active-session guard, an MFA/AAL2 reference, and an `auth.uid()` identity reference. This is a static source-pattern inventory, not proof that each branch enforces the correct admin role, MFA assurance level, object scope, or denial behavior at runtime. Row-lock markers were also present on the expected mutation routines, but the absence of a row lock on a read-only listing routine is not itself a defect.
+
+The five previously reviewed high-impact refund, payout, and compensation routines remain separately source-reviewed. The remaining 80 authenticated-executable SECURITY DEFINER functions still need per-function classification and isolated positive/negative authorization tests; do not treat a matching string as sufficient evidence of authorization correctness.
