@@ -1212,3 +1212,11 @@ Scope limitation: this is the custom curated feature replay, **not** a replay of
 - The first schema-replay workflow invocation after this addition failed before creating a job. Inspection found two duplicate top-level YAML `concurrency` keys in the workflow. Removed the duplicate and retained one non-cancelling per-PR/ref concurrency group. This is a workflow-definition correction; the corrected run is now queued and must still complete.
 - Latest branch commit: `0b399d08a847de7022e853a1ecc44d40d7dca38e`. Current PR checks and the corrected schema-replay runs are queued; no new pass is claimed.
 - No production database, grants, data, payment or deployment changed.
+
+
+## Customer support intake abuse control — 1 January 2027
+
+- Implemented branch-only database enforcement for a maximum of three new customer support cases per user per hour using an atomic private counter and a BEFORE INSERT trigger.
+- Added regression coverage for quota boundary, rejection, private counter permissions and a fresh synthetic active session. Updated the support-triage workflow to run on the feature branch and execute the new test; added the migration to isolated schema replay.
+- Commit chain: `34cbcb2`, `dfd0372`, `7d73577`, `fc076e0`, `86ff30b`, `9b992dc`.
+- CI and replay remain unverified on this new head. Production remains unchanged.
