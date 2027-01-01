@@ -12,6 +12,8 @@ Deno.serve(async(req:Request)=>{
  const token=(req.headers.get("Authorization")??"").match(/^Bearer\s+(.+)$/i)?.[1];const url=Deno.env.get("SUPABASE_URL"),anon=Deno.env.get("SUPABASE_ANON_KEY"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),paystack=Deno.env.get("PAYSTACK_SECRET_KEY");
  if(!token||!url||!anon||!service)return reply({error:"Sign in required or payout service unavailable"},401,origin);
  if(!paystack)return reply({error:"Paystack transfer service is not configured. No transfer was initiated."},503,origin);
+ if(!/^sk_(test|live)_/.test(paystack))return reply({error:"Paystack transfer key configuration is invalid. No transfer was initiated."},503,origin);
+ if(paystack.startsWith("sk_live_")&&(Deno.env.get("PAYSTACK_ALLOW_LIVE_PAYMENTS")!=="true"||Deno.env.get("PAYSTACK_ALLOW_LIVE_PAYOUTS")!=="true"))return reply({error:"Live driver payouts are locked until explicit launch approval. No transfer was initiated."},503,origin);
  const user=createClient(url,anon,{global:{headers:{Authorization:`Bearer ${token}`}},auth:{persistSession:false,autoRefreshToken:false}});
  const {data:authData,error:authError}=await user.auth.getUser(token);if(authError||!authData.user)return reply({error:"Session could not be verified"},401,origin);
  const {data:sessionOk,error:sessionError}=await user.rpc("timovo_validate_active_session");if(sessionError||sessionOk!==true)return reply({error:"Sign in again on this device"},401,origin);
