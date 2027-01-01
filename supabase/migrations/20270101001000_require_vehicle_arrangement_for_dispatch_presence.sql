@@ -36,6 +36,7 @@ execute function private.timovo_guard_dispatch_vehicle_arrangement();
 update public.drivers d
 set is_available = false
 where d.is_available is true
+  and d.verification_status = 'approved'
   and (d.vehicle_arrangement is null
     or d.vehicle_arrangement not in ('own_vehicle','partner_vehicle','rented_leased'))
   and not exists (
