@@ -207,4 +207,40 @@ DO $snapshot$ DECLARE v_result jsonb; BEGIN
   RAISE EXCEPTION 'A city must remain not ready while seven mandatory checks are pending';
  END IF;
 END $snapshot$;
+
+-- Motorcycle parcel legal authority and local permits can never be waived.
+-- Core insurance and roadworthiness controls are also non-waivable.
+SET LOCAL ROLE authenticated;
+DO $nonwaivable_checks$ DECLARE v_checks jsonb; BEGIN
+ v_checks:=jsonb_build_object(
+  'legal_authority',jsonb_build_object('status','not_required','note','Attempted exemption without regulator approval'),
+  'local_permits',jsonb_build_object('status','pending','note','','evidence_id',null),
+  'insurance_liability',jsonb_build_object('status','pending','note','','evidence_id',null),
+  'driver_verification',jsonb_build_object('status','pending','note','','evidence_id',null),
+  'vehicle_roadworthiness',jsonb_build_object('status','pending','note','','evidence_id',null),
+  'safety_plan',jsonb_build_object('status','pending','note','','evidence_id',null),
+  'emergency_response',jsonb_build_object('status','pending','note','','evidence_id',null),
+  'customer_support',jsonb_build_object('status','pending','note','','evidence_id',null)
+ );
+ BEGIN
+  PERFORM public.admin_upsert_service_area_compliance(
+   '10000000-0000-4000-8000-000000000001','motorcycle_parcel',v_checks,'Attempt to waive motorcycle legal authority'
+  );
+  RAISE EXCEPTION 'Motorcycle parcel legal authority must not be waivable';
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM NOT LIKE 'This compliance category cannot be waived for this service%' THEN RAISE; END IF;
+ END;
+ v_checks:=jsonb_set(v_checks,'{legal_authority,status}','"pending"'::jsonb);
+ v_checks:=jsonb_set(v_checks,'{insurance_liability,status}','"not_required"'::jsonb);
+ v_checks:=jsonb_set(v_checks,'{insurance_liability,note}','"Attempted insurance exemption"'::jsonb);
+ BEGIN
+  PERFORM public.admin_upsert_service_area_compliance(
+   '10000000-0000-4000-8000-000000000001','car_ride',v_checks,'Attempt to waive insurance'
+  );
+  RAISE EXCEPTION 'Insurance must not be waivable';
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM NOT LIKE 'This compliance category cannot be waived for this service%' THEN RAISE; END IF;
+ END;
+END $nonwaivable_checks$;
+RESET ROLE;
 ROLLBACK;
