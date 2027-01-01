@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const app=readFileSync("index.html","utf8");
 const admin=readFileSync("supabase/migrations/20261223025500_admin_mfa_driver_protection_review_workflow.sql","utf8").toLowerCase();
+const adminPrivileges=readFileSync("supabase/migrations/20261223025500_admin_mfa_driver_protection_review_workflow.sql","utf8").toLowerCase();
 const payout=readFileSync("supabase/migrations/20261223030500_block_paid_dispute_closure_without_payout_ledger.sql","utf8").toLowerCase();
 const reconciliation=readFileSync("supabase/migrations/20261231230000_reconcile_driver_cancellation_mfa_and_actor_role.sql","utf8").toLowerCase();
 const compensationRead=readFileSync("supabase/migrations/20261229100000_require_active_session_for_compensation_reads.sql","utf8").toLowerCase();
@@ -15,6 +16,8 @@ assert.ok(payout.includes("driver-paid closure is unavailable until timovo has a
 // and AAL2 checks for both read and write policy paths.
 assert.ok(reconciliation.includes("create policy admin_manage_cancellation_reviews"),"Cancellation review admin policy must be restored.");
 assert.ok(reconciliation.includes("create policy admin_manage_payment_disputes"),"Payment dispute admin policy must be restored.");
+assert.ok(adminPrivileges.includes("revoke insert,update,delete on public.driver_cancellation_reviews from authenticated"),"Authenticated direct DML must remain revoked; admin writes must use the MFA RPC.");
+assert.ok(adminPrivileges.includes("revoke insert,update,delete on public.driver_payment_disputes from authenticated"),"Authenticated direct dispute DML must remain revoked; admin writes must use the MFA RPC.");
 assert.equal(reconciliation.split("private.timovo_session_is_active()").length-1,4,"Both admin policies must enforce active sessions in USING and WITH CHECK.");
 assert.equal(reconciliation.split("coalesce((select auth.jwt()->>'aal'),'aal1')='aal2'").length-1,4,"Both admin policies must enforce AAL2 in USING and WITH CHECK.");
 
