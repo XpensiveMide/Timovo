@@ -3,7 +3,7 @@
   "generated_on": "2027-01-01",
   "repository": "XpensiveMide/Timovo",
   "branch": "product/complete-workspace-structure",
-  "verified_head": "bb5e3e9901dd9cd943a3c028b5b42b783fa67f84",
+  "verified_head": "3afdf8edde69c4248333ff1229970de7359e4876",
   "evidence": {
     "branch_migration_file_count": 268,
     "production_registry_record_count": 310,
@@ -18,21 +18,30 @@
       "passed": 28,
       "failed": 0,
       "conclusion": "success",
-      "verified_head": "a1a4d17c71f62a52514eee22ed89f2195ad138f9",
-      "note": "Historical check result only; new 20270101001000 dispatch-arrangement migration and its regression assertions are not yet validated by a fresh workflow run."
+      "verified_head": "3afdf8edde69c4248333ff1229970de7359e4876",
+      "run_set": "PR-triggered workflows for tested code head; all 28 completed"
     },
     "curated_schema_replay": {
       "conclusion": "success",
+      "workflow_run_id": 53093097751,
+      "job_id": 164409054780,
+      "verified_head": "3afdf8edde69c4248333ff1229970de7359e4876",
       "baseline": "read-only production schema-only dump",
       "environment": "disposable local Supabase",
-      "full_historical_replay": false
+      "full_historical_replay": false,
+      "vehicle_arrangement_migration_included": true,
+      "vehicle_arrangement_behavioral_assertions": "passed",
+      "all_replay_steps": "passed",
+      "disposable_stack_shutdown": "passed"
     },
     "post_latest_dispatch_arrangement_guard": {
       "migration": "20270101001000_require_vehicle_arrangement_for_dispatch_presence.sql",
       "git_blob_sha1": "87d322641f43656044b1a013d86ff77036ff3afa",
-      "status": "migration_included_in_curated_replay_and_behavioral_assertions_added; fresh_run_pending",
+      "status": "curated_schema_replay_and_behavioral_assertions_passed",
       "replay_workflow": "TIMOVO custom schema replay (feature branch only)",
-      "behavioral_test": "temporary-table trigger test checks invalid online insert/update rejected and offline no_vehicle intake accepted"
+      "behavioral_test": "temporary-table trigger test checks invalid online insert/update rejected and offline no_vehicle intake accepted",
+      "replay_run_id": 53093097751,
+      "replay_job_id": 164409054780
     }
   },
   "hash_semantics": {
