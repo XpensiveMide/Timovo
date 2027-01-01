@@ -34,6 +34,13 @@ on:
       - "supabase/tests/admin_driver_update_aal2_rls_test.sql"
       - "scripts/dump_public_schema.py"
       - "scripts/prepare_storage_schema_baseline.py"
+  pull_request:
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - "scripts/dump_public_schema.py"
+      - "scripts/prepare_storage_schema_baseline.py"
+      - ".github/workflows/full-schema-replay.yml"
   workflow_dispatch:
 
 permissions:
