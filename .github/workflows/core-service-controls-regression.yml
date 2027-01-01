@@ -92,6 +92,8 @@ jobs:
         run: node scripts/test_trip_lifecycle_contract.mjs
       - name: Check database and admin UI safeguards
         run: node scripts/test_core_service_controls.mjs
+      - name: Check administrator driver-protection and compensation controls
+        run: node scripts/test_admin_driver_protection.mjs
       - name: Test administrator AAL2 enforcement on direct driver updates
         env:
           PGPASSWORD: postgres
