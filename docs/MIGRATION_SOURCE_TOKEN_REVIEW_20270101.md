@@ -60,3 +60,17 @@ A follow-up comparison of `20261223062000_reconcile_trip_earnings_payouts.sql`, 
 - The current state-machine test asserts only `initiating → rejected`; it does not exercise a rejection event arriving after a transfer has reached `pending` or `otp`.
 
 If Paystack can report rejection from either later state, the database trigger will reject the webhook update and leave the transfer state unreconciled. Confirm the provider's reachable status transitions, then align the helper and integration test with that contract. Do not simply widen transitions without provider evidence. This is a **release-blocking test gap / potential webhook reconciliation defect**, not a confirmed production incident. No migration or production state was changed.
+
+
+## Paystack transfer-status contract correction — 1 January 2027
+
+The earlier note about a possible `pending/otp → rejected` webhook transition has been refined against Paystack's current official transfer documentation:
+
+- Paystack documents `pending` and `otp` as non-conclusive transfer states.
+- `rejected` is specifically the result of the merchant's **URL approval** endpoint responding with HTTP 400 while the transfer is in the `received` approval state. It is not listed among the standard transfer webhook events.
+- The documented standard transfer webhooks are `transfer.success`, `transfer.failed`, and `transfer.reversed`.
+- TIMOVO's current webhook recorder accepts `rejected` as an input status, but its transition helper has no `received` state and only allows `initiating → rejected`. The current state-machine test asserts that same transition.
+
+Therefore, the previously suggested `pending/otp → rejected` test is **not justified by the documented Paystack flow** and should not be added as an assumed valid transition. The concrete review question is instead whether TIMOVO actually configures Paystack URL approval. If it does not, remove or explicitly quarantine the unsupported `rejected` webhook input and keep the standard webhook status contract limited to the documented events/statuses. If URL approval is configured, model and test `received → pending/rejected/blocked` explicitly, including timeout and retry behavior. Confirm this from TIMOVO's actual Paystack configuration before changing the state machine. No production configuration or database was changed.
+
+Official references checked: Paystack Developers, “How Transfers Work” (https://paystack.com/docs/transfers/how-transfers-work/) and “Single Transfers” (https://paystack.com/docs/transfers/single-transfers/). The docs distinguish the merchant URL-approval response from the standard transfer webhook event set.
