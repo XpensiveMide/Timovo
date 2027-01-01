@@ -97,6 +97,8 @@ CREATE TABLE public.bookings(
  customer_id uuid NOT NULL,
  vehicle_id uuid,
  trip_completed_at timestamptz,
+ pickup text,
+ destination text,
  currency text NOT NULL DEFAULT 'NGN',
  service_type text NOT NULL DEFAULT 'Ride',
  city text NOT NULL DEFAULT 'Ado-Ekiti'
@@ -141,6 +143,7 @@ CREATE OR REPLACE FUNCTION public.record_verified_driver_cancellation_compensati
 
 \ir ../migrations/20261223061000_secure_trip_earnings_payout_preparation.sql
 \ir ../migrations/20261223062000_reconcile_trip_earnings_payouts.sql
+\ir ../migrations/20261223064000_admin_trip_earnings_payout_candidates.sql
 \ir ../migrations/20261223065000_idempotent_trip_earnings_transfer_webhooks.sql
 \ir ../migrations/20261229120000_guard_payout_transfer_status_transitions.sql
 \ir ../migrations/20261223091000_driver_earnings_statement_read_model.sql
@@ -218,6 +221,95 @@ SELECT set_config('request.jwt.claim.sub','20000000-0000-4000-8000-00000000000b'
 SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
 SELECT set_config('timovo.session_active','true',true);
 
+-- Candidate-list read model must use the same driver-submitted fare and
+-- one-successful-charge rules as payout preparation and transfer claim.
+INSERT INTO public.bookings(
+ id,status,driver_id,agreed_fare,customer_id,vehicle_id,trip_completed_at,currency,pickup,destination
+) VALUES (
+ '20000000-0000-4000-8000-000000000012','completed',
+ '20000000-0000-4000-8000-000000000002',100.00,
+ '20000000-0000-4000-8000-000000000003',
+ '20000000-0000-4000-8000-000000000007',now(),'NGN','Ado-Ekiti','Ikere-Ekiti'
+);
+INSERT INTO public.trip_payment_attempts(
+ id,booking_id,payer_id,provider,currency,status,amount,amount_refunded,paid_at,provider_reference
+) VALUES (
+ '20000000-0000-4000-8000-000000000013',
+ '20000000-0000-4000-8000-000000000012',
+ '20000000-0000-4000-8000-000000000003',
+ 'paystack','NGN','succeeded',100.00,0,now(),'candidate_charge_0012'
+);
+INSERT INTO public.driver_offers(id,booking_id,driver_id,vehicle_id,status,offered_fare)
+VALUES(
+ '20000000-0000-4000-8000-000000000014',
+ '20000000-0000-4000-8000-000000000012',
+ '20000000-0000-4000-8000-000000000002',
+ '20000000-0000-4000-8000-000000000007','accepted',100.00
+);
+INSERT INTO private.fairfare_quotes(
+ id,booking_id,driver_id,vehicle_id,consumed_offer_id,consumed_at,currency,commission_rate,required_driver_net
+) VALUES (
+ '20000000-0000-4000-8000-000000000015',
+ '20000000-0000-4000-8000-000000000012',
+ '20000000-0000-4000-8000-000000000002',
+ '20000000-0000-4000-8000-000000000007',
+ '20000000-0000-4000-8000-000000000014',now(),'NGN',0.25,75.00
+);
+DO $candidate_single_charge$
+DECLARE n integer;
+BEGIN
+ SELECT count(*) INTO n FROM public.admin_list_trip_earnings_payout_candidates(50)
+ WHERE booking_id='20000000-0000-4000-8000-000000000012';
+ IF n<>1 THEN RAISE EXCEPTION 'A valid driver-set fare with one successful payment was not listed'; END IF;
+END
+$candidate_single_charge$;
+INSERT INTO public.trip_payment_attempts(
+ id,booking_id,payer_id,provider,currency,status,amount,amount_refunded,paid_at,provider_reference
+) VALUES (
+ '20000000-0000-4000-8000-000000000016',
+ '20000000-0000-4000-8000-000000000012',
+ '20000000-0000-4000-8000-000000000003',
+ 'paystack','NGN','succeeded',100.00,0,now(),'candidate_duplicate_charge_0012'
+);
+DO $candidate_duplicate_charge$
+DECLARE n integer;
+BEGIN
+ SELECT count(*) INTO n FROM public.admin_list_trip_earnings_payout_candidates(50)
+ WHERE booking_id='20000000-0000-4000-8000-000000000012';
+ IF n<>0 THEN RAISE EXCEPTION 'Candidate list included a booking with duplicate successful charges'; END IF;
+END
+$candidate_duplicate_charge$;
+UPDATE public.trip_payment_attempts
+SET amount_refunded=1
+WHERE id='20000000-0000-4000-8000-000000000013';
+DO $candidate_refunded_plus_valid_charge$
+DECLARE n integer;
+BEGIN
+ SELECT count(*) INTO n FROM public.admin_list_trip_earnings_payout_candidates(50)
+ WHERE booking_id='20000000-0000-4000-8000-000000000012';
+ IF n<>0 THEN RAISE EXCEPTION 'Candidate list included a refunded success plus a second successful charge'; END IF;
+END
+$candidate_refunded_plus_valid_charge$;
+DELETE FROM public.trip_payment_attempts
+WHERE id='20000000-0000-4000-8000-000000000016';
+UPDATE public.trip_payment_attempts
+SET amount_refunded=0
+WHERE id='20000000-0000-4000-8000-000000000013';
+UPDATE private.fairfare_quotes
+SET commission_rate=0.250001
+WHERE id='20000000-0000-4000-8000-000000000015';
+DO $candidate_commission_bound$
+DECLARE n integer;
+BEGIN
+ SELECT count(*) INTO n FROM public.admin_list_trip_earnings_payout_candidates(50)
+ WHERE booking_id='20000000-0000-4000-8000-000000000012';
+ IF n<>0 THEN RAISE EXCEPTION 'Candidate list accepted commission above 25 percent'; END IF;
+END
+$candidate_commission_bound$;
+UPDATE private.fairfare_quotes
+SET commission_rate=0.25
+WHERE id='20000000-0000-4000-8000-000000000015';
+
 -- Preparation must not treat a passenger counteroffer as the driver submitted fare.
 INSERT INTO public.bookings(id,status,driver_id,agreed_fare,customer_id,vehicle_id,trip_completed_at,currency)
 VALUES(
@@ -251,6 +343,16 @@ INSERT INTO private.fairfare_quotes(
  '20000000-0000-4000-8000-000000000007',
  '20000000-0000-4000-8000-000000000011',now(),'NGN',0.20,75.00
 );
+DO $candidate_reject_counterfare$
+DECLARE n integer;
+BEGIN
+ SELECT count(*) INTO n FROM public.admin_list_trip_earnings_payout_candidates(50)
+ WHERE booking_id='20000000-0000-4000-8000-00000000000e';
+ IF n<>0 THEN
+  RAISE EXCEPTION 'Candidate list exposed a passenger counteroffer as a driver-set payout';
+ END IF;
+END
+$candidate_reject_counterfare$;
 DO $reject_counterfare_preparation$
 DECLARE rejected boolean:=false;
 BEGIN
