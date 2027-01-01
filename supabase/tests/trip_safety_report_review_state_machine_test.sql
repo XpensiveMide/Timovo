@@ -1,5 +1,4 @@
 \set ON_ERROR_STOP on
-BEGIN;
 
 DO $roles$
 BEGIN
@@ -79,9 +78,9 @@ GRANT USAGE ON SCHEMA public,auth,private TO authenticated;
 GRANT EXECUTE ON FUNCTION auth.uid(),auth.jwt(),private.timovo_session_is_active(),public.assert_admin_mfa() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_review_trip_safety_report(uuid,text,text) TO authenticated;
 
-SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
-SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
-SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+SELECT set_config('request.jwt.claims','{"aal":"aal2"}',false);
+SET ROLE authenticated;
 
 DO $transition_tests$
 DECLARE v_result jsonb;
@@ -150,4 +149,3 @@ BEGIN
 END
 $audit_tests$;
 
-ROLLBACK;
