@@ -191,3 +191,16 @@ assert.ok(completedHistory.includes('disputeToggle.disabled=activeDispute'),"Dri
 assert.ok(completedHistory.includes("Payment issue: under review"),"Drivers must see clear investigation status.");
 assert.ok(completedHistory.includes("Payment issue: TIMOVO needs more information"),"Drivers must see when more information is required.");
 console.log("Existing dispute visibility and duplicate-report prevention checks passed.");
+
+const duplicateGuard=readFileSync("supabase/migrations/20270101000300_prevent_duplicate_active_driver_payment_disputes.sql","utf8").toLowerCase();
+for(const part of [
+ "create unique index if not exists driver_payment_disputes_one_active_per_booking_driver_idx",
+ "where status in ('open', 'investigating', 'needs_information')",
+ "group by booking_id, driver_id",
+ "having count(*) > 1",
+ "for update",
+ "when unique_violation",
+ "an active payment dispute already exists for this trip"
+]) assert.ok(duplicateGuard.includes(part),"Missing database duplicate-dispute safeguard: "+part);
+assert.ok(duplicateGuard.indexOf("for update") < duplicateGuard.indexOf("if exists ("),"Driver dispute RPC must lock the completed booking before checking active disputes.");
+console.log("Database-level active driver payment dispute concurrency safeguards passed.");
