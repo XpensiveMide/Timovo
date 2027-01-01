@@ -270,3 +270,21 @@ Deno.test("refund webhook requires matching currency and a positive safe integer
     throw new Error("Invalid refund amount or currency was accepted");
   }
 });
+
+
+Deno.test("does not downgrade a modern signature header to legacy HMAC", async () => {
+  const legacyDigest = await hmacSha512("legacy-secret", raw);
+  const headers = new Headers({
+    "Paystack-Signature": "t=1796900000,v1=invalid",
+    "x-paystack-signature": legacyDigest,
+  });
+  const accepted = await verifyPaystackSignature(raw, headers, undefined, "legacy-secret", 1796900000);
+  if (accepted) throw new Error("A modern header without its secret must not fall back to legacy HMAC");
+});
+
+Deno.test("uses legacy HMAC only when the modern signature header is absent", async () => {
+  const legacyDigest = await hmacSha512("legacy-secret", raw);
+  const headers = new Headers({ "x-paystack-signature": legacyDigest });
+  const accepted = await verifyPaystackSignature(raw, headers, undefined, "legacy-secret", 1796900000);
+  if (!accepted) throw new Error("Expected legacy-only signature to remain supported");
+});
