@@ -1,4 +1,4 @@
-import { canApplyRefundWebhookTransition, fetchAuthoritativeProcessedRefundTotal, matchUniqueRefundRequest, parseRefundWebhookAmount } from "./helpers.ts";
+import { canApplyRefundWebhookTransition, isConcurrentRefundEventStale, fetchAuthoritativeProcessedRefundTotal, matchUniqueRefundRequest, parseRefundWebhookAmount } from "./helpers.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 function hex(bytes: Uint8Array) { return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(""); }
@@ -216,8 +216,7 @@ Deno.serve(async (req) => {
       if (currentRequestError || !currentRequest) {
         return new Response("Could not confirm refund status after concurrent update", { status: 503 });
       }
-      if (currentRequest.status === refundStatus ||
-          !canApplyRefundWebhookTransition(currentRequest.status, refundStatus)) {
+      if (isConcurrentRefundEventStale(currentRequest.status, refundStatus)) {
         return new Response("Duplicate or stale refund event ignored", { status: 200 });
       }
       return new Response("Refund status changed concurrently; retry webhook", { status: 409 });
