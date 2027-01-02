@@ -405,17 +405,65 @@ def main():
     )
     # Mark only this disposable CI city/service pair ready with explicit
     # synthetic fixture notes. This never touches live TIMOVO compliance rows.
+    compliance_keys = (
+        "legal_authority", "local_permits", "insurance_liability",
+        "driver_verification", "vehicle_roadworthiness", "safety_plan",
+        "emergency_response", "customer_support"
+    )
+    evidence_ids = {
+        key: f"00000000-0000-4000-8000-{index:012d}"
+        for index, key in enumerate(compliance_keys, start=1)
+    }
     compliance_checks = {
         key: {
             "status": "approved",
-            "note": "Synthetic CI fixture only; not a real-world approval."
+            "note": "Synthetic CI fixture only; not a real-world approval.",
+            "evidence_id": evidence_ids[key],
+            **({"valid_until": "2099-12-31"}
+               if key in ("insurance_liability", "vehicle_roadworthiness") else {})
         }
-        for key in (
-            "legal_authority", "local_permits", "insurance_liability",
-            "driver_verification", "vehicle_roadworthiness", "safety_plan",
-            "emergency_response", "customer_support"
-        )
+        for key in compliance_keys
     }
+    evidence_values = ", ".join(
+        f"('{key}', '{evidence_ids[key]}'::uuid)" for key in compliance_keys
+    )
+    evidence_sql = f"""
+        WITH city AS (
+          SELECT id FROM public.service_cities
+          WHERE city='Igbara-Odo' AND state='Ekiti' AND country='Nigeria'
+        ), fixture(check_key,evidence_id) AS (
+          VALUES {evidence_values}
+        ), objects AS (
+          INSERT INTO storage.objects (id,bucket_id,name,owner,metadata)
+          SELECT evidence_id,'service-area-compliance-evidence',
+                 'ci/' || evidence_id::text || '/evidence.pdf',
+                 '{passenger_id}'::uuid,
+                 '{{"mimetype":"application/pdf"}}'::jsonb
+          FROM fixture
+          ON CONFLICT (id) DO UPDATE SET
+            bucket_id=excluded.bucket_id,name=excluded.name,
+            owner=excluded.owner,metadata=excluded.metadata
+          RETURNING id
+        )
+        INSERT INTO public.service_area_compliance_evidence (
+          id,service_city_id,service_mode,check_key,storage_object_id,
+          document_title,issuing_authority,valid_until,review_status,
+          uploaded_by,reviewed_by,reviewed_at,review_note
+        )
+        SELECT f.evidence_id,c.id,'car_ride',f.check_key,f.evidence_id,
+               'Synthetic CI compliance evidence','TIMOVO CI fixture',
+               DATE '2099-12-31','verified',
+               '{passenger_id}'::uuid,'{users["observer"]["id"]}'::uuid,
+               now(),'Synthetic CI verification only; not a real approval.'
+        FROM fixture f CROSS JOIN city c
+        ON CONFLICT (id) DO UPDATE SET
+          review_status='verified',reviewed_by=excluded.reviewed_by,
+          reviewed_at=excluded.reviewed_at,review_note=excluded.review_note;
+    """
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c", evidence_sql],
+        check=True, capture_output=True, text=True, timeout=20
+    )
     subprocess.run(
         ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
          "INSERT INTO public.service_area_compliance "
