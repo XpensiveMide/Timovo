@@ -330,3 +330,28 @@ Official source:
 - 2026 Ramadan tricycle restriction update and reference to 2021 Executive Order No. 1: https://newtelegraphng.com/ramadan-fintiri-reviews-night-time-tricycle-restriction/
 - November 2026 Yola illegal motor park directive: https://businessday.ng/news/article/adamawa-to-shut-down-illegal-motor-parks-over-insecurity/
 - Federal Ministry of Transportation stakeholder directory: https://transportation.gov.ng/stakeholders/
+
+
+## Kaduna State — motorcycle ban, ride-hailing vehicle markings and traffic-authority controls
+
+**Evidence level:** official state security directives and official state traffic/transport laws; obtain current written confirmation of any later repeal or exemption before activating any motorcycle category.
+
+- Kaduna State Government's official security announcement states that a complete ban on motorcycles (Okada), for commercial or personal purposes, took effect 30 September 2021 for an initial three-month period. The same announcement required commercial transport vehicles to be painted yellow and black and specifically required vehicles used for ride-hailing services to carry yellow-and-black stripes.
+- On 4 January 2022, the State Government reiterated that the ban on motorcycles for commercial or personal purposes remained in force until further notice. The official 2021 announcement and 2022 continuation are the strongest located evidence; no later official repeal or delivery exemption was located in this review. Treat all motorcycle passenger rides and motorcycle parcel delivery as prohibited pending written confirmation from the State Government/Ministry of Transport and security authorities.
+- Kaduna State's KASTLEA law lists motorcycle-specific offences and penalties, including helmet, learner-permit, passenger-capacity and road-conduct requirements where motorcycle riding is permitted. Those general traffic provisions do not override the separate security ban.
+- KASTLEA's current official website states that the authority inspects vehicles and issues roadworthiness certificates, manages driving schools/tests/licences, and designates bus stops and parking areas. Kaduna State's KADSTRA Law, 2017 establishes a separate transport regulatory authority with a statutory role in creating the regulatory framework and facilitating transport services. Obtain a written determination of which authority approves app-based ride-hailing operators, vehicles and platform obligations.
+- Commercial ride-hailing cars must not be assumed exempt from commercial-vehicle appearance rules: the 2021 state announcement expressly includes ride-hailing vehicles in the yellow-and-black stripe requirement. Confirm the current specifications, placement, approval process and whether any later rules supersede it before onboarding cars in Kaduna.
+
+**TIMOVO launch controls**
+1. Keep motorcycle passenger rides and motorcycle parcel delivery OFF throughout Kaduna until a current written government instrument expressly permits the relevant service and defines its geography and conditions. Do not treat a courier-only label as an exemption from a ban worded for motorcycles generally.
+2. For cars, obtain written confirmation from KADSTRA/Ministry of Transport on platform/operator registration, commercial vehicle licensing, vehicle inspection/roadworthiness, yellow-and-black painting/stripes, and any route/park requirements.
+3. Verify each commercial driver's licence and vehicle documentation; use KASTLEA's official inspection/roadworthiness pathway and retain certificate number, issue date, expiry date and issuing authority.
+4. Apply route/stop controls only from current official route or parking directions; do not invent an app-specific route permit or fee.
+5. No motorcycle activation based solely on CAC, FRSC licence, vehicle papers or a NIPOST courier licence.
+
+**Official sources**
+- Kaduna State Government, 29 September 2021 security measures (motorcycle ban and commercial/ride-hailing vehicle markings): https://kdsg.gov.ng/kdsg-announces-new-security-measures/
+- Voice of Nigeria, 4 January 2022 report of State Government continuation of motorcycle ban until further notice: https://von.gov.ng/kaduna-govt-imposes-curfew-bans-use-of-motorcycles/
+- Kaduna State Traffic Law Enforcement Authority official website: https://kastlea.kdsg.gov.ng/
+- KASTLEA Law, 2017 official state PDF: https://kdsg.gov.ng/wp-content/uploads/wpfd/preview_files/Law-to-Establish-The-kaduna-State-Traffic-Laws-Enforcement-Authority-KASTLEA-2017-NO-7-2017%285ab120054eaa6aa30c427d0d195dfcd5%29.pdf
+- Kaduna State Transport Regulatory Authority Law, 2017: https://kdsg.gov.ng/download/2941/laws/21671/2017_lawviii_transport-regulatory-authority-kadstra
