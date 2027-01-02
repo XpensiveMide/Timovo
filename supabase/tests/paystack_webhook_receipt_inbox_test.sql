@@ -56,14 +56,23 @@ begin
   or not has_function_privilege('service_role','public.complete_paystack_webhook_event(text,text,uuid)','EXECUTE')
   or not has_function_privilege('service_role','public.fail_paystack_webhook_event(text,text,uuid,text)','EXECUTE') then
   raise exception 'service role cannot execute all receipt RPCs'; end if;
- if has_table_privilege('anon','private.paystack_webhook_events','SELECT')
-  or has_table_privilege('authenticated','private.paystack_webhook_events','SELECT')
-  or has_table_privilege('service_role','private.paystack_webhook_events','SELECT') then
-  raise exception 'Direct receipt table reads must remain revoked'; end if;
- if not (select relrowsecurity from pg_class where oid='private.paystack_webhook_events'::regclass) then
-  raise exception 'Receipt table RLS must remain enabled'; end if;
- select count(*) into n from private.paystack_webhook_events;
- if n<>2 then raise exception 'expected two receipts, got %',n; end if;
+ if exists(
+  select 1 from pg_class c join pg_namespace ns on ns.oid=c.relnamespace
+  where ns.nspname='private' and c.relname='paystack_webhook_events'
+   and (has_table_privilege('anon',c.oid,'SELECT')
+    or has_table_privilege('authenticated',c.oid,'SELECT')
+    or has_table_privilege('service_role',c.oid,'SELECT'))
+ ) then raise exception 'Direct receipt table reads must remain revoked'; end if;
+ if not exists(
+  select 1 from pg_class c join pg_namespace ns on ns.oid=c.relnamespace
+  where ns.nspname='private' and c.relname='paystack_webhook_events' and c.relrowsecurity
+ ) then raise exception 'Receipt table RLS must remain enabled'; end if;
 end;$test$;
 reset role;
+do $verify_receipts$
+declare n integer;
+begin
+ select count(*) into n from private.paystack_webhook_events;
+ if n<>2 then raise exception 'expected two receipts, got %',n; end if;
+end;$verify_receipts$;
 select 'PASS: receipt idempotency, lease concurrency, retries, takeover, payload conflict and grants' as test_result;
