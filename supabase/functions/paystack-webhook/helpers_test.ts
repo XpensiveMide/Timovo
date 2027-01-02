@@ -1,5 +1,6 @@
 import {
-  buildPaystackWebhookIdentity,\n  aggregateProcessedRefunds,
+  buildPaystackWebhookIdentity,
+  aggregateProcessedRefunds,
   canApplyRefundWebhookTransition,
   isConcurrentRefundEventStale,
   matchUniqueRefundRequest,
