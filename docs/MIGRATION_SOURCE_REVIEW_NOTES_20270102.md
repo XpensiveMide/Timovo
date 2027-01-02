@@ -194,3 +194,23 @@ Retain the one-successful-charge guard as a deliberate conservative payout-safet
 ### Decision
 
 Treat the legacy trigger as superseded. Preserve the branch sequence that removes `trg_notify_driver_offer_changes` and installs/maintains the transactional `trg_notify_dispatch_offer_events` path. Do not recreate the legacy trigger, replay either duplicate-prefix historical file independently, or infer that the two notification functions are behaviorally identical. Current-baseline replay must continue to exclude the baseline-present migration. No production change is justified by this source comparison alone.
+
+
+## Review 10 — support-case priority constraint evolution
+
+**Production registry version:** `20261223043319`  
+**Branch migration:** `20261223043500_support_case_audit_and_admin_triage.sql`  
+**Review status:** REQUIRED SCHEMA / RPC VALIDATION ALIGNMENT  
+**Production mutation:** none
+
+### Findings
+
+- The archived production registry source creates the support audit and private-note tables, audit triggers and MFA-protected `admin_triage_support_case` RPC. The RPC explicitly accepts `normal`, `high` and `urgent` priorities.
+- The matching branch migration adds/replaces `support_cases_priority_check` so the table accepts those same three values before creating the audit tables and triage RPC.
+- Without the branch constraint expansion, the RPC could accept `high` but the underlying `support_cases` row constraint could reject it during the update. This is a schema/function consistency issue, not cosmetic drift.
+- The existing `supabase/tests/support_case_triage_test.sql` checks that the live priority constraint includes `high`, that the private notes and audit tables have RLS and no direct anon/authenticated reads, that the RPC grants are correct, and that triage requires MFA and records an internal note/audit event.
+- The read-only production catalog review recorded that the current production priority constraint already allows all three values. The migration is baseline-present and must not be replayed over that current state.
+
+### Decision
+
+Preserve the branch's priority constraint expansion as a required prerequisite for the triage RPC. Keep the migration excluded from current-baseline replay because the production schema already contains the intended three-value constraint. Do not downgrade the RPC to two priority values or remove the test. No production mutation is authorised by this review.
