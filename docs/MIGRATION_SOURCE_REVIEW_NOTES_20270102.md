@@ -71,3 +71,25 @@ Preserve `p_provider_updated_at` in the original historical migration and preser
 ### Decision
 
 Do not overwrite either historical migration and do not delete either town. Reconcile additively in a new forward-only migration after confirming the intended Osun service-town list: preserve the production `Ikire` row, add `Ikirun` as a separate inactive row if it is intended, and retain `Ile-Ife`. All remain inactive until service-area coverage, support and regulatory readiness are approved. This migration is not yet created because the exact product intent for the Ikire/Ikirun distinction has not been confirmed.
+
+
+## Review 4 — FairFare quote object-name drift
+
+**Production registry version:** `20261223013804`  
+**Branch migration:** `20261223013804_fairfare_server_issued_quotes.sql`  
+**Review status:** STRUCTURE AND ACCESS CONTROLS MATCH; OBJECT-NAME DRIFT CONFIRMED  
+**Production mutation:** none
+
+### Findings
+
+- Compared the complete branch migration with the exact archived production registry SQL.
+- Both define `private.fairfare_quotes` with the same columns, types, defaults, nullability, foreign keys, check expressions, RLS enablement, revokes and service-role grant.
+- The only identified differences are the check-constraint name and index name:
+  - Branch: `fairfare_quote_expiry_after_creation`; production archive: `airfare_quote_expiry_after_creation`.
+  - Branch: `fairfare_quotes_driver_booking_expiry_idx`; production archive: `airfare_quotes_driver_booking_expiry_idx`.
+- The names do not change the logical constraint expression or indexed columns. However, PostgreSQL's `CREATE INDEX IF NOT EXISTS` checks the object name, not whether an equivalent index already exists. Applying the branch SQL to a baseline containing the production-named index could therefore create a redundant second index.
+- The current replay manifest classifies this migration as baseline-present and excludes it from current-baseline forward replay. Preserve that exclusion; do not rename live production objects or replay this migration merely to align names.
+
+### Decision
+
+Classify as object-name drift with no identified runtime/schema-rule difference. Keep the production names as they are. Any future clean historical reconstruction may use the historically appropriate source, while current-baseline replay must continue to exclude this baseline-present migration. No corrective production migration is justified by this naming difference alone.
