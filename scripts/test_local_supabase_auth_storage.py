@@ -405,6 +405,7 @@ def main():
     )
     # Mark only this disposable CI city/service pair ready with explicit
     # synthetic fixture notes. This never touches live TIMOVO compliance rows.
+    passenger_id = users["other"]["id"]
     compliance_keys = (
         "legal_authority", "local_permits", "insurance_liability",
         "driver_verification", "vehicle_roadworthiness", "safety_plan",
@@ -427,23 +428,32 @@ def main():
     evidence_values = ", ".join(
         f"('{key}', '{evidence_ids[key]}'::uuid)" for key in compliance_keys
     )
+    object_values = ", ".join(
+        f"('{evidence_ids[key]}'::uuid, 'ci/{evidence_ids[key]}/evidence.pdf')"
+        for key in compliance_keys
+    )
+    object_sql = f"""
+        INSERT INTO storage.objects (id,bucket_id,name,owner,metadata)
+        VALUES {", ".join(
+            f"('{evidence_ids[key]}'::uuid,'service-area-compliance-evidence',"
+            f"'ci/{evidence_ids[key]}/evidence.pdf','{passenger_id}'::uuid,"
+            f"'{{\"mimetype\":\"application/pdf\"}}'::jsonb)"
+            for key in compliance_keys
+        )}
+        ON CONFLICT (id) DO UPDATE SET
+          bucket_id=excluded.bucket_id,name=excluded.name,
+          owner=excluded.owner,metadata=excluded.metadata;
+    """
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c", object_sql],
+        check=True, capture_output=True, text=True, timeout=20
+    )
     evidence_sql = f"""
         WITH city AS (
           SELECT id FROM public.service_cities
           WHERE city='Igbara-Odo' AND state='Ekiti' AND country='Nigeria'
         ), fixture(check_key,evidence_id) AS (
           VALUES {evidence_values}
-        ), objects AS (
-          INSERT INTO storage.objects (id,bucket_id,name,owner,metadata)
-          SELECT evidence_id,'service-area-compliance-evidence',
-                 'ci/' || evidence_id::text || '/evidence.pdf',
-                 '{passenger_id}'::uuid,
-                 '{{"mimetype":"application/pdf"}}'::jsonb
-          FROM fixture
-          ON CONFLICT (id) DO UPDATE SET
-            bucket_id=excluded.bucket_id,name=excluded.name,
-            owner=excluded.owner,metadata=excluded.metadata
-          RETURNING id
         )
         INSERT INTO public.service_area_compliance_evidence (
           id,service_city_id,service_mode,check_key,storage_object_id,
