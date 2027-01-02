@@ -1,11 +1,11 @@
 \set ON_ERROR_STOP on
-create role service_role nologin;
-create role authenticated nologin;
-create role anon nologin;
-create schema auth;
-create schema private;
-create function auth.role() returns text language sql stable
-as $$ select current_setting('request.jwt.claim.role',true) $$;
+do $ begin create role service_role nologin; exception when duplicate_object then null; end $;
+do $ begin create role authenticated nologin; exception when duplicate_object then null; end $;
+do $ begin create role anon nologin; exception when duplicate_object then null; end $;
+create schema if not exists auth;
+create schema if not exists private;
+create or replace function auth.role() returns text language sql stable
+as $ select current_setting('request.jwt.claim.role',true) $;
 \ir ../migrations/20270102000200_paystack_webhook_receipt_inbox.sql
 set role service_role;
 select set_config('request.jwt.claim.role','service_role',false);
