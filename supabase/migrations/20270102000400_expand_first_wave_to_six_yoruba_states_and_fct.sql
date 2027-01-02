@@ -4,26 +4,18 @@
 DO $migration$
 DECLARE
   v_definition text;
-  v_old_state_city text := $old$
-values ('Ekiti'::text,'Ado-Ekiti'::text),('Ondo'::text,'Akure'::text),
-      ('Federal Capital Territory'::text,'Abuja'::text),('Lagos'::text,'Lagos'::text)
-$old$;
-  v_new_state_city text := $new$
-values ('Ekiti'::text,'Ado-Ekiti'::text),('Ondo'::text,'Akure'::text),
+  v_old_state_city text := $old$values ('Ekiti'::text,'Ado-Ekiti'::text),('Ondo'::text,'Akure'::text),
+      ('Federal Capital Territory'::text,'Abuja'::text),('Lagos'::text,'Lagos'::text)$old$;
+  v_new_state_city text := $new$values ('Ekiti'::text,'Ado-Ekiti'::text),('Ondo'::text,'Akure'::text),
       ('Federal Capital Territory'::text,'Abuja'::text),('Lagos'::text,'Lagos'::text),
       ('Ogun'::text,'Abeokuta'::text),('Osun'::text,'Osogbo'::text),
-      ('Oyo'::text,'Ibadan'::text)
-$new$;
-  v_old_city_state text := $old$
-values ('Ado-Ekiti'::text,'Ekiti'::text),('Akure'::text,'Ondo'::text),
-      ('Abuja'::text,'Federal Capital Territory'::text),('Lagos'::text,'Lagos'::text)
-$old$;
-  v_new_city_state text := $new$
-values ('Ado-Ekiti'::text,'Ekiti'::text),('Akure'::text,'Ondo'::text),
+      ('Oyo'::text,'Ibadan'::text)$new$;
+  v_old_city_state text := $old$values ('Ado-Ekiti'::text,'Ekiti'::text),('Akure'::text,'Ondo'::text),
+      ('Abuja'::text,'Federal Capital Territory'::text),('Lagos'::text,'Lagos'::text)$old$;
+  v_new_city_state text := $new$values ('Ado-Ekiti'::text,'Ekiti'::text),('Akure'::text,'Ondo'::text),
       ('Abuja'::text,'Federal Capital Territory'::text),('Lagos'::text,'Lagos'::text),
       ('Abeokuta'::text,'Ogun'::text),('Osogbo'::text,'Osun'::text),
-      ('Ibadan'::text,'Oyo'::text)
-$new$;
+      ('Ibadan'::text,'Oyo'::text)$new$;
   v_old_order text := $old$case c.city when 'Ado-Ekiti' then 1 when 'Akure' then 2 when 'Abuja' then 3 else 4 end$old$;
   v_new_order text := $new$case c.city
       when 'Ado-Ekiti' then 1 when 'Akure' then 2 when 'Abuja' then 3
