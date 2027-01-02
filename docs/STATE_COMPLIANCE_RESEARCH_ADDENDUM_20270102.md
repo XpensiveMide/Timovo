@@ -305,3 +305,28 @@ Official source:
 - Delta recognised COMTOA / daily road-tax statement (reported 17 Jan 2024): https://tribuneonlineng.com/delta-frowns-on-proliferation-of-motorcycle-tricycle-associations/
 - Reported 2024 restricted hours/areas: https://www.asabametro.com/okada-areas-where-delta-state-government-restricted-operations-of-commercial-motorcycles/
 - Federal Ministry of Transportation stakeholder directory: https://transportation.gov.ng/stakeholders/
+
+
+## Adamawa State — official fleet inspection and car-hire charges; motorcycle movement order needs confirmation
+
+**Evidence level:** official Ministry of Transport inspection procedure (signed 1 Dec 2023 and hosted on the state government domain); 2026 tricycle restriction update reported by media; underlying 2021 motorcycle/tricycle Executive Order not yet retrieved in official full text.
+
+- The Adamawa State Ministry of Transport publishes a Vehicle Inspection Certificate (roadworthiness) process for individuals and business fleets under the National Road Traffic Regulations 2012 and Adamawa State Revenue Administration Law 2020. For fleet applications it lists CAC registration evidence; for businesses it lists TCC and TIN; it also lists purchase receipt, customs clearance and proof of ownership. Inspection takes place at the Ministry of Transport Road Traffic Department, No. 20/25 Sir Kashim Ibrahim Way, Jimeta, Yola; the document says inspection within 24 hours of fee payment/document submission and RWC issuance within three hours after a successful inspection.
+- The same Ministry document reproduces published 2020 revenue-law rates: roadworthiness ₦1,250 for cars/mini buses, ₦2,500 for luxury buses, ₦3,750 for commercial lorries/tippers/articulated vehicles and ₦375 for motorcycles; it states commercial vehicles are tested every six months and private vehicles annually. It also lists car-hire service ₦1,000 and a side sticker ₦200 under other commercial vehicle charges. These are the rates printed in the 2023 procedure referencing the 2020 law, not a verified 2027 fee quotation; reconfirm before payment.
+- Adamawa's 2021 Executive Order No. 1 is reported to have restricted movement of motorcycles and tricycles in affected areas for security reasons. A February 2026 Governor's statement adjusted the tricycle restriction in Yola North, Yola South and Girei from 10 p.m.–5 a.m. to 11 p.m.–5 a.m. for Ramadan only. That temporary tricycle adjustment does not establish a change to motorcycle rules or a permanent amendment.
+- In November 2026 the Commissioner for Transport Development was reported to direct illegal motor parks in Yola to close and operators to register with government-recognised parks. This is relevant to any TIMOVO physical staging/dispatch point; it does not by itself establish that app-based door-to-door rides must originate at a motor park.
+- The Federal Ministry of Transportation stakeholder directory identifies the Adamawa Ministry of Commerce & Transport, Yola, as the state counterpart.
+
+**TIMOVO launch controls**
+1. Keep motorcycle passenger rides and parcel delivery OFF until the Ministry and Police provide the full current Executive Order No. 1 of 2021, amendments/revocations, affected areas, hours and written clarification of parcel-only delivery/app dispatch.
+2. For cars, confirm whether the published car-hire service charge and side-sticker process applies to app-based ride-hailing vehicles, and obtain the current fee schedule and any separate operator/platform approval.
+3. For each commercial vehicle, verify current roadworthiness and renewal interval; treat the Ministry's published six-month commercial inspection interval as the documented baseline pending confirmation of any newer circular.
+4. For fleet VIC applications, prepare CAC evidence, TCC/TIN, vehicle purchase receipt, customs clearance and proof of ownership as specified by the Ministry procedure. Do not hardcode the historical fee amounts until revalidated.
+5. Any physical TIMOVO motor park, dispatch centre or staging location in Yola must be checked against the Ministry's current approved-park requirements. Do not assume app-based pickup points are motor parks.
+
+**Sources**
+- Adamawa State Ministry of Transport, Procedure for Vehicle Inspection Certificate (Roadworthiness) for Individuals and Businesses/Fleet, signed 1 Dec 2023: https://adamawastate.gov.ng/wp-content/uploads/2024/11/PROCEDURE-FOR-VEHICLE-INSPECTION-UPDATED-2O23-v2-1-1.pdf
+- Adamawa State Revenue Administration Law 2020, referenced by the Ministry procedure: https://finance.adamawastate.gov.ng/ova_doc/adamawa-state-revenue-administration-law-2020/
+- 2026 Ramadan tricycle restriction update and reference to 2021 Executive Order No. 1: https://newtelegraphng.com/ramadan-fintiri-reviews-night-time-tricycle-restriction/
+- November 2026 Yola illegal motor park directive: https://businessday.ng/news/article/adamawa-to-shut-down-illegal-motor-parks-over-insecurity/
+- Federal Ministry of Transportation stakeholder directory: https://transportation.gov.ng/stakeholders/
