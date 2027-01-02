@@ -182,6 +182,9 @@ assert.match(firstWave,/Ekiti.*biometric registration and obtain a valid riding 
 assert.match(firstWave,/FCTA's official AIITIS portal provides a dedicated E-Hailing Passenger Operator licence/);
 assert.match(firstWave,/separate Goods and Services Transport Operator licence/);
 assert.match(firstWave,/permits are issued through the area councils/);
+assert.match(firstWave,/Courier\/Logistics Services category/);
+assert.match(firstWave,/application, trip and annual fees/);
+assert.match(firstWave,/November 2026 reporting quotes the FCTA Transportation Secretariat/);
 assert.match(firstWave,/2020 guideline and are not treated as current fees/);
 assert.match(firstWave,/CAC incorporation is approved/);
 console.log("TIMOVO seven-market coverage, protected motorcycle parcel booking, regulatory research and authenticated passenger journey checks passed.");
