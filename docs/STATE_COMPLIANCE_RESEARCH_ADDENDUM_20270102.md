@@ -121,3 +121,18 @@ The Rivers State Ministry of Information and Communications reported that the Mi
 
 Official Rivers State Ministry notice (11 December 2026): https://moic.rv.gov.ng/rsg-launches-digital-transport-management-system-to-enhance-security-accountability/  
 Contemporary reporting of the 31 January 2027 deadline: https://www.thisdaylive.com/2026/12/12/rivers-commences-digital-commercial-vehicle-registration-sets-january-deadline/ and https://nairametrics.com/2026/12/21/rivers-state-mandates-digital-registration-for-commercial-vehicles-sets-january-deadline/
+
+
+## Cross River — commercial vehicle registration, inspections and transport levies
+
+Cross River State's official government channels describe a 2027 Motor Ordinance Test (MOT) and parking-permit programme launched through the state traffic-management agency. A separate October 2026 governor's directive restores VIO road operations for statutory vehicle inspection, mechanical safety assessment, driver testing and vehicle documentation, while limiting TRAMRA to traffic management and control. July 2026 state reporting says commercial vehicles are subject to registration and daily operational levies, with exemptions announced for female commercial drivers and qualifying male owner-drivers aged 60 and above. The state Road Traffic Law also requires vehicles used on highways to be registered, licensed and display prescribed identification marks.
+
+**Evidence status:** state-level commercial registration, vehicle inspection and levy administration are evidenced by official government sources. The precise application of MOT, parking permits, daily levies, commercial identification/colour schemes and exemptions to app-based ride-hailing fleets and third-party courier motorbikes requires current written confirmation from the responsible authority. Older reporting of a Calabar commercial-motorcycle ban is not sufficient to establish the current 2027 route map.
+
+**TIMOVO control:** before enabling commercial cars or motorcycle parcel delivery in Cross River, verify vehicle registration/licensing and roadworthiness with VIO; obtain the applicable commercial operator/vehicle registration and identification from the current responsible transport authority; and confirm whether 2027 MOT, parking permits or daily operational tickets apply to each TIMOVO service class. Do not collect or pass through state levies until the legal basis, amount, payment channel and exemption handling are confirmed. Keep Calabar motorcycle delivery geofenced OFF until the current ban/restriction status and any delivery exemptions are confirmed in writing. Never assume an exemption for a particular driver demographic applies to TIMOVO or the vehicle owner without checking the exact rule.
+
+Official sources:
+- Cross River State Ministry of Information, 5 December 2026, 2027 MOT and parking permits: https://news.crossriverstate.gov.ng/criver-unveils-2027-mot-parking-permits/
+- Cross River State Ministry of Information, 14 October 2026, VIO/TRAMRA division of responsibilities: https://www.news.crossriverstate.gov.ng/gov-otu-restores-vio-road-operations-defines-tramras-role/
+- Cross River State Ministry of Information, 21 July 2026, registration/levy policy and announced exemptions: https://news.crossriverstate.gov.ng/gov-otu-exempts-female-commercial-drivers-elderly-men-from-transport-levies/
+- Cross River State Road Traffic Law (official state law repository): https://crsida.crossriverstate.gov.ng/CRS%20Laws%202004%20Vol%206_120056.pdf
