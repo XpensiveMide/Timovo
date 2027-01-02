@@ -11152,7 +11152,8 @@ document.getElementById("publicApplyDriver").addEventListener("click",async()=>{
  await loadDriverDashboard();
 });
 
-document.getElementById("shareDriverOpportunity").addEventListener("click",async()=>{
+const shareDriverOpportunityButton=document.getElementById("shareDriverOpportunity");
+if(shareDriverOpportunityButton)shareDriverOpportunityButton.addEventListener("click",async()=>{
  const shareText="TIMOVO is welcoming car, motorcycle, van and truck drivers across Nigeria, including university cities and campus towns in all 36 states and the FCT. Choose your actual operating town. Driver identity, licence and vehicle documents are checked before approval. New areas remain coming soon until local operations are activated. Apply or learn more: https://timovo.pages.dev";
  const status=document.getElementById("driverShareStatus");
  const button=document.getElementById("shareDriverOpportunity");
