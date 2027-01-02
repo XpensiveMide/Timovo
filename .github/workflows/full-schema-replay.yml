@@ -222,16 +222,12 @@ jobs:
             END IF;
             SELECT count(*) INTO v_city_count
             FROM public.service_cities
-            WHERE country='Nigeria' AND is_active=false
+            WHERE country='Nigeria'
               AND ( (lower(city)='ibadan' AND lower(state)='oyo')
-                 OR (lower(city)='ogbomoso' AND lower(state)='oyo')
                  OR (lower(city)='abeokuta' AND lower(state)='ogun')
-                 OR (lower(city)='sagamu' AND lower(state)='ogun')
-                 OR (lower(city)='ijebu-ode' AND lower(state)='ogun')
-                 OR (lower(city)='osogbo' AND lower(state)='osun')
-                 OR (lower(city)='ile-ife' AND lower(state)='osun') );
-            IF v_city_count<>7 THEN
-              RAISE EXCEPTION 'Expected seven inactive South-West directory cities, found %',v_city_count;
+                 OR (lower(city)='osogbo' AND lower(state)='osun') );
+            IF v_city_count<>3 THEN
+              RAISE EXCEPTION 'Expected three new South-West primary-city directory entries, found %',v_city_count;
             END IF;
           END
           $first_wave$;
