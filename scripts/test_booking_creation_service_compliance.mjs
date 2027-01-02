@@ -1,0 +1,14 @@
+import fs from "node:fs";
+import assert from "node:assert/strict";
+const root=new URL("../",import.meta.url);
+const migration=fs.readFileSync(new URL("supabase/migrations/20270102000100_block_booking_creation_without_service_compliance.sql",root),"utf8");
+const app=fs.readFileSync(new URL("index.html",root),"utf8");
+assert.match(migration,/create or replace function private\.timovo_guard_booking_creation_service_area\(\)/i);
+assert.match(migration,/before insert on public\.bookings/i);
+assert.match(migration,/private\.timovo_service_area_dispatch_approved\(/);
+assert.match(migration,/v_mode := 'car_ride'/);
+assert.match(migration,/v_mode := 'motorcycle_parcel'/);
+assert.match(migration,/revoke all on function private\.timovo_guard_booking_creation_service_area\(\)[\s\S]*?from public, anon, authenticated/i);
+assert.match(app,/customer_create_motorcycle_parcel_booking/);
+assert.match(app,/db\.from\("bookings"\)\.insert\(booking\)/);
+console.log("TIMOVO booking creation service-area compliance contract passed.");
