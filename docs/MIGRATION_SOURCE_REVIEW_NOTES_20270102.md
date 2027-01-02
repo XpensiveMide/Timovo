@@ -259,3 +259,22 @@ Retain the terminal `rejected` state as a valid future approval outcome, but do 
 ### Decision
 
 Retain the branch correction and its generated-column regression test. Do not restore the production INSERT form. Because the migration is already represented in the production baseline and its historical replay could reintroduce the defect, do not replay it independently. The forward-only reconciliation path must retain the corrected recorder definition. Keep live driver payouts locked until the complete payout workflow, provider event ordering, reversal handling, refund concurrency and end-to-end Paystack verification are independently passed and explicitly approved. No production SQL or transfer was executed.
+
+
+## Review 13 — support-case booking ownership error SQLSTATE
+
+**Production registry version:** `20261214082559`  
+**Branch migration:** `20261215190000_create_secure_support_case_center.sql`  
+**Review status:** AUTHORIZATION ERROR-CODE CLARIFICATION; NO POLICY CHANGE
+
+### Findings
+
+- The archived production function `customer_open_support_case` rejects a booking attachment when the booking does not exist or belongs to neither the authenticated customer nor driver. The branch retains the same ownership predicate and rejection message, and explicitly sets PostgreSQL SQLSTATE `42501` (insufficient privilege) on that rejection.
+- The branch does not widen access, alter the ownership test, or change the authenticated role required to call the function. The function remains a security-definer RPC with its existing checks.
+- The current `index.html` support/dispute caller displays `error.message` with a generic fallback and does not branch on SQLSTATE or depend on the prior database error code.
+- The change therefore makes the denial machine-classifiable as an authorization failure without changing the authorization decision or user-facing message. It is a narrow correctness improvement.
+- Other differences in the migration are formatting/statement grouping; the reviewed authorization delta is the explicit SQLSTATE.
+
+### Decision
+
+Retain the explicit `42501` authorization SQLSTATE. No client compatibility change is required based on the inspected caller. The migration is baseline-present and must not be replayed independently over current production. No production change was made.
