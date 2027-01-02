@@ -130,12 +130,8 @@ ALTER TABLE public.service_area_compliance_evidence
 DO $migration$
 DECLARE
   v_definition text;
-  v_old text := $old$
-p_check_key not in ('legal_authority','local_permits','insurance_liability','driver_verification','vehicle_roadworthiness','safety_plan','emergency_response','customer_support')
-$old$;
-  v_new text := $new$
-p_check_key not in ('legal_authority','state_transport_operator_approval','nipost_courier_license','local_permits','insurance_liability','driver_verification','vehicle_roadworthiness','safety_plan','emergency_response','customer_support')
-$new$;
+  v_old text := $old$p_check_key not in ('legal_authority','local_permits','insurance_liability','driver_verification','vehicle_roadworthiness','safety_plan','emergency_response','customer_support')$old$;
+  v_new text := $new$p_check_key not in ('legal_authority','state_transport_operator_approval','nipost_courier_license','local_permits','insurance_liability','driver_verification','vehicle_roadworthiness','safety_plan','emergency_response','customer_support')$new$;
 BEGIN
   v_definition:=pg_get_functiondef(
     'public.admin_register_service_area_compliance_evidence(uuid,text,text,text,text,text,text,date,date)'::regprocedure
