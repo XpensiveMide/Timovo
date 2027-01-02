@@ -218,3 +218,39 @@ Sources:
 - Kogi State Government, 13 June 2026: https://kogistate.gov.ng/kogi-government-bans-okada-operations-in-bunu-hinterlands-restricts-night-travel-and-fuel-sales-to-combat-insecurity/
 - Kogi State Ministry of Information and Communications, 2 July 2026 security protocol: https://kogistate.gov.ng/kogi-state-security-protocol/
 - Federal Ministry of Information and National Orientation report of the state announcement: https://fmino.gov.ng/kogi-government-bans-okada-operations-in-bunu-hinterlands-bans-night-travel-on-state-roads-after-7pm-shuts-markets-and-restricts-fuel-sales-to-cut-off-bandits-supply-network/
+
+
+## Nationwide baseline — separate federal, state and local approvals
+
+These requirements apply across the state-by-state register and must be modelled as separate approval layers rather than a single generic "driver verified" flag.
+
+### Driver licence verification (FRSC)
+
+FRSC publishes approved driver-licence centres across all 36 states and the FCT. TIMOVO must verify the driver's licence against the appropriate official process and retain licence class, issuing/verification evidence, expiry date and verification timestamp. A valid driver's licence is not a state commercial-operator permit, vehicle roadworthiness certificate, insurance policy or courier licence.
+
+Official directory: https://www.frsc.gov.ng/commands/driver-license-centers/ and the National Vehicle Identification Scheme/approved centres: https://nvis.frsc.gov.ng/Home/approvecenter
+
+### Vehicle registration and roadworthiness (state motor-vehicle authorities)
+
+The FRSC/NVIS approved-centre directory identifies state Board of Internal Revenue/motor-licensing offices and state motor-vehicle administration locations throughout the federation. TIMOVO must verify registration, proof of ownership where applicable, number plate, vehicle class and roadworthiness through the relevant state authority; do not use an FRSC driving-licence centre as proof that a vehicle's commercial permit is approved. The responsible state office and any commercial/hackney/route permits remain state-specific.
+
+### Third-party courier and logistics (NIPOST CLRD)
+
+NIPOST CLRD states that operators offering courier, express-delivery or logistics services to third parties for a fee require the licence category matching their geographic scope. A national licence covers nationwide operations; a regional licence is limited to the relevant geopolitical zone. The Special SME category is only for a non-courier primary business delivering its own goods to its own customers with no more than five motorcycles; it does not authorise third-party courier/logistics services for a fee. Licences are valid for one year and renew annually. NIPOST's published service-level schedule currently lists ₦3,000,000 for a national licence, ₦2,000,000 for a regional licence and ₦250,000 for Special SME, with annual renewal fees listed separately. Fees and eligibility must be reconfirmed with CLRD before any application or budget decision.
+
+**TIMOVO classification:** because TIMOVO intends to connect independent senders/customers with third-party delivery riders and provide logistics services for a fee, do not classify it as own-goods Special SME based solely on having a small initial rider fleet. Obtain written CLRD confirmation of the correct licence scope (national versus regional) and current application prerequisites. A regional licence is not authority to operate outside its zone; a national licence does not replace state rider, vehicle or route permits.
+
+Official sources:
+- NIPOST CLRD licence categories and validity: https://clrd.nipost.gov.ng/license-categories
+- NIPOST CLRD published fees/service levels: https://clrd.nipost.gov.ng/sla
+- NIPOST service provision standards and regional zones: https://nipost.gov.ng/service-provision-standards/
+
+
+## Enugu — official Ministry of Transport service channel identified
+
+Enugu State operates an official Ministry of Transport portal describing a Smart Transport Program with digitised Ministry processes, e-payment and traffic management. It lists the Ministry's office at No. 5 FSP Avenue, Independence Layout, Enugu, phone 07040244022 and an official contact email. The portal is evidence of the responsible state Ministry and its digital service channel; it does not by itself establish a ride-hailing operator permit, motorcycle courier permit, fees, routes or operating-hour rules.
+
+**TIMOVO control:** before activating Enugu, request the Ministry's current written classification for app-based passenger ride-hailing, motorcycle parcel courier and commercial vehicles; obtain the current forms, legal basis, required driver/vehicle/insurance documents, operating zones/hours, permit validity and official payment channel. Keep motorcycle delivery and commercial ride-hailing activation pending until those service-specific rules are documented. Do not infer approval from portal registration alone.
+
+Official source:
+- Enugu State Ministry of Transport official portal: https://etransport.enugustate.gov.ng/
