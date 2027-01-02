@@ -78,3 +78,14 @@ The Lagos State Government's own Traffic Management Solutions portal hosts an ex
 Official Lagos government excerpt: https://tms.lagosstate.gov.ng/docs/TrafficLawsupdated.pdf  
 Official Lagos State resource page listing the law excerpt: https://lagosstate.gov.ng/resources/  
 Lagos State Road Traffic Law source: https://lagosstatemoj.org/wp-content/uploads/2020/12/Lagos-State-Road-Traffic-Law.pdf
+
+
+## National — NIPOST licensing classification for TIMOVO's third-party delivery marketplace
+
+The current NIPOST Courier & Logistics Regulatory Department website states that any individual or company operating courier, express-delivery or logistics services in Nigeria requires a valid CLRD licence, regardless of business size or transport mode. It also states that CAC registration or another government permit does not replace the CLRD licence. The official licence-category page describes the Special SMEs category as limited to a business delivering its **own goods to its own customers**, with no authority to provide courier/logistics services to third parties for a fee; it is limited to one state and a maximum of five motorcycles. The National category is for nationwide operations and requires operational offices, secured infrastructure and warehouses in at least six states, one in each geopolitical zone. The Regional category is limited to one geopolitical zone and requires a verifiable office in that zone. Licences are valid for one year and renewed annually.
+
+**TIMOVO control:** do not classify TIMOVO's third-party parcel marketplace as a Special SME merely because it starts with a small fleet. The service model appears to require an appropriate courier/logistics operator licence; the exact category (State/FCT, Regional or National) must be confirmed with CLRD in writing against TIMOVO's platform/agency model and actual delivery footprint. Do not activate parcel delivery in any state until the company licence and any applicable state-level permits are approved. Do not advertise nationwide parcel coverage under a state/regional licence. Record licence category, territorial scope, office/infrastructure evidence, effective dates and renewal deadline as hard launch gates.
+
+Official CLRD licensing explanation: https://clrd.nipost.gov.ng/courier-license  
+Official CLRD licence categories: https://clrd.nipost.gov.ng/license-categories  
+Courier & Logistics Services (Operations) Regulations 2020: https://nipost.gov.ng/wp-content/uploads/2025/08/CLRD-REGULATION-2020.pdf
