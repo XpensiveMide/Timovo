@@ -517,5 +517,5 @@ Official source:
 - Akwa Ibom State Government, TIKIT terms and conditions (effective 1 June 2026; Ministry-supervised transport compliance platform): https://tikit.akwaibomstate.gov.ng/terms-conditions
 - State Transport Commissioner's 11 June 2026 explanation of Uyo restrictions and courier special permits: https://dailypost.ng/2026/06/11/ban-on-motorcycles-in-uyo-metropolis-still-in-force-commissioner/ (secondary report quoting the Commissioner).
 - Akwa Ibom House of Assembly resolution on unregistered dispatch riders, 13 June 2026: https://www.channelstv.com/2026/06/13/akwa-ibom-assembly-orders-crackdown-on-unregistered-dispatch-riders/.
-- NLC petition and disputed ₦100,000 fee; report also quotes Transport Commissioner: https://www.premiumtimesng.com/regional/south-south-regional/800012-akwa-ibom-labour-union-threatens-protest-over-n100000-dispatch-riders-fee.html (verify current official fee before payment).
+- NLC petition and disputed ₦100,000 fee; report also quotes Transport Commissioner: https://www.premiumtimesng.com/regional/south-south-regional/894035-nlc-threatens-protest-in-akwa-ibom-gives-reasons.html (verify current official fee before payment).
 - State Government notice for commercial tricycle/bus registration and QR codes: https://akwaibomstate.gov.ng/mandatory-registration-of-tricycles-buses-gov-eno-extends-deadline-to-september-30/.
