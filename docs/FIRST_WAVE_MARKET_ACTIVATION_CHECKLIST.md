@@ -23,6 +23,34 @@ Both core service lines are prepared for each market:
 
 Preparation can proceed in parallel. Activation remains sequential and city/service-specific. Ado-Ekiti remains the first controlled pilot candidate; the other markets must not be represented as launch-ready.
 
+## New regulatory findings for the expanded first wave — 2 January 2027
+
+### NIPOST CLRD — motorcycle parcel delivery / Express
+
+- CLRD's current published categories define a Regional licence as permission to operate within one geopolitical zone, restricted to states in that zone. The six Yoruba-majority states in this plan are all in the South-West zone, so a South-West Regional licence is the matching geography for those six states, subject to CLRD confirming TIMOVO's exact operating model and licence conditions in writing.
+- Abuja FCT is in the North-Central zone and is outside a South-West Regional licence. The published National category covers all states nationwide. A State/Special SME licence is expressly limited to a business delivering its own products to its own customers with no more than five motorbikes; it does not authorise a third-party courier platform charging customers. Therefore do not assume a regional licence plus an SME licence can authorise TIMOVO's third-party parcel marketplace in Abuja. Ask CLRD whether the intended seven-market scope requires a National licence, or whether it will approve another written licensing arrangement.
+- CLRD's published new-licence fees list National at ₦3,000,000 and Regional at ₦2,000,000. These are regulatory fees, not a recommendation to pay now. Do not initiate payment until CAC incorporation is approved, the business objects and supporting documents are correct, and CLRD has confirmed the required category in writing.
+- CLRD states that a valid courier/logistics licence is required regardless of business size or mode of transport; CAC registration alone or another government permit is not a substitute. The application checklist includes incorporation certificate with courier/logistics business object, office/warehouse evidence, business plan, goods-in-transit insurance, minimum share capital/bond evidence and sample courier documents. The licence is annual.
+- Official references:
+  - https://clrd.nipost.gov.ng/license-categories
+  - https://clrd.nipost.gov.ng/courier-license
+  - https://clrd.nipost.gov.ng/license-application
+  - https://nipost.gov.ng/wp-content/uploads/2025/08/CLRD-REGULATION-2020.pdf
+
+**Release gate:** TIMOVO Express / third-party parcel delivery stays disabled in every market until CAC incorporation is approved, the appropriate CLRD licence is issued, and all local rider, vehicle, insurance, route and service-area requirements are separately approved.
+
+### State transport controls — confirmed items requiring immediate follow-up
+
+- **Osun (Osogbo):** The Osun State Government announced that the Osun State Integrated Transport, Traffic and Park Management System Law, 2026 covers commercial taxis/cars and ride-hailing/digital transport operators, and ordered compulsory electronic enrolment of operators and vehicles. Its December 2026 notice says enrolment is underway and identifies official driver and vehicle enrolment portals. Before any Osun car-ride or motorcycle activity, obtain the current statutory text, transitional deadline, applicable operator/vehicle permits, levy schedule and confirmation of how app-based dispatch operators must enrol. Do not assume a driver's enrolment alone is sufficient for TIMOVO.
+  - https://www.osunstate.gov.ng/2026/12/osun-government-constitutes-state-transport-and-traffic-management-committee-appoints-state-and-zonal-park-management-executives-announces-compulsory-enrolment-of-commercial-transport-operators-and/
+  - https://www.osunstate.gov.ng/2026/12/governor-adeleke-directs-immediate-commencement-of-electronic-enrolment-of-commercial-transport-operators-and-vehicles-across-osun-state/
+- **Ondo (Akure):** The Ondo State Government services portal lists a Public Transport Permit for operating commercial transportation within the state. Confirm with the Ministry of Transportation which operator, vehicle and driver permits apply to app-based car rides, and whether separate rules apply to motorcycle parcel couriers.
+  - https://ondostate.gov.ng/services
+- **Ekiti (Ado-Ekiti):** Apply the existing state motorcycle biometric registration/riding-permit and vehicle-inspection requirements documented below; confirm any additional platform/operator approval and commercial passenger-car permits in writing.
+- **Lagos, Ogun and Oyo:** The exact current e-hailing operator, commercial vehicle, driver, park/route and motorcycle delivery requirements remain to be verified with each State Ministry of Transportation and relevant licensing/VIO authorities. No assumption of exemption is permitted.
+
+The official Osun and Ondo findings are state-specific; they do not establish the requirements for the other five markets. Maintain separate evidence records for each state and each service mode.
+
 ## Ado-Ekiti — first pilot
 
 ### Confirmed public regulatory information
