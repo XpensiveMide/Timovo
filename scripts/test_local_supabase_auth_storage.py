@@ -1002,33 +1002,24 @@ def main():
          f"OR driver_id IN ({synthetic_ids});"],
         check=True, capture_output=True, text=True, timeout=20
     )
-    # Remove synthetic compliance evidence before deleting Auth users. The
-    # uploaded_by/reviewed_by foreign keys intentionally preserve real audit
-    # history; only this disposable test's own evidence and Storage metadata
-    # are removed here.
-    evidence_fixture_ids = ", ".join(
-        f"'{evidence_ids[key]}'" for key in compliance_keys
-    )
+    # Remove only this run's synthetic compliance evidence before deleting
+    # Auth users. The audit foreign keys remain intact; Storage metadata must
+    # be deleted through the Storage API, never by direct SQL.
+    evidence_object_paths = [
+        f"ci/{evidence_ids[key]}/evidence.pdf" for key in compliance_keys
+    ]
     subprocess.run(
         ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
          f"DELETE FROM public.service_area_compliance_evidence "
          f"WHERE uploaded_by IN ({synthetic_ids}) OR reviewed_by IN ({synthetic_ids}); "
-         f"DELETE FROM storage.objects WHERE bucket_id='service-area-compliance-evidence' "
-         f"AND id IN ({evidence_fixture_ids}); "
          f"DELETE FROM public.vehicle_verification_documents WHERE driver_id IN ({synthetic_ids}); "
          f"DELETE FROM public.driver_verification_documents WHERE driver_id IN ({synthetic_ids}); "
          f"DELETE FROM public.driver_presence WHERE driver_id IN ({synthetic_ids});"],
         check=True, capture_output=True, text=True, timeout=20
     )
-    # Compliance evidence intentionally retains uploader/reviewer and Storage
-    # foreign keys. Remove only this run's synthetic evidence before its users.
-    evidence_id_list = ", ".join(f"'{value}'" for value in evidence_ids.values())
-    subprocess.run(
-        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
-         f"DELETE FROM public.service_area_compliance_evidence "
-         f"WHERE id IN ({evidence_id_list}); "
-         f"DELETE FROM storage.objects WHERE id IN ({evidence_id_list});"],
-        check=True, capture_output=True, text=True, timeout=20
+    request(
+        "DELETE", f"{api}/storage/v1/object/service-area-compliance-evidence",
+        service_headers, {"prefixes": evidence_object_paths}, expected={200}
     )
     for role in ("admin", "driver", "other", "observer", "session"):
         request(
