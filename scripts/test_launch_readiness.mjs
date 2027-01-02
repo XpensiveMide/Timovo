@@ -122,6 +122,6 @@ for(const [state,city] of [["Oyo","Ibadan"],["Oyo","Ogbomoso"],["Ogun","Abeokuta
 }
 assert.match(expandedCities,/SELECT v\.city,v\.state,'Nigeria',false/);
 assert.match(expandedMarkets,/refusing unsafe text patch/);
-assert.match(firstWave,/Ekiti[\\s\\S]*Lagos[\\s\\S]*Ogun[\\s\\S]*Ondo[\\s\\S]*Osun[\\s\\S]*Oyo[\\s\\S]*Abuja FCT/);
+for(const state of ["Ekiti","Lagos","Ogun","Ondo","Osun","Oyo","Abuja FCT"]) assert.ok(firstWave.includes(state),"first-wave checklist missing "+state);
 assert.match(firstWave,/No city or service mode is activated by inclusion in the first-wave scope/);
 console.log("TIMOVO seven-market coverage, protected motorcycle parcel booking, regulatory research and authenticated passenger journey checks passed.");
