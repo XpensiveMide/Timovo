@@ -41,6 +41,13 @@ BEGIN
     RAISE EXCEPTION 'Current NIPOST courier licence evidence should pass expiry evaluation';
   END IF;
 
+  IF private.timovo_service_area_evidence_current(
+       v_city_id,'motorcycle_parcel','nipost_courier_license',
+       '{"status":"approved","evidence_id":"11111111-1111-4111-8111-111111111111","valid_until":"2999-12-31"}'::jsonb
+     ) THEN
+    RAISE EXCEPTION 'A licence approval without a verified city/service-bound evidence row must fail closed';
+  END IF;
+
   IF has_function_privilege('anon','private.timovo_compliance_evidence_current(text,jsonb)','EXECUTE')
      OR has_function_privilege('authenticated','private.timovo_compliance_evidence_current(text,jsonb)','EXECUTE') THEN
     RAISE EXCEPTION 'Internal compliance evidence expiry helper must not be executable by client roles';
