@@ -29,6 +29,7 @@ assert.ok(iosWorkflow.includes('runs-on: macos-15'));
 assert.ok(iosWorkflow.includes('npx cap add ios'));
 assert.ok(iosWorkflow.includes('npx cap sync ios'));
 assert.ok(iosWorkflow.includes('pod install --project-directory=ios/App'),'iOS CI must install CocoaPods modules before compiling Swift Capacitor imports');
+assert.ok(iosWorkflow.includes('-workspace ios/App/App.xcworkspace'),'iOS build must use the CocoaPods-integrated Xcode workspace');
 assert.ok(iosWorkflow.includes('xcodebuild'));
 assert.ok(iosWorkflow.includes('CODE_SIGNING_ALLOWED=NO'),'iOS compatibility CI must not require paid distribution signing');
 assert.ok(iosWorkflow.includes('scripts/prepare_native_ios.mjs'));
