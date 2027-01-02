@@ -18,7 +18,7 @@ checks = {
     "public driver CTA opens account creation for new applicants": bool(re.search(r'getElementById\("publicApplyDriver"\)\?\.addEventListener\("click",async\(\)=>\{[\s\S]*?if\(!currentUser\)\{[\s\S]*?sessionStorage\.setItem\("timovo_driver_application_intent","1"\)[\s\S]*?setAuthMode\("signup"\)', source)),
     "public driver CTA resumes the separate application after signup": 'resumeDriverApplication=role==="passenger"&&sessionStorage.getItem("timovo_driver_application_intent")==="1"' in source,
     "public driver CTA does not route applicants into the AI guide": (
-        bool(re.search(r'getElementById\("publicApplyDriver"\)\.addEventListener\("click",async\(\)=>\{[\s\S]*?\}\);', source))
+        bool(re.search(r'getElementById\("publicApplyDriver"\)\?\.addEventListener\("click",async\(\)=>\{[\s\S]*?\}\);', source))
         and "openAi" not in source[source.find('getElementById("publicApplyDriver")?.addEventListener'):source.find('getElementById("publicApplyDriver")?.addEventListener')+2200]
     ),
 }
