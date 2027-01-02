@@ -111,4 +111,17 @@ assert.match(motorcycleParcelMigration,/insert into public\.bookings/);
 assert.match(motorcycleParcelMigration,/insert into public\.booking_parcel_specs/);
 assert.match(motorcycleParcelMigration,/insert into public\.booking_parcel_recipient_contacts/);
 
-console.log("TIMOVO launch readiness, four-market coverage, protected motorcycle parcel booking, regulatory research and authenticated passenger journey checks passed.");
+const expandedMarkets=fs.readFileSync(new URL("supabase/migrations/20270102000400_expand_first_wave_to_six_yoruba_states_and_fct.sql",root),"utf8");
+const expandedCities=fs.readFileSync(new URL("supabase/migrations/20270102000500_add_yoruba_first_wave_city_directory_entries.sql",root),"utf8");
+const firstWave=fs.readFileSync(new URL("docs/FIRST_WAVE_MARKET_ACTIVATION_CHECKLIST.md",root),"utf8");
+for(const [state,city] of [["Ekiti","Ado-Ekiti"],["Lagos","Lagos"],["Ogun","Abeokuta"],["Ondo","Akure"],["Osun","Osogbo"],["Oyo","Ibadan"],["Federal Capital Territory","Abuja"]]) {
+  assert.ok(expandedMarkets.includes("('"+state+"'::text,'"+city+"'::text)"),"missing first-wave market "+state);
+}
+for(const [state,city] of [["Oyo","Ibadan"],["Oyo","Ogbomoso"],["Ogun","Abeokuta"],["Ogun","Sagamu"],["Ogun","Ijebu-Ode"],["Osun","Osogbo"],["Osun","Ile-Ife"]]) {
+  assert.ok(expandedCities.includes("('"+city+"','"+state+"')"),"missing directory city "+city);
+}
+assert.match(expandedCities,/SELECT v\.city,v\.state,'Nigeria',false/);
+assert.match(expandedMarkets,/refusing unsafe text patch/);
+assert.match(firstWave,/Ekiti[\\s\\S]*Lagos[\\s\\S]*Ogun[\\s\\S]*Ondo[\\s\\S]*Osun[\\s\\S]*Oyo[\\s\\S]*Abuja FCT/);
+assert.match(firstWave,/No city or service mode is activated by inclusion in the first-wave scope/);
+console.log("TIMOVO seven-market coverage, protected motorcycle parcel booking, regulatory research and authenticated passenger journey checks passed.");
