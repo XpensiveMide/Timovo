@@ -1,0 +1,17 @@
+name: TIMOVO driver activation readiness regression
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "supabase/migrations/**"
+      - "scripts/check-driver-activation-readiness.py"
+      - ".github/workflows/driver-activation-readiness.yml"
+permissions:
+  contents: read
+jobs:
+  activation-readiness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check approval, vehicle, service-area and pilot readiness gates
+        run: python3 scripts/check-driver-activation-readiness.py

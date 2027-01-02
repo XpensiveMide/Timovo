@@ -1,0 +1,20 @@
+name: TIMOVO passenger offer dispatch-readiness regression
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "supabase/migrations/20261230210000_require_dispatch_readiness_for_passenger_offer_summary.sql"
+      - "scripts/test_passenger_offer_dispatch_readiness.mjs"
+      - ".github/workflows/passenger-offer-dispatch-readiness.yml"
+permissions:
+  contents: read
+jobs:
+  passenger-offer-readiness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify passenger offer readiness and stale-acceptance handling
+        run: node scripts/test_passenger_offer_dispatch_readiness.mjs

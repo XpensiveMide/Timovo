@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.admin_set_driver_verification(uuid, text) FROM anon, authenticated;

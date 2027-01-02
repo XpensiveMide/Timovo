@@ -1,14 +1,16 @@
 # TIMOVO Paystack payment and refund test / release plan
 
 Status: preparation only. This document does not authorize production changes.
+Last reviewed: 28 December 2026.
 
 ## Current release boundary
 
-- Keep all payment changes on `feat/vehicle-verification-foundation` until reviewed.
-- Do not merge PR #2, apply migrations, deploy Edge Functions, configure a live Paystack webhook, or initiate a refund without explicit approval.
-- TIMOVO currently has no dedicated Supabase staging project/branch. EquipMarket is a separate production project and must not be repurposed as staging.
-- The refund reconciliation migration `202612100014_paystack_refund_reconciliation.sql` must be tested against a non-production database before it is applied to production.
-- The webhook and migration are source changes only until those steps are deliberately completed.
+- Payment and payout implementation is being reviewed in TIMOVO PR #136 on branch `product/complete-workspace-structure`.
+- Do not merge PR #136, apply migrations, deploy Supabase Edge Functions, change Cloudflare Pages production, configure a live Paystack webhook, initiate a refund, or send a driver payout without the user's separate explicit approval for that action.
+- No dedicated TIMOVO Supabase staging project/branch is confirmed in the current build record. Verify the actual environment before testing; never use the EquipMarket project as TIMOVO staging.
+- New payment, refund and payout code remains source-only until deliberately deployed to an isolated test environment and verified.
+- Do not use Netlify previews or Netlify deployment workflows for TIMOVO. The intended hosting workflow is Cloudflare Pages.
+
 
 ## Test environment prerequisites
 
@@ -67,7 +69,7 @@ These automated tests validate helper/API-response contracts; they do not execut
 - [ ] Verify the Edge Function's configured signature scheme matches the actual webhook signature headers in the test account.
 - [ ] Confirm payment/refund status transitions with the product owner and support process.
 - [ ] Confirm monitoring and manual reconciliation steps for provider/API outages.
-- [ ] Obtain explicit approval to merge PR #2.
+- [ ] Obtain explicit approval to merge TIMOVO PR #136.
 - [ ] Obtain separate explicit approval before applying migrations to production.
 - [ ] Obtain separate explicit approval before deploying Edge Functions or changing Paystack live webhook settings.
 - [ ] Perform a controlled live smoke test only after all prior gates pass; no live refund should be used as a casual test.

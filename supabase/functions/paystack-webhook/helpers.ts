@@ -28,7 +28,11 @@ export async function verifyPaystackSignature(
   const modern = headers.get("Paystack-Signature");
   const legacy = headers.get("x-paystack-signature");
 
-  if (modern && webhookSecret) {
+  if (modern) {
+    // Never downgrade to the legacy signature when a modern signature header
+    // is present. A missing modern secret is a configuration failure, not a
+    // reason to accept a different signature scheme on the same request.
+    if (!webhookSecret) return false;
     const parts = modern.split(",");
     const timestamp = parts.find((p) => p.startsWith("t="))?.slice(2);
     const signatures = parts.filter((p) => p.startsWith("v1=")).map((p) => p.slice(3).split(":").pop() ?? "");
@@ -275,6 +279,28 @@ export function parseRefundWebhookAmount(
   return parsed;
 }
 
+
+const REFUND_WEBHOOK_TRANSITIONS: Record<string, string[]> = {
+  requested: ["pending", "processing", "needs_attention", "failed", "processed"],
+  approved: ["pending", "processing", "needs_attention", "failed", "processed"],
+  processing: ["needs_attention", "failed", "processed"],
+  pending: ["processing", "needs_attention", "failed", "processed"],
+  needs_attention: ["processing", "failed", "processed"],
+  failed: ["processed"],
+  processed: [],
+};
+
+/** Processed is terminal; duplicate events for the same state remain idempotently acceptable. */
+export function canApplyRefundWebhookTransition(currentStatus: string, nextStatus: string): boolean {
+  return currentStatus === nextStatus ||
+    (REFUND_WEBHOOK_TRANSITIONS[currentStatus] ?? []).includes(nextStatus);
+}
+
+/** True when a compare-and-set loser is now a duplicate or stale event. */
+export function isConcurrentRefundEventStale(currentStatus: string, nextStatus: string): boolean {
+  return currentStatus === nextStatus || !canApplyRefundWebhookTransition(currentStatus, nextStatus);
+}
+
 export function matchUniqueRefundRequest(
   rows: Array<{id:string;status:string;amount:number;provider_refund_id:string|null}>,
   amountKobo: number,
@@ -292,4 +318,47 @@ export function matchUniqueRefundRequest(
         (allowMissingProviderId && row.provider_refund_id == null))
   );
   return matches.length === 1 ? matches[0] : null;
+}
+
+
+export type PaystackWebhookIdentity = {
+  idempotencyKey: string;
+  resourceReference: string;
+};
+
+export function buildPaystackWebhookIdentity(
+  environment: "test" | "live",
+  eventName: string,
+  data: Record<string, unknown>,
+  payloadSha256: string,
+): PaystackWebhookIdentity | null {
+  const supported = new Set([
+    "charge.success",
+    "transfer.success", "transfer.failed", "transfer.reversed",
+    "refund.pending", "refund.processing", "refund.needs-attention",
+    "refund.failed", "refund.processed",
+  ]);
+  if (!supported.has(eventName) || !/^[a-f0-9]{64}$/.test(payloadSha256)) return null;
+
+  let resourceReference = "";
+  if (eventName === "charge.success" || eventName.startsWith("transfer.")) {
+    resourceReference = String(data.reference ?? "").trim();
+  } else {
+    const refundIdentity = data.id ?? data.refund_reference ?? data.reference;
+    if (refundIdentity != null && String(refundIdentity).trim()) {
+      resourceReference = "refund:" + String(refundIdentity).trim();
+    } else {
+      const transaction = data.transaction_reference ??
+        (typeof data.transaction === "object" && data.transaction !== null
+          ? (data.transaction as Record<string, unknown>).reference
+          : undefined) ?? "unknown";
+      resourceReference = "refund-fallback:" + String(transaction) + ":" +
+        String(data.amount ?? "unknown") + ":" + payloadSha256;
+    }
+  }
+
+  if (!resourceReference || resourceReference.length > 512) return null;
+  const idempotencyKey = `paystack:${environment}:${eventName}:${resourceReference}`;
+  if (idempotencyKey.length > 512) return null;
+  return { idempotencyKey, resourceReference };
 }

@@ -1,0 +1,2 @@
+create index if not exists timovo_privacy_request_events_actor_user_id_idx on public.timovo_privacy_request_events (actor_user_id);
+create index if not exists timovo_privacy_request_events_request_id_idx on public.timovo_privacy_request_events (request_id);

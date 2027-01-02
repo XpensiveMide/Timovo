@@ -15,6 +15,7 @@ Before approving a driver, verify all of the following in the private verificati
 
 - Identity document submitted and reviewed as approved.
 - Driver licence submitted under document type `drivers_license`, approved, and not expired.
+- For a driver operating in Ekiti with an approved motorcycle, the current Ekiti motorcycle riding permit must also be submitted under `ekiti_riding_permit`, approved, and unexpired. The app requires its expiry date; an expired or rejected permit blocks online/dispatch readiness.
 - The applicant's name and identity details are consistent across the submitted records.
 - Any document that is unclear, incomplete, mismatched, or expired is rejected with a short actionable reason; ask for a replacement rather than bypassing the review.
 
@@ -29,6 +30,7 @@ Before approving a vehicle, check that its record contains:
 - An approved vehicle-registration document.
 - An approved, current insurance document.
 - If a roadworthiness document has been submitted, it must also be approved and current.
+- For vehicles linked to a driver whose operating state is Ekiti, the Ekiti Vehicle Inspection Certificate must also be submitted under `ekiti_vehicle_inspection`, approved, and unexpired. The expiry date is mandatory. A pending, rejected, superseded or expired latest certificate blocks vehicle readiness.
 
 The current database approval function requires make, model, colour, plate number, and the required current documents. A rejected required vehicle document can return an approved vehicle to pending and take its driver offline.
 
@@ -47,7 +49,7 @@ Confirm all of these before enabling availability:
 6. Driver's operating state and city match an active TIMOVO service city.
 7. Driver explicitly chooses to go online and explicitly enables location sharing.
 
-The discovery service only includes eligible drivers with fresh, opted-in location. A location pin is not a booking or dispatch confirmation.
+The `driver_set_availability(true)` server RPC independently rechecks the driver's current approved licence, at least one approved vehicle with current required documents, and the active Nigerian service city. The client checklist is guidance only; it is not the authority for online status. Going offline remains possible even if documents have expired. The discovery service only includes eligible drivers with fresh, opted-in location. A location pin is not a booking or dispatch confirmation.
 
 ## 5. Administrator security
 

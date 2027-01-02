@@ -1,0 +1,17 @@
+name: TIMOVO passenger-to-driver trip lifecycle regression
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "supabase/migrations/**"
+      - "scripts/check-trip-lifecycle-flow.py"
+      - ".github/workflows/trip-lifecycle-flow.yml"
+permissions:
+  contents: read
+jobs:
+  trip-lifecycle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify booking, fare, assignment, pickup PIN and completion gates
+        run: python3 scripts/check-trip-lifecycle-flow.py

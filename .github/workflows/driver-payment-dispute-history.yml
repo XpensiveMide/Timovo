@@ -1,0 +1,22 @@
+name: TIMOVO driver payment dispute history regression
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "supabase/migrations/20261223024500_driver_payment_dispute_intake.sql"
+      - "supabase/migrations/20270101000300_prevent_duplicate_active_driver_payment_disputes.sql"
+      - "supabase/migrations/20261223040500_fix_declined_compensation_amount.sql"
+      - "scripts/test_driver_payment_dispute.mjs"
+      - ".github/workflows/driver-payment-dispute-history.yml"
+permissions:
+  contents: read
+jobs:
+  dispute-history:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify driver dispute intake, visibility and duplicate prevention
+        run: node scripts/test_driver_payment_dispute.mjs

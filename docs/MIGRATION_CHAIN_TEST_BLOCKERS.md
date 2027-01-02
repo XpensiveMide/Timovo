@@ -170,3 +170,75 @@ The previously missing disposable integration check has now passed on feature-br
 - Private Storage access passed for the owner and AAL2 admin; unrelated access was denied. Synthetic users and the fake object were cleaned up, and the local stack shut down.
 
 **Updated blocker status:** The clean schema replay plus local Auth/TOTP/Storage integration gap is closed for this tested commit. The overall release blocker remains open: focused concurrency suites have passed separately, but they have not yet been run as two-session races against this integrated replay schema; a hosted isolated staging project, authenticated end-to-end passenger/driver journeys, deployed staging Edge Functions, Paystack test-mode webhook/checkout, device/browser validation, security-advisor review and operational readiness are still outstanding. No production migration, merge, Edge Function deployment or website deployment is implied by this CI success.
+
+
+## Updated hosted registry comparison — 29 December 2026
+
+The earlier 10 December inventory above is historical and must not be used as the current migration count. A fresh read-only call to the connected TIMOVO Supabase project returned **310 applied migration records**, with latest version `20261223065554`.
+
+At development commit `60fd0dba96295333002f73608fba902c67ae75f9`, the repository had 212 SQL migration files, 194 unique version values and 14 duplicate-version groups. The safety-document serialization migration has since been assigned unique version `20261229200100`, leaving 212 files, 195 unique versions and 13 older duplicate-version groups.
+
+Only 28 local version values match exactly with the remote registry; 166 local unique versions are not exact matches. Because local files and remote records often use different timestamps and migration names, this does **not** mean 166 code changes are definitely absent. Nor does the latest remote version imply that every local file with a later timestamp is safe to push. The migration set needs a reviewed mapping by SQL content/effect, dependency, and remote migration record before any migration operation.
+
+### New regression found and repaired in development
+
+The hosted `public.driver_set_availability(boolean)` function was inspected read-only. The branch's newer replacement had accidentally dropped the existing active-session check, admin-account rejection, partner-vehicle owner permission/contact checks, rental-provider requirement, and offline driver-presence cleanup. The branch migration now preserves those controls while adding current-document checks; disposable regression coverage was expanded. This repair has not been applied to hosted Supabase and its CI result must be checked before relying on it.
+
+### Current safe decision
+
+- Keep production migration operations blocked.
+- Do not bulk-rename the 13 historical duplicate-version groups: their versions may correspond to changes already represented under different remote versions, and blind renumbering risks replaying schema changes.
+- Build a per-migration mapping of local SQL content to remote migration names and inspect current schema/function/policy effects. Reconcile baseline and migration history in an isolated Supabase environment before preparing an ordered deployment batch.
+- Do not use live production as the migration test environment.
+
+
+### Normalized-name and live-object follow-up — 29 December 2026
+
+The migration-name comparison was refined to strip a leading 14-digit timestamp from hosted migration names. On the inspected repository snapshot this yields **178 normalized name matches**, **34 local names unresolved**, and **132 hosted migration names with no matching local file**. The 178 are still name matches only, not SQL-equivalence proof. See `docs/MIGRATION_REGISTRY_RECONCILIATION.md` for the full map and unresolved lists.
+
+A second read-only catalog/function-marker audit confirmed that several critical branch effects are not present in the hosted schema:
+
+| Effect checked in hosted schema | Present |
+|---|---|
+| Expiry-aware compliance evidence helper | No |
+| Compliance recheck trigger at trip start | No |
+| Driver/vehicle safety-document submission serialization triggers | No |
+| Superseded vehicle-document approval trigger | No |
+| Append-only refund-request audit table | No |
+| Disabled-by-default advanced feature-gate table | No |
+| Payout recipient-code snapshot column | No |
+| Complete trip-earnings payout snapshot constraint | Yes |
+| Per-market launch-readiness output marker | No |
+| Strict compliance evidence-expiry write validation marker | No |
+| Atomic payout claim's exactly-one-successful-payment revalidation | No |
+| Refund claim's booking/payment/request lock-order marker | No |
+
+This confirms that the branch contains several safety and financial controls not yet represented in the hosted schema. The presence of a single constraint does not prove the whole migration containing it is applied; the absence of a marker is limited to the exact object/function marker queried. The earlier hosted migration registry remains unchanged.
+
+The hosted `driver_set_availability` function was also compared with the branch replacement. Its pre-existing security and vehicle-arrangement controls have now been restored in the branch replacement and regression fixture. That repair remains pending CI and has not been deployed.
+
+No production data, schema, function, trigger, policy, migration registry or deployment was changed.
+
+
+### Correction to migration-name counts — 29 December 2026
+
+The initial exact-name comparison counted hosted names with embedded timestamp prefixes as unmatched. The refined normalized comparison strips that optional prefix and supersedes those earlier counts: **178 normalized name matches, 34 unresolved local names, and 132 remote-only names**. The full current mapping is in `docs/MIGRATION_REGISTRY_RECONCILIATION.md`. This changes the name-match inventory only; it does not prove SQL equivalence or change the no-production-migration decision.
+
+
+## Supabase advisor/security posture snapshot — 29 December 2026
+
+A read-only advisor scan returned **zero critical-severity findings**. Warning-level findings included:
+
+- One anonymous-executable SECURITY DEFINER RPC: `public.get_public_trip_share(text)`. Inspection confirms this is the intended public token-link endpoint: the token is generated from 32 cryptographically random bytes, only its SHA-256 hash is stored, links expire within a bounded 15–120 minute window, can be revoked, and only resolve while the trip is active. The passenger create/status/revoke RPCs have active-session checks. Keep this endpoint public by design, but retain token entropy, expiry, revocation and active-trip checks.
+- Leaked-password protection is disabled in Supabase Auth. This is an account-level Auth setting and remains a security-hardening follow-up; no setting was changed.
+- 13 RLS initialization-plan performance warnings, 2 multiple-permissive-policy warnings, and 80 authenticated SECURITY DEFINER function warnings. These advisor findings require contextual review; SECURITY DEFINER RPCs are intentionally exposed to authenticated clients where the function body independently enforces role/session/MFA. Do not blanket-revoke them without checking application call paths.
+- The 13 RLS performance warnings include payout, compensation, FairFare and parcel read policies; the existing branch optimization migration and later policy definitions need to be reconciled and tested together.
+
+This scan is advisory evidence, not a penetration test. No critical findings were returned; no Auth settings, function grants, policies or database objects were modified.
+
+
+### Driver availability regression repair — CI verification complete
+
+Core service-safety workflow run `52624912290` completed successfully with **40 steps and zero failures** on commit `4f1f2001fe54304687eda666caf16ef80a6dc29f`. The repaired driver availability replacement and expanded disposable PostgreSQL tests passed, including active-session, admin-role, partner/rental vehicle, current-document, service-area, active-trip and offline-presence checks. The same workflow passed safety-document dispatch concurrency and refund/payout concurrency checks.
+
+This closes the branch-level regression test only. The hosted function remains unchanged; migration mapping, isolated Supabase integration and explicit production approval are still required.

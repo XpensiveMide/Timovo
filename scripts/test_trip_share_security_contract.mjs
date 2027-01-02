@@ -53,4 +53,13 @@ for (const signature of [
   assert.match(sql, new RegExp(`grant execute on function ${escaped} to authenticated`, "i"));
 }
 
+// The 24-hour per-passenger creation quota must be serialized across bookings.
+const quotaMigrationName = names.find(n => n.endsWith("_serialize_trip_share_creation_quota.sql"));
+assert.ok(quotaMigrationName, "Missing serialized trip-share quota migration");
+const quotaSql = fs.readFileSync(new URL(quotaMigrationName, migrations), "utf8");
+assert.ok(quotaSql.includes("pg_catalog.pg_advisory_xact_lock("), "Trip-share quota must use a transaction-scoped lock");
+assert.ok(quotaSql.includes("pg_catalog.hashtextextended(v_user::text, 0)"), "Quota lock must be scoped to the passenger");
+assert.ok(quotaSql.indexOf("pg_advisory_xact_lock") < quotaSql.indexOf("select count(*)::integer into v_recent"), "Quota lock must be acquired before counting recent links");
+assert.ok(quotaSql.includes("if v_recent >= 20 then"), "The 20-link quota must remain enforced");
+
 console.log("TIMOVO expiring, revocable public trip-share security contracts passed.");

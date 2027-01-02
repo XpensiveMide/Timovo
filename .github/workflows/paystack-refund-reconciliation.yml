@@ -7,6 +7,8 @@ on:
       - "supabase/migrations/20261221131515_paystack_refund_observation_timestamp.sql"
       - "supabase/tests/paystack_refund_reconciliation_*.sql"
       - ".github/workflows/paystack-refund-reconciliation.yml"
+      - "supabase/migrations/20270102000200_paystack_webhook_receipt_inbox.sql"
+      - "supabase/tests/paystack_webhook_receipt_inbox_test.sql"
       - "supabase/functions/paystack-webhook/**"
       - "supabase/functions/trip-payment-status/**"
       - "supabase/functions/trip-payment-checkout/**"
@@ -17,7 +19,9 @@ on:
       - "feat/vehicle-verification-foundation"
     paths:
       - "supabase/migrations/202612100014_paystack_refund_reconciliation.sql"
+      - "supabase/migrations/20270102000200_paystack_webhook_receipt_inbox.sql"
       - "supabase/tests/paystack_refund_reconciliation_*.sql"
+      - "supabase/tests/paystack_webhook_receipt_inbox_test.sql"
       - ".github/workflows/paystack-refund-reconciliation.yml"
       - "supabase/functions/paystack-webhook/**"
       - "supabase/functions/trip-payment-status/**"
@@ -110,3 +114,19 @@ jobs:
           psql "postgresql://postgres@localhost:5432/timovo_test" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/paystack_refund_reconciliation_test.sql
+
+      - name: Apply durable webhook receipt inbox to disposable database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/migrations/20270102000200_paystack_webhook_receipt_inbox.sql
+
+      - name: Test webhook receipt idempotency, leases, retries and permissions
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_test" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/paystack_webhook_receipt_inbox_test.sql

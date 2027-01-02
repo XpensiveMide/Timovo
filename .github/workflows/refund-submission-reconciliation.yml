@@ -7,6 +7,7 @@ on:
       - "supabase/functions/admin-submit-trip-refund/**"
       - "supabase/tests/refund_submission_reconciliation_*.sql"
       - "index.html"
+      - "deno.json"
       - ".github/workflows/refund-submission-reconciliation.yml"
 permissions:
   contents: read

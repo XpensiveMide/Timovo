@@ -4894,6 +4894,406 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
 @media(min-width:560px){#trustedContactForm{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px}#trustedContactForm label{align-self:end}#trustedContactForm label[for="trustedContactRelationship"],#trustedContactForm #trustedContactRelationship,#trustedContactForm #saveTrustedContact{grid-column:1/-1}}
 @media(max-width:420px){#trustedContactsCard{padding:12px!important}#trustedContactForm input,#trustedContactForm select{font-size:16px!important}}
 </style>
+
+
+<style id="timovo-operational-layout">
+/* Signed-in operational surface, separate from public marketing and account tools. */
+body[data-workspace-role="passenger"] #timovoWorkspaceDescription,
+body[data-workspace-role="driver"] #timovoWorkspaceDescription{display:none}
+body[data-workspace-role="passenger"] #timovoWorkspaceHome,
+body[data-workspace-role="driver"] #timovoWorkspaceHome{padding:10px 0!important;margin:0!important}
+body[data-workspace-role="passenger"] #timovoWorkspaceHome h1,
+body[data-workspace-role="driver"] #timovoWorkspaceHome h1{font-size:21px!important;margin:3px 0 8px!important}
+body[data-workspace-role="passenger"] #roleDashboardWorkspace,
+body[data-workspace-role="driver"] #roleDashboardWorkspace{padding-top:10px!important;gap:8px!important}
+body[data-workspace-role="passenger"] #roleDashboardWorkspace>.panel,
+body[data-workspace-role="driver"] #roleDashboardWorkspace>#driverDashboard{padding:12px!important;border-radius:14px!important}
+body[data-workspace-role="passenger"] #roleDashboardWorkspace #services{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+body[data-workspace-role="passenger"] #services .service{min-height:56px!important;padding:7px 4px!important}
+body[data-workspace-role="passenger"] #smartBookingPanel .timovo-ai-launch-copy,
+body[data-workspace-role="passenger"] #smartBookingStatus{display:none}
+body[data-workspace-role="passenger"] #smartBookingPanel{margin:6px 0!important;padding:8px!important}
+body[data-workspace-role="passenger"] #bookingForm>.field:first-child p{display:none}
+body[data-workspace-role="passenger"] #passengerLiveAvailability{margin:8px 0!important}
+body[data-workspace-role="driver"] #driverDashboard .driver-photo-sticker,
+body[data-workspace-role="driver"] #driverDashboard .driver-visual-banner{display:none!important}
+body[data-workspace-role="driver"] #driverDashboard>h2{margin-bottom:6px!important}
+body[data-workspace-role="driver"] #driverDashboard .timovo-driver-group{margin-top:6px!important}
+body[data-workspace-role="driver"] #driverDashboard .timovo-driver-group>summary{padding:11px 12px!important}
+body[data-workspace-role="driver"] #driverDashboard .driverjob{padding:10px!important;margin:6px 0!important}
+body[data-workspace-role="driver"] #driverDashboard #driverAvailability{margin:6px 0!important}
+@media(max-width:380px){
+ body[data-workspace-role="passenger"] #roleDashboardWorkspace>.panel,
+ body[data-workspace-role="driver"] #roleDashboardWorkspace>#driverDashboard{padding:10px!important}
+ body[data-workspace-role="passenger"] #services .service b{font-size:10px!important}
+}
+</style>
+<style id="timovo-clean-workspace-redesign">
+/* Quiet, compact passenger and driver workspaces: fewer pictures, less copy, clear actions. */
+#roleDashboardWorkspace{gap:12px!important;padding-top:12px!important}
+#roleDashboardWorkspace>.panel,#roleDashboardWorkspace>#driverDashboard{border:1px solid #e4e8e6!important;border-radius:16px!important;box-shadow:0 5px 18px rgba(12,28,38,.045)!important}
+#roleDashboardWorkspace .panel h2,#roleDashboardWorkspace #driverDashboard>h2{font-size:19px!important;letter-spacing:-.035em!important;margin:0 0 10px!important}
+#roleDashboardWorkspace .muted{font-size:11px!important;line-height:1.45!important}
+#roleDashboardWorkspace .panel{padding:15px!important}
+#roleDashboardWorkspace #driverDashboard{padding:15px!important}
+#driverDashboard .driver-photo-sticker,#driverDashboard .driver-visual-banner{display:none!important}
+#driverDashboard .driver-dashboard-heading{display:block!important;font-size:19px!important;margin:0 0 10px!important}
+#driverDashboard #driverMessage{margin:0 0 10px!important}
+#driverDashboard>div[id^="driver"]{margin-top:8px!important}
+#driverDashboard .bookingitem,#driverDashboard .panel{margin:8px 0!important;padding:11px!important;border-radius:12px!important}
+#driverDashboard .timovo-driver-group{margin-top:9px;border:1px solid #e5e9e7;border-radius:12px;background:#fafbf9;overflow:hidden}
+#driverDashboard .timovo-driver-group>summary{padding:13px 14px;cursor:pointer;list-style:none;color:#20343b;font-size:12px;font-weight:800}
+#driverDashboard .timovo-driver-group>summary::-webkit-details-marker{display:none}
+#driverDashboard .timovo-driver-group>summary:after{content:"+";float:right;color:#8a9a8e;font-size:17px;line-height:12px}
+#driverDashboard .timovo-driver-group[open]>summary:after{content:"−"}
+#driverDashboard .timovo-driver-group-body{padding:0 10px 10px}
+#driverDashboard .timovo-driver-group-body>*{margin:7px 0!important}
+#roleDashboardWorkspace #services{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+#roleDashboardWorkspace #services .service{min-height:68px!important;padding:10px 8px!important;border-radius:11px!important;text-align:center!important;box-shadow:none!important}
+#roleDashboardWorkspace #services .service-photo img{display:none!important}
+#roleDashboardWorkspace #services .service-photo{display:block!important;height:auto!important;min-height:0!important;background:none!important}
+#roleDashboardWorkspace #services .timovo-icon{width:22px!important;height:22px!important;filter:none!important}
+#roleDashboardWorkspace #services .service b{margin-top:5px!important;font-size:10px!important}
+#roleDashboardWorkspace #bookingForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
+#roleDashboardWorkspace #bookingForm>.field{margin:0!important;min-width:0}
+#roleDashboardWorkspace #bookingForm>.field:first-child,
+#roleDashboardWorkspace #bookingForm>#intercityDestinationArea,
+#roleDashboardWorkspace #bookingForm>#timovo-before-confirming,
+#roleDashboardWorkspace #bookingForm>button,
+#roleDashboardWorkspace #bookingForm>#bookingMessage{grid-column:1/-1}
+#roleDashboardWorkspace #bookingForm input,
+#roleDashboardWorkspace #bookingForm select{margin-top:4px!important;padding:11px!important;font-size:13px!important;border-radius:9px!important}
+#roleDashboardWorkspace #bookingForm label{font-size:9px!important;letter-spacing:.06em!important}
+#roleDashboardWorkspace #bookingForm .muted{font-size:10px!important;margin:4px 0!important}
+#roleDashboardWorkspace #bookingForm button{padding:10px 12px!important;font-size:11px!important}
+#roleDashboardWorkspace #passengerBookingsPanel{padding:14px!important}
+#roleDashboardWorkspace #passengerBookingsPanel>h2{margin-bottom:8px!important}
+/* Keep live-driver information useful without letting the map dominate the booking flow. */
+#roleDashboardWorkspace #passengerLiveAvailability{padding:12px!important;margin:10px 0!important;border-radius:13px!important}
+#roleDashboardWorkspace #passengerLiveAvailability .timovo-live-head{gap:8px!important;align-items:center!important}
+#roleDashboardWorkspace #passengerLiveAvailability .timovo-live-head h3{font-size:14px!important;margin:2px 0!important}
+#roleDashboardWorkspace #passengerLiveAvailability .timovo-live-head p{font-size:10px!important;margin:3px 0!important;line-height:1.35!important}
+#roleDashboardWorkspace #passengerLiveMap{height:132px!important;min-height:132px!important;border-radius:10px!important}
+#roleDashboardWorkspace #passengerLiveAvailability .timovo-live-legend{font-size:9px!important;gap:7px!important;margin:6px 0!important}
+#roleDashboardWorkspace #passengerLiveAvailability>p.muted{font-size:9px!important;line-height:1.35!important;margin:4px 0!important}
+#roleDashboardWorkspace #passengerLiveDriverList{max-height:112px!important;overflow:auto!important}
+#roleDashboardWorkspace #smartBookingPanel{padding:12px!important;margin:10px 0!important;border-radius:13px!important}
+#roleDashboardWorkspace #smartBookingPanel h3{font-size:15px!important;margin:3px 0 5px!important}
+#roleDashboardWorkspace #smartBookingPanel p{font-size:10px!important;line-height:1.4!important;margin:4px 0!important}
+#roleDashboardWorkspace #bookingForm{gap:7px 9px!important}
+#roleDashboardWorkspace #bookingForm .field{padding:0!important}
+#driverDashboard #driverAvailability{padding:10px!important;border-radius:12px!important;background:#f7f9f7}
+#driverDashboard #driverOpenBookings,#driverDashboard #driverActiveTrips{margin-top:10px!important}
+#driverDashboard #driverOpenBookings:empty,#driverDashboard #driverActiveTrips:empty{display:none!important}
+#driverDashboard .timovo-driver-group{background:#f7f9f7!important}
+@media(max-width:560px){
+ #roleDashboardWorkspace #bookingForm{grid-template-columns:1fr}
+ #roleDashboardWorkspace #bookingForm>.field:first-child,
+ #roleDashboardWorkspace #bookingForm>#intercityDestinationArea{grid-column:1}
+ #roleDashboardWorkspace #services{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+</style>
+<style id="timovo-approved-home">
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #loggedIn{max-width:560px;margin-inline:auto}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #timovoWorkspaceHome{background:transparent!important;border:0!important;box-shadow:none!important;color:#20382f!important;display:block!important}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #timovoWorkspaceHome .timovo-workspace-eyebrow,
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #timovoWorkspaceHome .timovo-workspace-actions{display:none!important}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #timovoWorkspaceTitle{color:#20382f!important;font-size:24px!important;letter-spacing:-.04em}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #accountSettingsHub{display:flex!important;flex-direction:column!important}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #roleDashboardWorkspace{order:-2;display:flex;flex-direction:column;gap:8px!important}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #roleDashboardWorkspace>.panel{background:#fff!important;box-shadow:none!important}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #accountSettingsHub .timovo-profile-overview{order:1}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #accountSettingsHub .timovo-account-hub{order:2}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #roleDashboardWorkspace #services{order:-2}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #roleDashboardWorkspace #services .service{background:#f4f6f3!important;border:1px solid #e3e8e1!important;box-shadow:none!important;color:#20382f!important}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #roleDashboardWorkspace #services .service.active{background:#e6eee5!important;border-color:#477451!important}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #roleDashboardWorkspace #services .service-photo img{display:none!important}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #roleDashboardWorkspace #bookingForm{display:flex!important;flex-direction:column;gap:8px!important}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #roleDashboardWorkspace #bookingForm .field{width:100%}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #roleDashboardWorkspace #bookingForm button.primary{background:#214d3d!important;color:white!important;min-height:48px!important}
+body[data-workspace-role="passenger"] #smartBookingPanel{margin:8px 0!important}
+body[data-workspace-role="driver"] #driverDashboard{display:flex;flex-direction:column;gap:7px;background:transparent!important;border:0!important}
+body[data-workspace-role="driver"] #driverDashboard>div[id]{margin:0!important}
+body[data-workspace-role="driver"] #driverAvailability{order:-3;background:#214d3d!important;color:#fff!important;padding:16px!important}
+body[data-workspace-role="driver"] #driverAvailability :is(h2,h3,h4,strong,label,p,span){color:inherit}
+body[data-workspace-role="driver"] #driverOpenBookings{order:-2}
+body[data-workspace-role="driver"] #driverActiveTrips{order:-1}
+body[data-workspace-role="driver"] #driverDashboard .timovo-driver-group{background:#fff!important}
+body[data-workspace-role="driver"] #driverDashboard .timovo-driver-group>summary{min-height:48px!important}
+@media(max-width:600px){body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #loggedIn{padding-inline:8px!important}}
+</style>
+<style id="timovo-reference-navigation">
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #loggedIn:not(.hidden){padding-bottom:84px!important}
+#timovoMobileNav{display:none}
+body:is([data-workspace-role="passenger"],[data-workspace-role="driver"]) #timovoMobileNav{display:grid;position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,560px);grid-template-columns:repeat(4,1fr);background:#f4f5f2;border-top:1px solid #dce1da;padding:8px 12px max(8px,env(safe-area-inset-bottom));z-index:1000}
+#timovoMobileNav button{border:0;background:none;color:#68756d;display:grid;justify-items:center;gap:3px;padding:7px 2px;font-size:11px;min-height:48px;cursor:pointer}
+#timovoMobileNav button[aria-current="page"]{color:#214d3d;font-weight:700}
+#timovoMobileNav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body[data-workspace-role="passenger"] #roleDashboardWorkspace #bookingForm input:is(#pickup,#destination){border:0;border-bottom:1px solid #e1e5df;border-radius:0;background:#fff;font-size:16px;min-height:52px;padding:10px 8px}
+body[data-workspace-role="passenger"] #roleDashboardWorkspace #bookingForm label:has(+ input:is(#pickup,#destination)){font-size:13px;color:#477451}
+body[data-workspace-role="passenger"] #roleDashboardWorkspace #bookingForm button[type="submit"]{min-height:52px!important;border-radius:12px}
+body[data-workspace-role="passenger"] #roleDashboardWorkspace #services .service b{font-size:13px!important;overflow-wrap:normal!important;word-break:normal!important}
+body[data-workspace-role="passenger"] #roleDashboardWorkspace #services .service{min-height:74px!important}
+#timovoNearbyDisclosure{order:2;border:0!important;background:transparent!important;padding:4px 0!important}
+#timovoNearbyDisclosure>summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-weight:600;color:#20382f}
+#timovoNearbyDisclosure>summary::after{content:"›";font-size:24px}
+#timovoNearbyDisclosure[open]>summary::after{transform:rotate(90deg)}
+#timovoNearbyDisclosure #passengerLiveAvailability{margin:4px 0!important}
+body[data-workspace-role="driver"] #driverAvailability{border-radius:16px!important;min-height:126px}
+body[data-workspace-role="driver"] #driverAvailability button{min-height:48px}
+body[data-workspace-role="driver"] #driverOpenBookings:not(:empty){background:white;border-radius:16px;padding:14px!important}
+@media(max-width:380px){body[data-workspace-role="passenger"] #roleDashboardWorkspace #services .service b{font-size:11px!important}}
+</style>
+<style id="timovo-reference-home-polish">
+#timovoWorkspaceHome{padding:0!important;margin:0 0 12px!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#timovoReferenceBrand{display:flex;align-items:center;gap:11px;margin:0 0 22px}
+#timovoReferenceBrand .timovo-brand-mark{width:54px;height:54px;border-radius:15px;background:#193f35;color:white;display:grid;place-items:center;font-size:29px;font-weight:800;flex:none}
+#timovoReferenceBrand .timovo-brand-name{display:block;font-size:20px;font-weight:800;line-height:1.15;color:#111}
+#timovoReferenceBrand .timovo-brand-role{display:block;font-size:16px;color:#626762;margin-top:3px}
+#timovoReferenceBrand button{margin-left:auto;border:0;background:transparent;color:#254b3e;padding:8px}
+#timovoReferenceBrand button svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:2}
+#timovoWorkspaceTitle{font-size:29px!important;line-height:1.12!important;letter-spacing:-.8px!important;margin:0 0 16px!important;color:#101310!important}
+#timovoWorkspaceDescription,#timovoWorkspaceHome>.timovo-workspace-eyebrow,.timovo-workspace-actions{display:none!important}
+#roleDashboardWorkspace #services .service-photo{display:none!important}
+#roleDashboardWorkspace #services .service{display:flex!important;flex-direction:column;justify-content:center;align-items:center;gap:7px;background:#fff!important;border:0!important;border-radius:15px!important;min-height:90px!important;padding:12px 8px!important;box-shadow:none!important}
+#roleDashboardWorkspace #services .service .timovo-icon{display:block!important}
+#roleDashboardWorkspace #services .service b{font-size:14px!important;line-height:1.2!important;font-weight:650!important;white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important}
+body[data-workspace-role="driver"] #driverDashboard{display:flex!important;flex-direction:column!important;gap:12px!important}
+body[data-workspace-role="driver"] #driverDashboard>.driver-dashboard-heading{display:none!important}
+body[data-workspace-role="driver"] #driverAvailability{order:1!important}
+body[data-workspace-role="driver"] #driverOpenBookings{order:2!important}
+body[data-workspace-role="driver"] #driverActiveTrips{order:3!important}
+body[data-workspace-role="driver"] #driverWeeklyGoals{order:4!important}
+body[data-workspace-role="driver"] #driverApplication{order:5!important}
+body[data-workspace-role="driver"] #driverVehicles{order:6!important}
+body[data-workspace-role="driver"] #driverDemandInsights{order:7!important}
+body[data-workspace-role="driver"] #driverCompletedTrips{order:8!important}
+@media(max-width:560px){#timovoWorkspaceHome{padding:4px 0!important}#timovoReferenceBrand .timovo-brand-mark{width:48px;height:48px}#timovoWorkspaceTitle{font-size:28px!important}}
+</style>
+<style id="timovo-approved-bottom-nav-v2">
+#timovoPrimaryNav{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important;padding:7px 10px calc(7px + env(safe-area-inset-bottom))!important;background:rgba(255,255,255,.97)!important;border:1px solid #e7ece8!important;border-bottom:0!important;border-radius:17px 17px 0 0!important;box-shadow:0 -5px 22px rgba(24,48,38,.09)!important}
+#timovoPrimaryNav button{min-height:52px!important;color:#65736b!important;font-size:10px!important;font-weight:650!important}
+#timovoPrimaryNav button .tm-nav-icon{color:#527665!important;font-size:18px!important}
+#timovoPrimaryNav button[aria-current="page"]{background:#edf4ef!important;border-color:#dce9df!important;color:#214d3d!important}
+#timovoPrimaryNav button[aria-current="page"] .tm-nav-icon{color:#214d3d!important}
+@media(min-width:900px){#timovoPrimaryNav{background:#fff!important;border:1px solid #e7ece8!important;border-radius:16px!important}}
+</style>
+<style id="timovo-approved-passenger-driver-layout-v3">
+/* Approved compact workspace: service choices first, booking action next, live map as a secondary tool. */
+#roleDashboardWorkspace #services{
+ grid-template-columns:repeat(5,minmax(0,1fr))!important;
+ gap:7px!important
+}
+#roleDashboardWorkspace #services .service{
+ min-width:0!important;min-height:70px!important;padding:8px 4px!important;
+ align-items:center!important;justify-content:center!important;gap:5px!important;
+ border-radius:12px!important;text-align:center!important
+}
+#roleDashboardWorkspace #services .service-photo{
+ display:grid!important;place-items:center!important;height:auto!important;
+ min-height:23px!important;background:transparent!important;overflow:visible!important
+}
+#roleDashboardWorkspace #services .service-photo>img{display:none!important}
+#roleDashboardWorkspace #services .service .timovo-icon{
+ display:block!important;width:23px!important;height:23px!important;margin:0!important
+}
+#roleDashboardWorkspace #services .service b{
+ display:block!important;min-height:0!important;padding:0!important;
+ font-size:clamp(8px,2.35vw,10px)!important;line-height:1.2!important;
+ text-align:center!important;overflow-wrap:anywhere!important
+}
+#roleDashboardWorkspace #services .service.active:after{
+ top:4px!important;right:4px!important;padding:2px 4px!important;font-size:7px!important
+}
+#roleDashboardWorkspace>.panel:not(.hidden):has(>#formTitle){
+ display:flex!important;flex-direction:column!important;gap:9px!important
+}
+#roleDashboardWorkspace #formTitle{order:0!important;margin:0!important;font-size:21px!important;letter-spacing:-.035em!important;color:#214d3d!important}
+#roleDashboardWorkspace #formTitle+p.muted{order:1!important;margin:0!important;font-size:11px!important}
+#roleDashboardWorkspace #bookingForm{order:2!important}
+#roleDashboardWorkspace #smartBookingPanel{order:3!important;margin:0!important}
+#roleDashboardWorkspace #passengerLiveAvailability{order:4!important;margin:0!important}
+#roleDashboardWorkspace #bookingMessage{order:5!important;margin:0!important}
+#roleDashboardWorkspace #passengerLiveAvailability .timovo-live-map{height:160px!important}
+#roleDashboardWorkspace #passengerLiveAvailability .timovo-live-head h3{font-size:14px!important}
+#roleDashboardWorkspace #bookingForm>.field:first-child>p.muted{font-size:10px!important}
+#roleDashboardWorkspace #bookingForm #setPickupLocation,
+#roleDashboardWorkspace #bookingForm #setDestinationPin{
+ min-height:38px!important;margin-top:6px!important;padding:8px 10px!important;font-size:10px!important
+}
+#driverDashboard{display:flex!important;flex-direction:column!important;gap:9px!important}
+#driverDashboard>.driver-dashboard-heading{order:-1!important;margin:0 0 2px!important}
+#driverDashboard #driverMessage{order:0!important;margin:0!important;padding:9px 11px!important;font-size:11px!important}
+#driverDashboard #driverAvailability{order:1!important}
+#driverDashboard #driverOpenBookings{order:2!important}
+#driverDashboard #driverActiveTrips{order:3!important}
+#driverDashboard #driverWeeklyGoals{order:4!important}
+#driverDashboard #driverDemandInsights{order:5!important}
+#driverDashboard #driverCompletedTrips{order:6!important}
+#driverDashboard #driverApplication{order:7!important}
+#driverDashboard #driverVehicles{order:8!important}
+#driverDashboard>details{order:9!important;margin:0!important}
+#driverDashboard #driverAiPanel{order:10!important}
+@media(max-width:370px){
+ #roleDashboardWorkspace #services{gap:5px!important}
+ #roleDashboardWorkspace #services .service{min-height:65px!important;padding:6px 2px!important}
+ #roleDashboardWorkspace #services .service .timovo-icon{width:20px!important;height:20px!important}
+ #roleDashboardWorkspace #services .service b{font-size:8px!important}
+}
+</style>
+<style id="timovo-driver-workspace-flow-v2">
+/* Driver workspace uses a real vertical layout so CSS order controls the first-screen priorities. */
+#driverDashboard{min-width:0}
+#driverDashboard>details{order:9!important;margin:0!important}
+#driverDashboard>details{padding:0!important;border:1px solid #e1e8df!important;border-radius:13px!important;background:#fff!important;overflow:hidden}
+#driverDashboard>details>summary{min-height:45px;padding:12px 13px!important;color:#29483b;font-size:12px!important;font-weight:800!important}
+#driverDashboard>details[open]{padding:0 12px 12px!important}
+#driverDashboard>details[open]>summary{margin:0 -12px 10px!important;border-bottom:1px solid #edf1eb}
+#driverDashboard #driverOpenBookings:empty,
+#driverDashboard #driverActiveTrips:empty,
+#driverDashboard #driverAvailability:empty{display:none!important}
+@media(max-width:600px){
+ #driverDashboard{gap:8px!important}
+ #driverDashboard>.driver-dashboard-heading{font-size:19px!important}
+ #driverDashboard>details>summary{min-height:42px;padding:11px!important}
+}
+</style>
+<style id="timovo-passenger-booking-compact-v4">
+/* Keep the passenger booking form practical, readable and compact without removing any fields or safety guidance. */
+#roleDashboardWorkspace>.panel:has(>#formTitle){
+ padding:16px!important;border-radius:16px!important
+}
+#roleDashboardWorkspace #bookingForm{display:flex!important;flex-direction:column!important;gap:8px!important}
+#roleDashboardWorkspace #bookingForm .field{margin:0!important;min-width:0}
+#roleDashboardWorkspace #bookingForm label{
+ display:block!important;margin:0!important;font-size:9px!important;
+ letter-spacing:.07em!important;line-height:1.35!important
+}
+#roleDashboardWorkspace #bookingForm input,
+#roleDashboardWorkspace #bookingForm select,
+#roleDashboardWorkspace #bookingForm textarea{
+ min-height:42px!important;margin-top:5px!important;padding:10px 11px!important;
+ border-radius:10px!important;font-size:13px!important
+}
+#roleDashboardWorkspace #bookingForm .muted{
+ margin:5px 0 0!important;font-size:10px!important;line-height:1.4!important
+}
+#roleDashboardWorkspace #bookingForm .row{gap:8px!important}
+#roleDashboardWorkspace #bookingForm button{
+ min-height:40px!important;padding:9px 11px!important;font-size:11px!important;
+ border-radius:10px!important
+}
+#roleDashboardWorkspace #bookingForm button[type="submit"]{
+ min-height:48px!important;background:#214d3d!important;color:#fff!important;
+ box-shadow:0 5px 14px rgba(33,77,61,.14)!important;font-size:13px!important;
+ font-weight:800!important
+}
+#roleDashboardWorkspace #bookingForm #timovo-before-confirming{
+ margin-top:4px!important;padding:10px 11px!important;border-radius:11px!important;
+ font-size:10px!important;line-height:1.45!important
+}
+#roleDashboardWorkspace #bookingForm #timovo-before-confirming ul{
+ margin:6px 0;padding-left:17px!important
+}
+#roleDashboardWorkspace #bookingForm #timovo-before-confirming li{margin:3px 0!important}
+#roleDashboardWorkspace #bookingForm #journeyOptions{margin:4px 0!important;padding:9px!important;font-size:10px!important}
+@media(max-width:420px){
+ #roleDashboardWorkspace>.panel:has(>#formTitle){padding:13px!important}
+ #roleDashboardWorkspace #bookingForm .row{gap:7px!important}
+ #roleDashboardWorkspace #bookingForm input,
+ #roleDashboardWorkspace #bookingForm select{font-size:16px!important}
+}
+</style>
+<style id="timovo-mobile-booking-accessibility-v1">
+/* Readable controls and reliable touch targets on mobile without changing booking behavior. */
+#roleDashboardWorkspace #bookingForm label{font-size:11px!important;letter-spacing:.04em!important}
+#roleDashboardWorkspace #bookingForm input,
+#roleDashboardWorkspace #bookingForm select,
+#roleDashboardWorkspace #bookingForm textarea{font-size:16px!important;min-height:44px!important;box-sizing:border-box}
+#roleDashboardWorkspace #bookingForm button,
+#roleDashboardWorkspace #bookingForm #setPickupLocation,
+#roleDashboardWorkspace #bookingForm #setDestinationPin{min-height:44px!important;font-size:12px!important}
+#roleDashboardWorkspace #bookingForm button[type="submit"]{min-height:48px!important;font-size:14px!important}
+#roleDashboardWorkspace #bookingForm .muted,
+#roleDashboardWorkspace #bookingForm #timovo-before-confirming{font-size:12px!important;line-height:1.5!important}
+#roleDashboardWorkspace #bookingForm :is(input,select,textarea,button):focus-visible{outline:2px solid #214d3d;outline-offset:2px}
+</style>
+<style id="timovo-driver-groups-order-v1">
+/* Order the actual direct-child groups created by compactTimovoDriverWorkspace. */
+#driverDashboard>#driverSetupGroup{order:7!important}
+#driverDashboard>#driverInsightsGroup{order:8!important}
+#driverDashboard>#driverAccountGroup{order:9!important}
+#driverDashboard>.timovo-driver-group>summary{min-height:44px;box-sizing:border-box}
+#driverDashboard>.timovo-driver-group>summary:focus-visible{outline:2px solid #214d3d;outline-offset:-3px}
+#driverDashboard>.timovo-driver-group>.timovo-driver-group-body{display:grid;gap:9px;min-width:0}
+#driverDashboard>.timovo-driver-group>.timovo-driver-group-body:empty{display:none}
+</style>
+<style id="timovo-passenger-service-icons-v1">
+/* Signed-in service shortcuts: five compact icons, no stock-photo tiles. */
+#roleDashboardWorkspace #services{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:6px!important}
+#roleDashboardWorkspace #services .service{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;min-width:0!important;min-height:72px!important;padding:5px 2px!important;border-radius:10px!important}
+#roleDashboardWorkspace #services .service-photo{display:grid!important;place-items:center!important;width:30px!important;height:30px!important;border-radius:8px!important;background:transparent!important;overflow:visible!important}
+#roleDashboardWorkspace #services .service-photo>img{display:none!important}
+#roleDashboardWorkspace #services .service-photo .timovo-icon{position:static!important;width:26px!important;height:26px!important;padding:4px!important;background:transparent!important;color:#214d3d!important}
+#roleDashboardWorkspace #services .service b{display:block!important;max-width:100%!important;font-size:8px!important;line-height:1.15!important;text-align:center!important;overflow-wrap:anywhere!important}
+#roleDashboardWorkspace #services .service:focus-visible{outline:2px solid #214d3d!important;outline-offset:2px}
+@media(max-width:340px){#roleDashboardWorkspace #services{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+</style>
+<style id="timovo-service-strip-compact-v1">
+/* Keep all five booking services in one compact, swipeable strip on phones. */
+@media(max-width:650px){
+ #services .servicegrid{display:flex!important;flex-wrap:nowrap!important;gap:7px!important;overflow-x:auto!important;overflow-y:hidden!important;padding:2px 1px 8px!important;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+ #services .servicegrid>.service{flex:0 0 96px!important;min-width:96px!important;min-height:76px!important;padding:9px 7px!important;scroll-snap-align:start}
+ #services .service .timovo-icon{width:22px!important;height:22px!important;filter:none!important}
+ #services .service b{font-size:11px!important;margin-top:4px!important;line-height:1.25}
+ #services .service .timovo-icon svg{animation:none!important}
+ #services .service:focus-visible{outline:2px solid #214d3d!important;outline-offset:2px}
+}
+@media(prefers-reduced-motion:reduce){#services .service .timovo-icon svg{animation:none!important}}
+</style>
+<style id="timovo-service-strip-layout-fix-v2">
+/* #services is the grid itself, not a wrapper. Compact the actual service buttons. */
+@media(max-width:650px){
+ #roleDashboardWorkspace #services.servicegrid{display:flex!important;flex-wrap:nowrap!important;gap:7px!important;overflow-x:auto!important;overflow-y:hidden!important;padding:2px 1px 8px!important;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;max-width:100%;min-width:0}
+ #roleDashboardWorkspace #services.servicegrid>.service{flex:0 0 92px!important;min-width:92px!important;min-height:76px!important;padding:9px 7px!important;scroll-snap-align:start;text-align:center}
+ #roleDashboardWorkspace #services .service-photo{display:flex!important;align-items:center;justify-content:center;width:100%;height:24px!important;overflow:hidden}
+ #roleDashboardWorkspace #services .service-photo>img{display:none!important}
+ #roleDashboardWorkspace #services .service .timovo-icon{width:22px!important;height:22px!important;filter:none!important}
+ #roleDashboardWorkspace #services .service b{font-size:11px!important;margin-top:4px!important;line-height:1.25}
+ #roleDashboardWorkspace #services .service .timovo-icon svg{animation:none!important}
+ #roleDashboardWorkspace #services .service:focus-visible{outline:2px solid #214d3d!important;outline-offset:-3px}
+}
+@media(prefers-reduced-motion:reduce){#roleDashboardWorkspace #services .service .timovo-icon svg{animation:none!important}}
+</style>
+
+<style id="timovo-three-action-public-home">
+/* Public entry stays focused on the three requested actions. Driver onboarding
+   continues through the account intent flow, not the public information panel. */
+body:not(.timovo-signed-in) #publicSmartBookingPanel,
+body:not(.timovo-signed-in) #driveSection,
+body:not(.timovo-signed-in) .timovo-promise-strip,
+body:not(.timovo-signed-in) .timovo-public-actions>p,
+body:not(.timovo-signed-in) .timovo-landing-showcase .hero>details{
+  display:none!important;
+}
+body:not(.timovo-signed-in) .timovo-landing-showcase .hero{
+  min-height:clamp(300px,48vh,470px)!important;
+}
+body:not(.timovo-signed-in) .timovo-public-actions{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:10px!important;
+}
+body:not(.timovo-signed-in) .timovo-public-actions #publicBookRide,
+body:not(.timovo-signed-in) .timovo-public-actions #publicApplyDriver{
+  width:100%!important;min-height:48px!important;
+}
+@media(max-width:650px){
+ body:not(.timovo-signed-in) .timovo-public-actions{
+   grid-template-columns:minmax(0,1fr)!important;
+ }
+}
+</style>
 </head>
 <body>
 <header class="top">
@@ -4915,8 +5315,8 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
 <p>One connected mobility network for rides, deliveries and business movement — designed for Nigeria, ready to grow with the world.</p>
 <div id="timovo-prelaunch-notice" role="status" style="margin:16px 0;padding:13px 15px;border:1px solid rgba(198,243,106,.35);border-radius:13px;background:rgba(3,15,24,.58);color:#f2f5ed;font-size:12px;line-height:1.65"><strong style="display:block;color:#d7f58c;letter-spacing:1.2px;font-size:10px;margin-bottom:4px">EARLY ACCESS · PRE-LAUNCH</strong>Create your TIMOVO account and register your interest across every state/FCT with towns listed in our directory. Rides and parcel deliveries open area by area only after the required approvals and operational checks.</div>
 <div class="timovo-public-actions" aria-label="TIMOVO public actions">
- <button class="primary" type="button" id="publicBookRide" onclick="openEarlyAccess()">Join early access</button>
- <button class="secondary" type="button" id="publicApplyDriver">Register as a TIMOVO driver</button>
+ <button class="primary" type="button" id="publicBookRide" onclick="openPublicBooking()">Book a ride</button>
+ <button class="secondary" type="button" id="publicApplyDriver">Apply as a driver</button>
 <p style="grid-column:1/-1;margin:4px 0 0;font-size:12px;line-height:1.6;color:#d9b76b">Driver recruitment is open. Create your account, submit your application and await review. You can register before local rides begin. No approval or earnings are guaranteed.</p>
 </div>
 <details class="panel drive-opportunities-wrap" id="driveSection">
@@ -5035,7 +5435,7 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
   </div>
   <div class="timovo-settings-head">
    <div><small>ONE ACCOUNT · ROLE-BASED ACCESS</small><h3>My TIMOVO Account</h3><p id="accountCommandDescription">A focused command centre for live operations, safety and platform health.</p></div>
-   <button class="timovo-settings-signout" type="button" onclick="logout()">Sign out</button>
+   <button class="timovo-settings-signout" type="button" data-timovo-action="sign-out">Sign out</button>
   </div>
  <nav class="timovo-settings-nav" aria-label="Account settings sections">
   <button type="button" id="toggleSignInMethods" aria-expanded="false" onclick="toggleSignInMethods()">Sign-in methods</button>
@@ -5227,8 +5627,8 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
 </section>
 
 <section class="panel hidden">
-<h2 id="formTitle">Book your ride</h2>
-<p class="muted">Enter your journey details. The driver will set the fare for your trip.</p>
+<h2 id="formTitle">Where to?</h2>
+<p class="muted">Set your pickup and destination. Your driver sets the fare.</p>
 
 <section id="passengerLiveAvailability" class="timovo-live-availability" aria-live="polite">
  <div class="timovo-live-head"><div><span class="timovo-live-kicker">TIMOVO LIVE NETWORK</span><h3>Drivers near you</h3><p id="passengerLiveStatus">Finding verified drivers around your pickup location…</p></div><span class="timovo-live-indicator"><i></i> LIVE</span></div>
@@ -5292,10 +5692,10 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
 <div class="field">
 <label>VEHICLE / DELIVERY</label>
 <select id="vehicle">
-<option>Motorcycle</option>
 <option>Economy car</option>
 <option>Comfort car</option>
 <option>Executive car</option>
+<option>Motorcycle</option>
 <option>Van</option>
 <option>Truck</option>
 </select>
@@ -5394,12 +5794,41 @@ button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed}
 const SUPABASE_URL = "https://xgtqeoeuxlvqwyqyolki.supabase.co";
 const SUPABASE_KEY = "sb_publishable_tC25ERUZ-obPnciPG4QIOA_lsa4UJD6";
 
-const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const PREVIEW_HOST = window.location.hostname;
 const IS_DEPLOY_PREVIEW = PREVIEW_HOST.startsWith("deploy-preview-") || (PREVIEW_HOST.endsWith(".timovo.pages.dev") && PREVIEW_HOST !== "timovo.pages.dev");
+// A preview must not send Supabase requests, restore a production session, or refresh tokens.
+const timovoPreviewFetch = async () => new Response(
+ JSON.stringify({message:"TIMOVO visual preview: backend access is disabled."}),
+ {status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}}
+);
+const timovoNetworkFetch = (input,init) => IS_DEPLOY_PREVIEW ? timovoPreviewFetch(input,init) : window.fetch(input,init);
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+ auth:{persistSession:!IS_DEPLOY_PREVIEW,autoRefreshToken:!IS_DEPLOY_PREVIEW,detectSessionInUrl:!IS_DEPLOY_PREVIEW},
+ ...(IS_DEPLOY_PREVIEW?{global:{fetch:timovoPreviewFetch}}:{})
+});
+if(!IS_DEPLOY_PREVIEW&&window.Capacitor?.getPlatform?.()==="android"&&typeof window.Capacitor.registerPlugin==="function"){
+ window.TimovoDriverLocation=window.Capacitor.registerPlugin("TimovoDriverLocation");
+}
 if(IS_DEPLOY_PREVIEW){
   document.querySelector("main.wrap")?.insertAdjacentHTML("afterbegin",
-    '<section class="panel" style="border:2px solid #d9b76b"><strong>Development preview only</strong><p class="muted">This preview currently points to the live TIMOVO database. Sign-in, registration and document submission are disabled here. Do not enter account details. This page is for visual review only.</p></section>');
+    '<section class="panel" role="alert" style="border:2px solid #d9b76b"><strong>VISUAL PREVIEW ONLY · LIVE DATABASE CONNECTED</strong><p class="muted">This development preview is connected to TIMOVO’s live database. Interactive actions are disabled here. Do not sign in, register, upload documents, book a ride, submit an application or enter personal information. Use this page only to inspect the layout.</p></section>');
+  // Fail closed: preview pages are for visual review, never real account or trip activity.
+  document.addEventListener("submit",event=>{
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    alert("This is a visual-only TIMOVO development preview. Form submissions are disabled.");
+  },true);
+  document.addEventListener("click",event=>{
+    const control=event.target instanceof Element ? event.target.closest("button,input[type='file'],[role='button']") : null;
+    if(!control)return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    alert("This is a visual-only TIMOVO development preview. Interactive actions are disabled.");
+  },true);
+  document.querySelectorAll("input,textarea,select").forEach(control=>{
+    control.disabled=true;
+    control.setAttribute("aria-disabled","true");
+  });
 }
 
 let currentUser = null;
@@ -5429,10 +5858,20 @@ async function timovoWriteDriverPresence(position,expectedUserId=currentUser?.id
  if(!userId||currentUser?.id!==userId||window.timovoAccountRole!=="driver"||driverPresenceStopping||driverPresenceWriteBusy||Date.now()-lastDriverPresenceWriteAt<20000)return;
  driverPresenceWriteBusy=true;
  const p=position.coords;
+ const fixTimestamp=Number(position.timestamp);
+ const fixAgeMs=Date.now()-fixTimestamp;
+ const accuracyMeters=Number(p.accuracy);
+ const coordinatesValid=Number.isFinite(p.latitude)&&p.latitude>=-90&&p.latitude<=90&&Number.isFinite(p.longitude)&&p.longitude>=-180&&p.longitude<=180;
+ if(!Number.isFinite(fixTimestamp)||fixAgeMs>90000||fixAgeMs< -30000||!coordinatesValid||!Number.isFinite(accuracyMeters)||accuracyMeters<=0||accuracyMeters>250){
+  driverPresenceWriteBusy=false;
+  const status=document.getElementById('driverLocationStatus');
+  if(status)status.textContent='GPS fix is too old or imprecise to share safely. Keep location services enabled and wait for a newer, more accurate fix.';
+  return;
+ }
  const write=(async()=>{
   try{
    if(currentUser?.id!==userId||window.timovoAccountRole!=="driver"||driverPresenceStopping)return;
-   const {error}=await db.from('driver_presence').upsert({driver_id:userId,latitude:p.latitude,longitude:p.longitude,accuracy_m:Number.isFinite(p.accuracy)?Math.round(p.accuracy):null,heading_deg:Number.isFinite(p.heading)&&p.heading>=0?p.heading:null},{onConflict:'driver_id'});
+   const {error}=await db.from('driver_presence').upsert({driver_id:userId,latitude:p.latitude,longitude:p.longitude,accuracy_m:Math.round(accuracyMeters),heading_deg:Number.isFinite(p.heading)&&p.heading>=0?p.heading:null},{onConflict:'driver_id'});
    const status=document.getElementById('driverLocationStatus');
    if(currentUser?.id!==userId||window.timovoAccountRole!=="driver")return;
    if(error){if(status)status.textContent='Location update failed. Check your connection and online status.';return;}
@@ -5448,10 +5887,43 @@ function timovoStopDriverPresenceWatch(){
  if(driverPresenceWatchId!==null&&navigator.geolocation){navigator.geolocation.clearWatch(driverPresenceWatchId);driverPresenceWatchId=null;}
  if(driverPresenceHeartbeatId!==null){clearInterval(driverPresenceHeartbeatId);driverPresenceHeartbeatId=null;}
 }
+let driverPresenceNativeActive = false;
+function timovoNativeLocationPlugin(){
+ if(window.Capacitor?.getPlatform?.()!=="android")return null;
+ return window.TimovoDriverLocation||window.Capacitor?.Plugins?.TimovoDriverLocation||null;
+}
+async function timovoStartNativeDriverPresence(ownerUserId){
+ const plugin=timovoNativeLocationPlugin();
+ const status=document.getElementById('driverLocationStatus');
+ try{
+  if(!plugin)throw new Error("The native Android location service is not available in this app build.");
+  const {data:active,error:sessionError}=await db.rpc("timovo_validate_active_session");
+  if(sessionError||active!==true)throw new Error("Your TIMOVO session could not be verified. Sign in again.");
+  const {data,error}=await db.auth.getSession();
+  const session=data?.session;
+  if(error||!session?.access_token||session.user?.id!==ownerUserId||!session.expires_at)throw new Error("A current secure driver session is required.");
+  await plugin.start({supabaseUrl:SUPABASE_URL,anonKey:SUPABASE_KEY,accessToken:session.access_token,driverId:ownerUserId,expiresAt:session.expires_at});
+  if(currentUser?.id!==ownerUserId||window.timovoAccountRole!=="driver")return;
+  driverPresenceNativeActive=true;
+  if(status)status.textContent="Android secure location service is active. A visible system notification will remain while sharing.";
+  const button=document.getElementById('toggleDriverLocationSharing');
+  if(button)button.textContent="Stop sharing location";
+ }catch(error){
+  driverPresenceNativeActive=false;
+  driverPresenceUserEnabled=false;
+  if(status)status.textContent=error?.message||"Android could not start secure location sharing.";
+  const button=document.getElementById('toggleDriverLocationSharing');
+  if(button)button.textContent="Share live location";
+ }
+}
+
 async function timovoStopDriverPresence(){
  const ownerUserId=currentUser?.id||null;
  driverPresenceUserEnabled=false;
+ driverPresenceNativeActive=false;
  driverPresenceStopping=true;
+ const nativePlugin=timovoNativeLocationPlugin();
+ if(nativePlugin){try{await nativePlugin.stop();}catch(error){console.warn("TIMOVO Android location service stop was not confirmed",error);}}
  timovoStopDriverPresenceWatch();
  await driverPresenceWritePromise;
  let clearFailed=false;
@@ -5476,6 +5948,14 @@ function timovoStartDriverPresence(){
  driverPresenceStopping=false;
  lastDriverPresenceWriteAt=0;
  const status=document.getElementById('driverLocationStatus');
+ if(window.Capacitor?.getPlatform?.()==="android"){
+  if(status)status.textContent="Allow precise location and notifications. Android will show a persistent notice while TIMOVO shares your location.";
+  void timovoStartNativeDriverPresence(ownerUserId);
+  return;
+ }
+ if(window.Capacitor?.getPlatform?.()==="ios"&&status){
+  status.textContent="iPhone location sharing uses foreground GPS for now. Keep TIMOVO open while online; background driver tracking is not enabled yet.";
+ }
  if(!navigator.geolocation){if(status)status.textContent='Location sharing is not supported by this browser.';return;}
  if(driverPresenceWatchId!==null)return;
  if(status)status.textContent='Requesting location permission…';
@@ -5694,8 +6174,8 @@ async function downloadMyData(){
   const vehicles=await runOwn("registered vehicles",db.from("vehicles").select("*").eq("driver_id",exportUserId).order("created_at",{ascending:false}).limit(100));
   if(!isExportCurrent())return;
   const [driverOffers,passengerOffers,tripUpdates,paymentAttempts,refundRequests,rewardsAccount,rewardsLedger]=await Promise.all([
-   runOwn("driver fare offers",db.from("driver_offers").select("id,booking_id,driver_id,vehicle_id,offered_fare,status,created_at,passenger_counter_fare,driver_counter_fare,negotiation_status,negotiation_enabled,countered_at,counter_response_at").eq("driver_id",exportUserId).order("created_at",{ascending:false}).limit(500)),
-   bookingIds.length?runOwn("passenger booking offers",db.from("driver_offers").select("id,booking_id,driver_id,vehicle_id,offered_fare,status,created_at,passenger_counter_fare,driver_counter_fare,negotiation_status,negotiation_enabled,countered_at,counter_response_at").in("booking_id",bookingIds).order("created_at",{ascending:false}).limit(1000)):Promise.resolve([]),
+   runOwn("driver fare offers",db.from("driver_offers").select("id,booking_id,driver_id,vehicle_id,offered_fare,status,created_at").eq("driver_id",exportUserId).order("created_at",{ascending:false}).limit(500)),
+   bookingIds.length?runOwn("passenger booking offers",db.from("driver_offers").select("id,booking_id,driver_id,vehicle_id,offered_fare,status,created_at").in("booking_id",bookingIds).order("created_at",{ascending:false}).limit(1000)):Promise.resolve([]),
    bookingIds.length?runOwn("trip status history",db.from("trip_updates").select("id,booking_id,status,note,created_at").in("booking_id",bookingIds).order("created_at",{ascending:false}).limit(2000)):Promise.resolve([]),
    runOwn("payment history",db.from("trip_payment_attempts").select("id,booking_id,payer_id,provider,amount,currency,status,amount_refunded,failure_code,created_at,updated_at,paid_at,refunded_at").eq("payer_id",exportUserId).order("created_at",{ascending:false}).limit(500)),
    runOwn("refund requests",db.from("trip_refund_requests").select("id,payment_attempt_id,booking_id,passenger_id,amount,currency,passenger_reason,status,decided_at,processed_at,created_at,updated_at").eq("passenger_id",exportUserId).order("created_at",{ascending:false}).limit(500)),
@@ -5887,7 +6367,7 @@ async function timovoPrepareProfilePhoto(file){
   URL.revokeObjectURL(objectUrl);
  }
 }
-document.getElementById("profilePhoto").addEventListener("change",async event=>{
+document.getElementById("profilePhoto")?.addEventListener("change",async event=>{
  if(IS_DEPLOY_PREVIEW){message("profileMessage","Development preview only. Profile uploads are disabled here.");event.target.value="";return;}
  const file=event.target.files?.[0];if(!file)return;
  const status=document.getElementById("profileMessage");
@@ -5980,7 +6460,7 @@ document.getElementById("profilePhoto").addEventListener("change",async event=>{
   }
  }
 });
-document.getElementById("saveProfile").addEventListener("click",async()=>{
+document.getElementById("saveProfile")?.addEventListener("click",async()=>{
  if(IS_DEPLOY_PREVIEW){message("profileMessage","Development preview only. Profile changes are disabled here.");return;}
  const profileUser=currentUser||null;
  const profileUserId=profileUser?.id||null;
@@ -6018,8 +6498,20 @@ document.getElementById("saveProfile").addEventListener("click",async()=>{
   if(error){status.textContent=error.code==="23505"?"That phone number is already linked to another TIMOVO account. Use a different number or leave it blank.":"Your profile could not be saved. Check your connection and try again.";return;}
   if(!savedProfile||savedProfile.id!==profileUserId){status.textContent="TIMOVO could not confirm the saved profile. Refresh your profile before trying again.";return;}
   if((savedProfile.avatar_url||"")!==avatarUrl){status.textContent="Your profile details were received, but the photo could not be confirmed as saved. Please try again.";return;}
+  // Confirm persistence with a fresh database read, not only the update response.
+  // This catches policy/trigger or replication issues before showing a success state.
+  const {data:verifiedProfile,error:verificationError}=await db.from("profiles")
+   .select("id,full_name,phone,avatar_url").eq("id",profileUserId).maybeSingle();
+  if(!isProfileContextCurrent())return;
+  if(verificationError||!verifiedProfile||verifiedProfile.id!==profileUserId||
+     (verifiedProfile.full_name||"")!==(savedProfile.full_name||"")||
+     (verifiedProfile.phone||"")!==(savedProfile.phone||"")||
+     (verifiedProfile.avatar_url||"")!==(savedProfile.avatar_url||"")){
+   status.textContent="TIMOVO received your profile update but could not verify the saved details with a fresh read. Refresh your profile before trying again.";
+   return;
+  }
 
-  currentProfileAvatarUrl=savedProfile.avatar_url||"";
+  currentProfileAvatarUrl=verifiedProfile.avatar_url||"";
   // The profiles row is the canonical source for editable profile details.
   // Avoid a second Auth metadata write: USER_UPDATED triggers a full account
   // refresh while this save handler is still completing its dashboard update.
@@ -6139,7 +6631,7 @@ async function register(){
    currentUser=data.user;
    try{await timovoKeepOnlyCurrentSession();}
    catch(sessionError){await db.auth.signOut({scope:"local"}).catch(()=>{});currentUser=null;message("authMessage","Your account was created, but TIMOVO could not secure this login across your devices. Please sign in again when your connection is stable.");return;}
-   await refreshAccount(data.user);return;
+   await refreshAccount(data.user,true);return;
   }
   if(data.user&&Array.isArray(data.user.identities)&&data.user.identities.length===0){
    resend.classList.remove("hidden");
@@ -6375,9 +6867,23 @@ document.getElementById("authEmailPrimary")?.addEventListener("click",()=>{
  else void register();
 });
 
+// Use delegated capture-phase handling for sign-out so taps on nested button
+// content and later workspace re-renders cannot lose the action binding.
+document.addEventListener("click",event=>{
+ const button=event.target?.closest?.("[data-timovo-action='sign-out']");
+ if(!button)return;
+ event.preventDefault();
+ event.stopImmediatePropagation();
+ if(button.disabled)return;
+ void logout();
+},true);
+
+let timovoLogoutInProgress=false;
 async function logout(){
+ if(timovoLogoutInProgress)return;
+ timovoLogoutInProgress=true;
  const signOutButton=document.querySelector(".timovo-settings-signout");
- if(signOutButton?.disabled)return;
+ if(signOutButton?.disabled){timovoLogoutInProgress=false;return;}
  if(signOutButton)signOutButton.disabled=true;
  // Lock the old account immediately; never leave private workspace content on
  // screen while the local Auth sign-out request is still being processed.
@@ -6412,6 +6918,7 @@ async function logout(){
   try{await refreshAccount();}catch(_){}
  }finally{
   if(signOutButton)signOutButton.disabled=false;
+  timovoLogoutInProgress=false;
  }
 }
 
@@ -6537,9 +7044,76 @@ function renderTimovoRoleQuickAccess(role){
  const coming=document.querySelector("#accountSettingsHub .timovo-account-coming");
  if(coming)coming.hidden=role!=="passenger";
 }
+function initTimovoReferenceHome(){
+ const host=document.getElementById("roleDashboardWorkspace");
+ if(!host)return;
+ if(!document.getElementById("timovoMobileNav")){
+  const nav=document.createElement("nav");
+  nav.id="timovoMobileNav";nav.setAttribute("aria-label","Main navigation");
+  const icons={
+   home:'<path d="M3 10 12 3l9 7v11h-6v-7H9v7H3z"/>',
+   trips:'<path d="M3 12a9 9 0 1 1 3 7M3 5v7h7m2-5v5l4 2"/>',
+   wallet:'<path d="M3 6h16v14H3zM3 6l13-3v3m3 5h3v5h-3a2 2 0 0 1 0-5z"/>',
+   support:'<path d="M4 14v-2a8 8 0 0 1 16 0v2M4 12H2v6h4v-6zm16 0h2v6h-4v-6zM18 20h-5"/>',
+   account:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'
+  };
+  nav.innerHTML='<button type="button" data-home-tab="home" aria-current="page"><svg viewBox="0 0 24 24">'+icons.home+'</svg>Home</button><button type="button" data-home-tab="trips" data-passenger-label="Trips" data-driver-label="Earnings"><svg viewBox="0 0 24 24">'+icons.trips+'</svg><span>Trips</span></button><button type="button" data-home-tab="support"><svg viewBox="0 0 24 24">'+icons.support+'</svg>Support</button><button type="button" data-home-tab="account"><svg viewBox="0 0 24 24">'+icons.account+'</svg>Account</button>';
+  nav.addEventListener("click",event=>{
+   const button=event.target.closest("button[data-home-tab]");
+   if(!button||!["passenger","driver"].includes(window.timovoAccountRole))return;
+   nav.querySelectorAll("button").forEach(b=>b.removeAttribute("aria-current"));
+   button.setAttribute("aria-current","page");
+   const tab=button.dataset.homeTab,role=window.timovoAccountRole;
+   if(tab==="home"){host.scrollIntoView({block:"start"});return;}
+   if(tab==="support"){void openSupportCases();return;}
+   if(tab==="account"){
+    const profile=document.getElementById("profilePanel");
+    if(profile?.classList.contains("hidden"))openAccountSection("profilePanel");
+    else profile?.scrollIntoView({block:"start"});
+    return;
+   }
+   openAccountSection(role==="passenger"?"passengerBookingsPanel":"driverPayoutAccountPanel");
+  });
+  document.getElementById("loggedIn")?.appendChild(nav);
+ }
+ const title=document.getElementById("timovoWorkspaceTitle");
+ if(title)title.textContent=window.timovoAccountRole==="passenger"?"Where to?":window.timovoAccountRole==="driver"?"Driver home":"Operations";
+ const home=document.getElementById("timovoWorkspaceHome");
+ if(home&&!document.getElementById("timovoReferenceBrand")){
+  const brand=document.createElement("div");brand.id="timovoReferenceBrand";
+  brand.innerHTML='<span class="timovo-brand-mark" aria-hidden="true">T</span><span><span class="timovo-brand-name">TIMOVO</span><span class="timovo-brand-role">'+(window.timovoAccountRole==="driver"?"Driver":window.timovoAccountRole==="passenger"?"Passenger":"Administrator")+'</span></span><button type="button" aria-label="Open account" onclick="openAccountSection(\'profilePanel\')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button>';
+  home.prepend(brand);
+ }
+ const serviceLabels={ride:"Ride",express:"Express",logistics:"Logistics",executive:"Executive",business:"Business"};
+ document.querySelectorAll("#roleDashboardWorkspace #services .service").forEach(item=>{
+  const label=item.querySelector("b"),key=item.dataset.service;
+  if(label&&serviceLabels[key])label.textContent=serviceLabels[key];
+ });
+
+ const nav=document.getElementById("timovoMobileNav");
+ const sync=()=>{
+  const role=window.timovoAccountRole;
+  const button=nav?.querySelector('[data-home-tab="trips"]');
+  const label=button?.querySelector("span");
+  if(label)label.textContent=role==="driver"?"Earnings":"Trips";
+  if(button)button.querySelector("svg").innerHTML=role==="driver"?'<path d="M3 6h16v14H3zM3 6l13-3v3m3 5h3v5h-3a2 2 0 0 1 0-5z"/>':'<path d="M3 12a9 9 0 1 1 3 7M3 5v7h7m2-5v5l4 2"/>';
+ };
+ sync();
+ const map=document.getElementById("passengerLiveAvailability");
+ if(map&&!document.getElementById("timovoNearbyDisclosure")){
+  const details=document.createElement("details");details.id="timovoNearbyDisclosure";
+  const summary=document.createElement("summary");summary.textContent="Nearby drivers · View map";
+  map.before(details);details.append(summary,map);
+  details.addEventListener("toggle",()=>{if(details.open&&window.timovoAccountRole==="passenger"&&typeof window.timovoStartPassengerLiveAvailability==="function")window.timovoStartPassengerLiveAvailability();});
+ }
+}
+
 function moveTimovoRolePanelsIntoAccount(){
  const host=document.getElementById("roleDashboardWorkspace");
  if(!host)return;
+ const hub=host.parentElement;
+ const shortcuts=hub?.querySelector(".timovo-account-hub");
+ if(shortcuts&&shortcuts.parentElement===hub&&host.nextElementSibling!==shortcuts)hub.insertBefore(host,shortcuts);
  // Keep the actual booking controls in the signed-in workspace, not on the public page.
  const servicesPanel=document.getElementById("services")?.parentElement;
  const bookingPanel=document.getElementById("bookingForm")?.parentElement;
@@ -6596,7 +7170,8 @@ function openAccountSection(id){
  }
  const containingDetails=target.closest("details");
  if(containingDetails)containingDetails.open=true;
- if(alreadyOpen){target.classList.add("hidden");return;}
+ // Account navigation is an "open this destination" action, not a toggle.
+ // Repeated taps must never hide the section the user is trying to reach.
  target.classList.remove("hidden");
  target.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
 }
@@ -6755,7 +7330,7 @@ async function acceptExistingAccountConsent(){
 }
 
 let latestAccountRefresh=0;
-async function refreshAccount(knownUser=null){
+async function refreshAccount(knownUser=null,newLogin=false){
  const refreshId=++latestAccountRefresh;
  const data=knownUser?.id?{user:knownUser}:(await db.auth.getUser()).data;
  if(refreshId!==latestAccountRefresh)return;
@@ -6837,7 +7412,7 @@ async function refreshAccount(knownUser=null){
  message("authMessage","Profile restored. Checking your passenger, driver or administrator access...");
  const [adminResult,driverResult] = await Promise.all([
   db.from("admin_users").select("user_id").eq("user_id",refreshUserId).maybeSingle(),
-  db.from("drivers").select("id").eq("id",refreshUserId).maybeSingle()
+  db.from("drivers").select("id,verification_status").eq("id",refreshUserId).maybeSingle()
  ]);
  if(!isCurrentAccount())return;
  if(adminResult.error || (!adminResult.data && driverResult.error)){
@@ -6859,7 +7434,20 @@ async function refreshAccount(knownUser=null){
  const role=admin?"admin":driver?"driver":"passenger";
  if(!isCurrentAccount())return;
  window.timovoAccountRole=role;
+ // A fresh driver sign-in is a device takeover boundary: revoke the old
+ // device's ability to remain dispatchable by taking the account offline.
+ // Active trip tracking is stored separately and is not stopped by this action.
+ if(newLogin&&role==="driver"&&driver?.verification_status==="approved"){
+  const {error:takeoverOfflineError}=await db.rpc("driver_set_availability",{p_available:false});
+  if(!isCurrentAccount())return;
+  if(takeoverOfflineError){
+   console.warn("TIMOVO could not confirm driver offline state after device takeover",takeoverOfflineError);
+   const driverMessage=document.getElementById("driverMessage");
+   if(driverMessage)driverMessage.textContent="Your previous device session was revoked. We could not confirm the offline reset; check your availability before accepting new requests.";
+  }
+ }
  document.body.dataset.workspaceRole=role;
+ initTimovoReferenceHome();
  const workspaceTitle=document.getElementById("timovoWorkspaceTitle");
  const workspaceDescription=document.getElementById("timovoWorkspaceDescription");
  if(workspaceTitle)workspaceTitle.textContent=role==="passenger"?"Passenger home":role==="driver"?"Driver home":"Administrator home";
@@ -6872,8 +7460,8 @@ async function refreshAccount(knownUser=null){
  message("authMessage","Your TIMOVO account is ready.");
  renderTimovoRoleQuickAccess(role);
  if(role!=="passenger")timovoTrustedContacts=[];
- setHidden(bookingSection,true);
- setHidden(serviceSection,true);
+ setHidden(bookingSection,role!=="passenger");
+ setHidden(serviceSection,role!=="passenger");
  setHidden(document.getElementById("passengerBookingsPanel"),true);
  setHidden(accountSection,false);
  setHidden(document.querySelector(".timovo-account-hub"),false);
@@ -6990,15 +7578,21 @@ async function refreshAccount(knownUser=null){
  try{
   resumeDriverApplication=role==="passenger"&&sessionStorage.getItem("timovo_driver_application_intent")==="1";
   if(role!=="passenger")sessionStorage.removeItem("timovo_driver_application_intent");
-  else if(resumeDriverApplication)sessionStorage.removeItem("timovo_driver_application_intent");
  }catch(_){}
  if(resumeDriverApplication){
   const applicationEntry=document.getElementById("driverApplicationEntry");
-  applicationEntry.classList.remove("hidden");
-  applicationEntry.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
-  message("authMessage","Your passenger account is ready. Continue with the separate TIMOVO driver application below; your account will remain a passenger account until the application is submitted and reviewed.");
-  await loadDriverDashboard();
-  if(!isCurrentAccount())return;
+  if(!applicationEntry){
+   // Preserve the intent so a temporary rendering delay or missing panel does
+   // not silently discard the user's request to apply as a driver.
+   message("authMessage","Your passenger account is ready. The driver application panel is still loading; refresh this page to continue without creating another account.");
+  }else{
+   applicationEntry.classList.remove("hidden");
+   applicationEntry.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+   try{sessionStorage.removeItem("timovo_driver_application_intent");}catch(_){}
+   message("authMessage","Your passenger account is ready. Continue with the separate TIMOVO driver application below; your account will remain a passenger account until the application is submitted and reviewed.");
+   await loadDriverDashboard();
+   if(!isCurrentAccount())return;
+  }
  }
  // A pending driver-application intent takes priority over any older passenger AI booking draft.
   if(role==="passenger"&&!resumeDriverApplication)resumePendingAiJourney();
@@ -7175,16 +7769,24 @@ function updateCoverageNote(){
  note.textContent="AREA ENABLED · "+city+", "+state+". "+serviceName+" requests can be submitted here. This does not guarantee a driver is online; your request remains pending until an eligible driver responds.";
 }
 document.querySelectorAll(".service").forEach(button=>{
+ button.setAttribute("aria-pressed",String(button.classList.contains("active")));
  button.addEventListener("click",()=>{
-  document.querySelectorAll(".service").forEach(b=>b.classList.remove("active"));
-  button.classList.add("active");
+  document.querySelectorAll(".service").forEach(b=>{
+   const active=b===button;
+   b.classList.toggle("active",active);
+   b.setAttribute("aria-pressed",String(active));
+  });
   selectedService=button.dataset.service;
   document.getElementById("formTitle").textContent=messages[selectedService];
   const parcelFields=document.getElementById("parcelDetails");
   const vehicleField=document.getElementById("vehicle");
   const isMotorcycleParcel=selectedService==="express";
   parcelFields?.classList.toggle("hidden",!isMotorcycleParcel);
-  if(vehicleField){vehicleField.disabled=isMotorcycleParcel;if(isMotorcycleParcel)vehicleField.value="Motorcycle";}
+  if(vehicleField){
+   vehicleField.disabled=isMotorcycleParcel;
+   if(isMotorcycleParcel)vehicleField.value="Motorcycle";
+   else if(vehicleField.value==="Motorcycle")vehicleField.value="Economy car";
+  }
   updateCoverageNote();
  });
 });
@@ -7202,7 +7804,7 @@ function refreshScheduledBookingLimits(){
  field.max=formatNigeriaDateTimeInput(new Date(now.getTime()+30*24*60*60*1000));
 }
 refreshScheduledBookingLimits();
-document.getElementById("scheduledAt").addEventListener("focus",refreshScheduledBookingLimits);
+document.getElementById("scheduledAt")?.addEventListener("focus",refreshScheduledBookingLimits);
 
 function openTimovoAi(){document.getElementById("timovoAiExperience").classList.remove("hidden");document.body.style.overflow="hidden";setTimeout(()=>document.getElementById("timovoAiInput").focus(),180);}
 function savePendingAiJourney(booking){const j={pickup:booking?.pickup||document.getElementById("pickup").value,destination:booking?.destination||document.getElementById("destination").value,service:booking?.service||selectedService,vehicle:booking?.vehicle||document.getElementById("vehicle").value,scheduled:booking?.scheduled===true||smartBookingFutureIntent,datePhrase:booking?.date_phrase||"",scheduledAt:document.getElementById("scheduledAt").value,draft:booking||timovoAiDraft||null};try{sessionStorage.setItem("timovo_pending_ai_journey",JSON.stringify(j));}catch(_){}}
@@ -7248,7 +7850,7 @@ async function interpretSmartBooking(overridePrompt){
   const {data:sessionData}=await db.auth.getSession();
   if(!isAiRequestCurrent())return;
   const accessToken=sessionData?.session?.access_token;
-  const response=await fetch("/api/ai/chat",{method:"POST",headers:{"Content-Type":"application/json",...(accessToken?{Authorization:"Bearer "+accessToken}:{})},body:JSON.stringify({mode:"booking",prompt:promptText,context:timovoAiDraft})});
+  const response=await timovoNetworkFetch("/api/ai/chat",{method:"POST",headers:{"Content-Type":"application/json",...(accessToken?{Authorization:"Bearer "+accessToken}:{})},body:JSON.stringify({mode:"booking",prompt:promptText,context:timovoAiDraft})});
   if(!isAiRequestCurrent())return;
   const payload=await response.json().catch(()=>({}));
   if(!isAiRequestCurrent())return;
@@ -7294,10 +7896,10 @@ async function interpretSmartBooking(overridePrompt){
  }
  finally{button.disabled=false;}
 }
-document.getElementById("openTimovoAi").addEventListener("click",openTimovoAi);
-document.getElementById("publicOpenTimovoAi").addEventListener("click",openTimovoAi);
-document.getElementById("closeTimovoAi").addEventListener("click",closeTimovoAi);
-document.getElementById("timovoAiVoice").addEventListener("click",()=>{
+document.getElementById("openTimovoAi")?.addEventListener("click",openTimovoAi);
+document.getElementById("publicOpenTimovoAi")?.addEventListener("click",openTimovoAi);
+document.getElementById("closeTimovoAi")?.addEventListener("click",closeTimovoAi);
+document.getElementById("timovoAiVoice")?.addEventListener("click",()=>{
  timovoAiVoiceEnabled=!timovoAiVoiceEnabled;
  const control=document.getElementById("timovoAiVoice");
  control.classList.toggle("active",timovoAiVoiceEnabled);
@@ -7306,10 +7908,10 @@ document.getElementById("timovoAiVoice").addEventListener("click",()=>{
  if(!timovoAiVoiceEnabled&&window.speechSynthesis)window.speechSynthesis.cancel();
  else speakTimovoAi("Voice replies are on.");
 });
-document.getElementById("interpretBooking").addEventListener("click",()=>interpretSmartBooking());
-document.getElementById("timovoAiInput").addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();interpretSmartBooking();}});
+document.getElementById("interpretBooking")?.addEventListener("click",()=>interpretSmartBooking());
+document.getElementById("timovoAiInput")?.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();interpretSmartBooking();}});
 document.querySelectorAll(".ai-suggestion").forEach(button=>button.addEventListener("click",()=>interpretSmartBooking(button.dataset.aiPrompt)));
-document.getElementById("timovoAiMic").addEventListener("click",()=>{
+document.getElementById("timovoAiMic")?.addEventListener("click",()=>{
  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
  const mic=document.getElementById("timovoAiMic"),status=document.getElementById("timovoAiStatus");
  if(!SpeechRecognition){status.textContent="Voice input isn't supported by this browser. You can type your journey below.";return;}
@@ -7320,7 +7922,7 @@ document.getElementById("timovoAiMic").addEventListener("click",()=>{
  recognition.onend=()=>mic.classList.remove("recording");
  try{recognition.start();}catch(error){mic.classList.remove("recording");status.textContent="Microphone could not start. Please type your journey.";}
 });
-document.getElementById("timovoAiExperience").addEventListener("click",event=>{if(event.target.id==="timovoAiExperience")closeTimovoAi();});
+document.getElementById("timovoAiExperience")?.addEventListener("click",event=>{if(event.target.id==="timovoAiExperience")closeTimovoAi();});
 
 
 function appendAiMessage(threadId,speaker,message){
@@ -7358,7 +7960,7 @@ async function sendTimovoAssistantMessage(mode,inputId,threadId,statusId,buttonI
     appendAiMessage(threadId,"You",prompt);
     input.value="";
     status.textContent=mode==="driver_public"?"TIMOVO AI is preparing driver guidance...":"TIMOVO AI is preparing a response...";
-    const response=await fetch("/api/ai/chat",{method:"POST",headers:{"Content-Type":"application/json",...(accessToken?{"Authorization":"Bearer "+accessToken}:{})},body:JSON.stringify({mode,prompt})});
+    const response=await timovoNetworkFetch("/api/ai/chat",{method:"POST",headers:{"Content-Type":"application/json",...(accessToken?{"Authorization":"Bearer "+accessToken}:{})},body:JSON.stringify({mode,prompt})});
     const payload=await response.json().catch(()=>({}));
     if(!response.ok||!payload.ok||typeof payload.answer!=="string"){
       const reason=payload.error||("TIMOVO AI returned an error ("+response.status+").");
@@ -7484,7 +8086,7 @@ async function checkJourneyOptions(){
    const guide=fareResult.data[0];const fareBox=document.createElement('div');fareBox.className='offeritem';
    const title=document.createElement('strong');title.textContent='Historical route fare guide';
    const details=document.createElement('p');details.className='muted';
-   details.textContent=guide.available?'Typical ₦'+Number(guide.typical_fare).toLocaleString('en-NG')+' · usual range ₦'+Number(guide.lower_fare).toLocaleString('en-NG')+'–₦'+Number(guide.upper_fare).toLocaleString('en-NG')+' · based on '+guide.sample_count+' completed trips':'Not enough comparable completed trips yet ('+guide.sample_count+' of 10 required).';
+   details.textContent=guide.available?'Typical ₦'+Number(guide.typical_fare).toLocaleString('en-NG')+' · usual range ₦'+Number(guide.lower_fare).toLocaleString('en-NG')+'–₦'+Number(guide.upper_fare).toLocaleString('en-NG')+' · based on '+guide.sample_count+' completed trips':'Not enough comparable completed trips yet. A guide appears once at least 10 comparable trips are available.';
    fareBox.append(title,details);panel.appendChild(fareBox);
   }else{
    const note=document.createElement('p');note.className='muted';note.textContent='No historical fare guide is available for this route yet.';panel.appendChild(note);
@@ -7495,7 +8097,7 @@ async function checkJourneyOptions(){
   button.disabled=false;
  }
 }
-document.getElementById('checkJourneyOptions').addEventListener('click',checkJourneyOptions);
+document.getElementById('checkJourneyOptions')?.addEventListener('click',checkJourneyOptions);
 let selectedPickupCoordinates=null;
 let selectedDestinationCoordinates=null;
 let destinationMap=null;
@@ -7560,7 +8162,7 @@ document.getElementById("setPickupLocation")?.addEventListener("click",()=>{
   status.textContent=error.code===1?"Location permission was denied. You can still submit the typed pickup address.":"Could not get your location. You can still submit the typed pickup address.";
  },{enableHighAccuracy:true,maximumAge:10000,timeout:20000});
 });
-document.getElementById("bookingForm").addEventListener("submit",async event=>{
+document.getElementById("bookingForm")?.addEventListener("submit",async event=>{
  event.preventDefault();
  if(bookingSubmissionInProgress)return;
  refreshScheduledBookingLimits();
@@ -7728,7 +8330,14 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
   }
   if(!isBookingSessionCurrent())return;
   if(error){
-   message("bookingMessage","We could not confirm that your booking was saved. Refresh My bookings before trying again to avoid creating a duplicate request.");
+   const bookingErrorText=String(error.message||"");
+   if(bookingErrorText.includes("TIMOVO is not accepting this service in this city yet")){
+    message("bookingMessage","TIMOVO is not accepting this service in the selected city yet because its local operating approvals are not complete. Your request was not created. Please choose an approved service area or try again when this service launches there.");
+   }else if(bookingErrorText.includes("service and vehicle combination is not enabled")){
+    message("bookingMessage","This service is not available with the selected vehicle type. Please check the service and vehicle selection.");
+   }else{
+    message("bookingMessage","We could not confirm that your booking was saved. Refresh My bookings before trying again to avoid creating a duplicate request.");
+   }
    return;
   }
   const chosenLocation=nationalLocations.find(x=>x.state===booking.state&&x.city===booking.city);
@@ -7923,6 +8532,7 @@ function queueDispatchRealtimeRefresh(expectedUserId=currentUser?.id||null,expec
 let dispatchRealtimeSyncSequence=0;
 let notificationsRealtimeSyncSequence=0;
 async function syncDispatchRealtime(){
+ if(IS_DEPLOY_PREVIEW)return;
  const syncId=++dispatchRealtimeSyncSequence;
  const userId=currentUser?.id||null;
  const role=window.timovoAccountRole||null;
@@ -7986,6 +8596,7 @@ async function syncDispatchRealtime(){
  }
 }
 async function syncNotificationsRealtime(){
+ if(IS_DEPLOY_PREVIEW)return;
  const syncId=++notificationsRealtimeSyncSequence;
  const userId=currentUser?.id||null;
  if(notificationsRealtimeUserId===userId&&notificationsRealtimeChannel)return;
@@ -8293,17 +8904,17 @@ async function loadDriverCompletedTrips(){
   if(!isCurrent())return;
   const paymentDisputeByBooking=new Map();
   if(!paymentDisputeError&&Array.isArray(paymentDisputes))
-   paymentDisputes.forEach(row=>paymentDisputeByBooking.set(row.booking_id,row));
+   paymentDisputes.forEach(row=>{if(!paymentDisputeByBooking.has(row.booking_id))paymentDisputeByBooking.set(row.booking_id,row);});
   area.innerHTML="<h3>Completed trips · Passenger ratings</h3><p class='muted'>Showing your latest 50 completed trips. The 30-day activity summary above is calculated separately.</p>";
   const {data:earnings,error:earningsError}=await db.rpc("driver_get_my_earnings_statement",{p_limit:50});
   if(!isCurrent())return;
   const statement=document.createElement("section");statement.className="bookingitem";statement.style.cssText="margin:12px 0;padding:13px;border:1px solid #dfe7df;border-radius:13px;background:#fbfdf9";
   const heading=document.createElement("strong");heading.textContent="Your earnings statement";statement.appendChild(heading);
-  const note=document.createElement("p");note.className="muted";note.textContent=earningsError?"Verified payout details are temporarily unavailable. Refresh to try again.":"Only Paystack-verified successful transfers count as paid earnings. Gross trip fares and prepared transfers are not take-home money.";statement.appendChild(note);
+  const note=document.createElement("p");note.className="muted";note.textContent=earningsError?"Verified payout details are temporarily unavailable. Refresh to try again.":"Only Paystack-verified successful transfers count as paid earnings. Confirmed net deducts verified reversals. Reversed payouts are shown separately as a breakdown, not an additional deduction. Gross trip fares and prepared transfers are not take-home money.";statement.appendChild(note);
   if(!earningsError&&earnings){
    const totals=earnings.totals||{};const money=value=>"₦"+Number(value||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
    const grid=document.createElement("div");grid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:10px 0";
-   [["VERIFIED GROSS",totals.verified_gross],["PLATFORM FEES",totals.verified_fees],["NET PAYOUTS CONFIRMED",totals.verified_net_paid]].forEach(([label,value])=>{const tile=document.createElement("div");tile.style.cssText="padding:10px;border:1px solid #e5ebe5;border-radius:10px;background:#fff";const caption=document.createElement("small");caption.textContent=label;caption.style.cssText="display:block;color:#718076;font-size:9px;font-weight:800";const amount=document.createElement("strong");amount.textContent=money(value);amount.style.cssText="display:block;margin-top:5px;font-size:16px;color:#1d352c";tile.append(caption,amount);grid.appendChild(tile);});
+   [["VERIFIED GROSS",totals.verified_gross],["PLATFORM FEES",totals.verified_fees],["NET PAYOUTS CONFIRMED",totals.verified_net_paid],["REVERSED (BREAKDOWN)",totals.reversed_net]].forEach(([label,value])=>{const tile=document.createElement("div");tile.style.cssText="padding:10px;border:1px solid #e5ebe5;border-radius:10px;background:#fff";const caption=document.createElement("small");caption.textContent=label;caption.style.cssText="display:block;color:#718076;font-size:9px;font-weight:800";const amount=document.createElement("strong");amount.textContent=money(value);amount.style.cssText="display:block;margin-top:5px;font-size:16px;color:#1d352c";tile.append(caption,amount);grid.appendChild(tile);});
    statement.appendChild(grid);
    const transfers=Array.isArray(earnings.transfer_activity)?earnings.transfer_activity:[];const payouts=Array.isArray(earnings.verified_payouts)?earnings.verified_payouts:[];
    const details=document.createElement("details");details.style.cssText="margin-top:9px;border-top:1px solid #e5ebe5;padding-top:9px";const summary=document.createElement("summary");summary.textContent="Payout activity · "+transfers.length+" transfer record(s)";summary.style.cursor="pointer";details.appendChild(summary);
@@ -8407,9 +9018,12 @@ async function loadDriverCompletedTrips(){
     payment.textContent=details.join(" · ");
    }
    card.appendChild(payment);
+   const currentPaymentDispute=paymentDisputeByBooking.get(trip.id);
+   const activeDispute=!!currentPaymentDispute&&["open","investigating","needs_information"].includes(currentPaymentDispute.status);
    const disputeToggle=document.createElement("button");
    disputeToggle.type="button";disputeToggle.className="secondary";
-   disputeToggle.textContent="Report a payment issue";
+   disputeToggle.textContent=activeDispute?"Payment issue already submitted":"Report a payment issue";
+   disputeToggle.disabled=activeDispute;
    const disputePanel=document.createElement("div");
    disputePanel.className="offeritem";disputePanel.hidden=true;
    disputePanel.style.marginTop="10px";
@@ -9080,6 +9694,7 @@ async function renderTripChat(container,bookingId){
  const previousPoller=tripChatPollers.get(bookingId);
  if(previousPoller)clearInterval(previousPoller);
  tripChatPollers.delete(bookingId);
+ if(IS_DEPLOY_PREVIEW)return;
  const channel=db.channel("trip-chat-"+bookingId)
   .on("postgres_changes",{event:"INSERT",schema:"public",table:"trip_messages",filter:"booking_id=eq."+bookingId},()=>void load())
      .subscribe((status)=>{
@@ -9262,7 +9877,9 @@ async function submitSupportCase(){
 
 let latestPassengerBookingsLoad=0;
 async function loadBookingsInternal(loadId){
- if(!currentUser)return;
+ // This loader is passenger-only. Refuse to query or render booking history
+ // if a role switch occurs before the next refresh begins.
+ if(!currentUser||window.timovoAccountRole!=="passenger")return;
  const userId=currentUser.id;
  const userRole=window.timovoAccountRole||null;
  const isBookingActionCurrent=()=>loadId===latestPassengerBookingsLoad&&currentUser?.id===userId&&window.timovoAccountRole===userRole&&userRole==="passenger";
@@ -9496,17 +10113,54 @@ async function loadBookingsInternal(loadId){
    fareSummary.textContent="Agreed driver fare: "+formatBookingMoney(item.agreed_fare);
    div.appendChild(fareSummary);
    const payment=paymentByBooking.get(item.id);
-   if(payment?.status==="succeeded"||payment?.status==="partially_refunded"||payment?.status==="refunded"){
-    const paid=document.createElement("p");paid.className="muted";
-    if(payment.status==="succeeded")paid.textContent="Payment confirmed · "+formatBookingMoney(payment.amount);
-    else if(payment.status==="partially_refunded")paid.textContent="Payment partially refunded · "+formatBookingMoney(payment.amount_refunded||0)+" refunded of "+formatBookingMoney(payment.amount);
-    else paid.textContent="Payment fully refunded · "+formatBookingMoney(payment.amount_refunded||payment.amount||0);
-    div.appendChild(paid);
-   }else if(payment?.status==="pending" && ["accepted","arrived","in_progress"].includes(item.status)){
-    const pending=document.createElement("p");pending.className="muted";pending.textContent="Payment is awaiting confirmation. Do not make another payment while this transaction is being checked.";div.appendChild(pending);
-   }else if(payment?.status==="failed"){
-    const failed=document.createElement("p");failed.className="muted";failed.textContent="The previous payment attempt was not confirmed. You can retry securely using the payment button below.";div.appendChild(failed);
+   const paymentLine=document.createElement("section");
+   paymentLine.className="timovo-booking-status-guidance";
+   paymentLine.style.cssText="margin-top:8px;padding:10px 12px";
+   const paymentHeading=document.createElement("strong");
+   paymentHeading.textContent="ONLINE PAYMENT";
+   paymentLine.appendChild(paymentHeading);
+   const paymentCopy=document.createElement("p");
+   paymentCopy.style.cssText="margin:5px 0 0";
+   const paymentLabels={
+    succeeded:"Payment confirmed",
+    partially_refunded:"Payment partially refunded",
+    refunded:"Payment fully refunded",
+    created:"Checkout created · payment not confirmed",
+    pending:"Payment pending · confirmation not yet received",
+    failed:"Payment failed · no successful charge is recorded",
+    cancelled:"Payment cancelled",
+    abandoned:"Checkout abandoned",
+    reversed:"Payment reversed",
+    requires_attention:"Payment needs attention"
+   };
+   if(!payment){
+    paymentCopy.textContent="No online payment attempt is recorded for this booking. Cash collection and driver payout are not confirmed by this online payment record.";
+   }else{
+    const state=String(payment.status||"unknown");
+    const parts=[paymentLabels[state]||("Payment status: "+state.replaceAll("_"," "))];
+    const amount=Number(payment.amount);
+    if(Number.isFinite(amount)&&amount>=0)parts.push("Checkout amount "+formatBookingMoney(amount));
+    const refunded=Number(payment.amount_refunded);
+    if(Number.isFinite(refunded)&&refunded>0)parts.push("Refunded "+formatBookingMoney(refunded));
+    const dateValue=payment.paid_at||payment.refunded_at||payment.created_at;
+    if(dateValue){
+     const date=new Date(dateValue);
+     if(!Number.isNaN(date.getTime()))parts.push((payment.paid_at?"Paid ":payment.refunded_at?"Refund updated ":"Attempted ")+date.toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"}));
+    }
+    parts.push("Passenger payment record only; it does not confirm driver payout.");
+    paymentCopy.textContent=parts.join(" · ");
    }
+   paymentLine.appendChild(paymentCopy);
+   const refundRecord=refundByBooking.get(item.id);
+   if(refundRecord){
+    const refundLabels={requested:"Received · awaiting review",approved:"Approved · awaiting provider submission",processing:"With payment provider",pending:"Pending bank processing",needs_attention:"Needs attention · contact support",rejected:"Not approved",failed:"Could not be completed · contact support",processed:"Provider reports processed · bank timing may vary"};
+    const refundCopy=document.createElement("p");
+    refundCopy.className="muted";
+    refundCopy.style.cssText="margin:6px 0 0";
+    refundCopy.textContent="Refund request: "+(refundLabels[refundRecord.status]||String(refundRecord.status||"status unavailable").replaceAll("_"," "))+" · "+formatBookingMoney(refundRecord.amount||0);
+    paymentLine.appendChild(refundCopy);
+   }
+   div.appendChild(paymentLine);
    if(item.status==="accepted" && !capturedPaymentStates.has(payment?.status)){
     const payButton=document.createElement("button");
     payButton.className="primary";payButton.type="button";payButton.style.marginTop="8px";
@@ -10085,15 +10739,19 @@ async function loadBookingsInternal(loadId){
         if(!confirmOffer)return;
         accept.disabled=true;accept.textContent="Accepting offer…";
         let assignmentConfirmed=false;
+        let acceptanceMustStayLocked=false;
         try{
           const {error:acceptError}=await db.rpc("customer_accept_driver_offer",{p_offer_id:offer.id});
           if(!isBookingActionCurrent())return;
           if(acceptError){
+            acceptanceMustStayLocked=true;
+            accept.disabled=true;
+            accept.textContent="Refresh bookings";
             const detail=String(acceptError.message||"").toLowerCase();
-            const lostRace=detail.includes("no longer available")||detail.includes("no longer available")||detail.includes("booking is no longer")||detail.includes("cannot accept an offer");
+            const lostRace=detail.includes("no longer available")||detail.includes("booking is no longer")||detail.includes("cannot accept an offer");
             message("bookingMessage",lostRace
-              ?"This booking or offer has just changed, possibly because another driver was assigned. Refresh My bookings to see the confirmed result."
-              :"We could not accept this offer. Refresh My bookings to check its current status before trying again.");
+              ?"This booking or offer has changed and can no longer be accepted from this screen. Refresh My bookings to see its current status."
+              :"We could not confirm acceptance. This offer is locked until My bookings is refreshed and its current status is checked.");
             try{await loadBookings();}catch(_){}
             return;
           }
@@ -10106,12 +10764,17 @@ async function loadBookingsInternal(loadId){
           }
         }catch(error){
           if(!isBookingActionCurrent())return;
+          if(!assignmentConfirmed){
+            acceptanceMustStayLocked=true;
+            accept.disabled=true;
+            accept.textContent="Refresh bookings";
+          }
           message("bookingMessage",assignmentConfirmed
             ?"Your driver assignment was confirmed. Refresh My bookings to load the latest trip details."
-            :"We couldn't confirm the result. Refresh bookings before trying again to avoid accepting twice.");
+            :"We couldn't confirm the result. This offer is locked until My bookings is refreshed; don't submit acceptance again yet.");
           if(!assignmentConfirmed){try{await loadBookings();}catch(_){}}
         }finally{
-          if(isBookingActionCurrent()&&!assignmentConfirmed){accept.disabled=false;accept.textContent=acceptLabel;}
+          if(isBookingActionCurrent()&&!assignmentConfirmed&&!acceptanceMustStayLocked){accept.disabled=false;accept.textContent=acceptLabel;}
         }
       };
       card.appendChild(accept);
@@ -10177,13 +10840,14 @@ async function loadBookingsInternal(loadId){
       try{
         const {error:cancelError}=await db.rpc("customer_cancel_assigned_booking",{p_booking_id:item.id,p_reason:reason});
         if(!isBookingActionCurrent())return;
-        if(cancelError){cancelAssigned.disabled=false;cancelAssigned.textContent="Cancel assigned trip";message("bookingMessage","We could not confirm the cancellation. Refresh My bookings to check the trip status before trying again.");return;}
+        if(cancelError){cancelAssigned.disabled=true;cancelAssigned.textContent="Refresh bookings";message("bookingMessage","We could not confirm the cancellation. This action is locked until My bookings is refreshed and the trip status is checked.");try{await loadBookings();}catch(_){}return;}
         message("bookingMessage","Trip cancelled. The driver has been notified.");
         await loadBookings();
       }catch(error){
         if(!isBookingActionCurrent())return;
-        cancelAssigned.disabled=false;cancelAssigned.textContent="Cancel assigned trip";
-        message("bookingMessage","The cancellation response was interrupted. Refresh My bookings to verify the trip status before trying again.");
+        cancelAssigned.disabled=true;cancelAssigned.textContent="Refresh bookings";
+        message("bookingMessage","The cancellation response was interrupted. This action is locked until My bookings is refreshed and the trip status is checked.");
+        try{await loadBookings();}catch(_){}
       }
     };
     div.appendChild(cancelAssigned);
@@ -10200,13 +10864,14 @@ async function loadBookingsInternal(loadId){
       try{
         const {error:cancelError}=await db.rpc("customer_cancel_pending_booking",{p_booking_id:item.id,p_reason:reason});
         if(!isBookingActionCurrent())return;
-        if(cancelError){cancel.disabled=false;cancel.textContent="Cancel booking";message("bookingMessage","We could not confirm the cancellation. Refresh My bookings to check the booking status before trying again.");return;}
+        if(cancelError){cancel.disabled=true;cancel.textContent="Refresh bookings";message("bookingMessage","We could not confirm the cancellation. This action is locked until My bookings is refreshed and the booking status is checked.");try{await loadBookings();}catch(_){}return;}
         message("bookingMessage","Your booking request has been cancelled.");
         await loadBookings();
       }catch(error){
         if(!isBookingActionCurrent())return;
-        cancel.disabled=false;cancel.textContent="Cancel booking";
-        message("bookingMessage","The cancellation response was interrupted. Refresh My bookings to verify the status before trying again.");
+        cancel.disabled=true;cancel.textContent="Refresh bookings";
+        message("bookingMessage","The cancellation response was interrupted. This action is locked until My bookings is refreshed and the booking status is checked.");
+        try{await loadBookings();}catch(_){}
       }
     };
     div.appendChild(cancel);
@@ -10218,7 +10883,42 @@ async function loadBookingsInternal(loadId){
  void refreshPassengerTripLocations();
 }
 
+let timovoSessionCheckInFlight=false;
+async function timovoCheckCurrentSession(){
+ if(timovoSessionCheckInFlight||!currentUser?.id||timovoLoginInProgress)return;
+ timovoSessionCheckInFlight=true;
+ try{
+  const {data:beforeData}=await db.auth.getSession();
+  const beforeToken=beforeData?.session?.access_token||null;
+  if(!beforeToken||!currentUser?.id)return;
+  const {data:active,error}=await db.rpc("timovo_validate_active_session");
+  if(error||active!==false)return; // Network/API errors must not sign out a valid user.
+  const {data:afterData}=await db.auth.getSession();
+  const afterToken=afterData?.session?.access_token||null;
+  if(afterToken!==beforeToken)return; // A newer login or token refresh won the race.
+  await db.auth.signOut({scope:"local"});
+ }catch(error){
+  // A temporary outage is not proof that the current session was revoked.
+  console.warn("TIMOVO active-session check could not be completed",error);
+ }finally{
+  timovoSessionCheckInFlight=false;
+ }
+}
+setInterval(()=>{
+ if(document.visibilityState==="visible")void timovoCheckCurrentSession();
+},60000);
+document.addEventListener("visibilitychange",()=>{
+ if(document.visibilityState==="visible")void timovoCheckCurrentSession();
+});
+
 db.auth.onAuthStateChange((event,session)=>{
+ if(event==="TOKEN_REFRESHED"){
+  if(driverPresenceUserEnabled&&window.timovoAccountRole==="driver"&&window.Capacitor?.getPlatform?.()==="android"&&currentUser?.id){
+   const ownerUserId=currentUser.id;
+   queueMicrotask(()=>void timovoStartNativeDriverPresence(ownerUserId));
+  }
+  return;
+ }
  // Token refreshes do not change account permissions or workspace data.
  // Avoid reloading every dashboard and its database records on routine refresh.
  if(!["INITIAL_SESSION","SIGNED_IN","SIGNED_OUT","USER_UPDATED","PASSWORD_RECOVERY","MFA_CHALLENGE_VERIFIED"].includes(event))return;
@@ -10255,6 +10955,9 @@ db.auth.onAuthStateChange((event,session)=>{
    document.getElementById("confirmNewPassword").value="";
   }
   // Stop both online-presence GPS and active-trip GPS immediately on identity change.
+  const nativeLocationPlugin=timovoNativeLocationPlugin();
+  if(nativeLocationPlugin){void nativeLocationPlugin.stop().catch(error=>console.warn("TIMOVO Android location service stop was not confirmed",error));}
+  driverPresenceNativeActive=false;
   timovoStopDriverPresenceWatch();
   stopDriverTripLocationWatch();
   driverPresenceStopping=true;
@@ -10286,6 +10989,9 @@ db.auth.onAuthStateChange((event,session)=>{
   tripChatPollers.clear();
  }
  currentUser=nextUser;
+ // logout() performs the single authoritative post-sign-out account refresh.
+ // Avoid racing it with a second refresh scheduled from Supabase's SIGNED_OUT event.
+ if(event==="SIGNED_OUT"&&timovoLogoutInProgress)return;
  if(event!=="SIGNED_IN"){setTimeout(async()=>{
   if((event==="INITIAL_SESSION"||event==="PASSWORD_RECOVERY")&&session){
    try{await timovoKeepOnlyCurrentSession();}
@@ -10334,26 +11040,62 @@ async function verifyReturnedPayment(){
  const paymentUserId=currentUser?.id||null;
  const paymentRole=window.timovoAccountRole||null;
  const isPaymentReturnCurrent=()=>!!paymentUserId&&paymentRole==="passenger"&&currentUser?.id===paymentUserId&&window.timovoAccountRole===paymentRole;
- if(!reference){if(paymentRole==="passenger")message("bookingMessage","You returned from Paystack, but no payment reference was provided. Refresh bookings to check the latest payment status.");return;}
- if(!paymentUserId||paymentRole!=="passenger"){if(!paymentUserId)message("bookingMessage","Sign in to the passenger account linked to this payment.");return;}
- message("bookingMessage","Verifying your payment securely with Paystack…");
+ const cleanPaymentReturnUrl=()=>{
+  params.delete("payment");params.delete("reference");params.delete("trxref");
+  const cleanUrl=window.location.pathname+(params.toString()?"?"+params.toString():"")+window.location.hash;
+  window.history.replaceState({},document.title,cleanUrl);
+ };
+ if(!reference){if(paymentRole==="passenger")message("bookingMessage","You returned from Paystack, but no payment reference was provided. Open My bookings and refresh to check the latest payment status.");return;}
+ if(!paymentUserId||paymentRole!=="passenger"){if(!paymentUserId)message("bookingMessage","Sign in to the passenger account linked to this payment. TIMOVO will not display another account's payment details.");return;}
+ message("bookingMessage","Checking your Paystack payment securely…");
  try{
   const {data,error}=await db.functions.invoke("trip-payment-status",{body:{reference}});
   if(!isPaymentReturnCurrent())return;
-  if(error){message("bookingMessage","We could not verify this payment automatically. It will not be marked paid until Paystack confirms it. Refresh bookings in a moment.");return;}
-  if(data?.status==="succeeded"){
-   message("bookingMessage","Payment verified successfully. Your TIMOVO booking has been updated.");
+  if(error){
+   message("bookingMessage","We could not confirm the payment status yet. No payment is marked as successful. Do not pay again; refresh My bookings shortly or contact TIMOVO support.");
+   await loadBookings();
+   return;
+  }
+  const state=String(data?.status||"pending").toLowerCase();
+  if(state==="succeeded"){
+   message("bookingMessage","Payment successful — Paystack has verified it and your TIMOVO booking is being refreshed.");
    await loadBookings();
    if(!isPaymentReturnCurrent())return;
-   params.delete("payment");params.delete("reference");params.delete("trxref");
-   const cleanUrl=window.location.pathname+(params.toString()?"?"+params.toString():"")+window.location.hash;
-   window.history.replaceState({},document.title,cleanUrl);
-  }else{
-   message("bookingMessage","Paystack has not confirmed a successful payment yet. Do not pay again immediately; refresh bookings and check the status first.");
-   await loadBookings();
+   cleanPaymentReturnUrl();
+   return;
   }
+  if(state==="partially_refunded"){
+   message("bookingMessage","Your payment was successful and a partial refund is recorded. Check the booking payment details for the latest balance.");
+   await loadBookings();
+   if(!isPaymentReturnCurrent())return;
+   cleanPaymentReturnUrl();
+   return;
+  }
+  if(state==="refunded"){
+   message("bookingMessage","This payment has been refunded. Your booking payment record is being refreshed.");
+   await loadBookings();
+   if(!isPaymentReturnCurrent())return;
+   cleanPaymentReturnUrl();
+   return;
+  }
+  if(state==="failed"||state==="abandoned"){
+   message("bookingMessage","Paystack confirms this payment did not complete. No successful payment was recorded. You can return to the booking and start a new checkout.");
+   await loadBookings();
+   if(!isPaymentReturnCurrent())return;
+   cleanPaymentReturnUrl();
+   return;
+  }
+  if(state==="cancelled"){
+   message("bookingMessage","The checkout was cancelled. No successful payment is recorded. Check My bookings before starting another checkout.");
+   await loadBookings();
+   if(!isPaymentReturnCurrent())return;
+   cleanPaymentReturnUrl();
+   return;
+  }
+  message("bookingMessage","Your payment is still pending or processing. Do not pay again. Refresh My bookings in a moment; TIMOVO will only mark it paid after Paystack confirms it.");
+  await loadBookings();
  }catch(_){
-  if(isPaymentReturnCurrent())message("bookingMessage","Payment verification was interrupted. No payment is treated as confirmed until the server verifies it. Refresh bookings before retrying.");
+  if(isPaymentReturnCurrent())message("bookingMessage","Payment verification was interrupted. Your payment is not marked successful. Do not pay again yet; refresh My bookings before retrying.");
  }
 }
 
@@ -10371,7 +11113,7 @@ async function start(){
  if(paymentReturn==="return")await verifyReturnedPayment();
 }
 
-document.getElementById("publicApplyDriver").addEventListener("click",async()=>{
+document.getElementById("publicApplyDriver")?.addEventListener("click",async()=>{
  // Applying is a separate account/onboarding journey, not an AI conversation.
  // Keep the optional AI guide closed and reveal the sign-up panel on mobile and desktop.
  const section=document.getElementById("driveSection");
@@ -10393,12 +11135,25 @@ document.getElementById("publicApplyDriver").addEventListener("click",async()=>{
   message("authMessage","Administrator accounts cannot register as drivers.");
   return;
  }
+ // Passenger accounts apply through the separate onboarding panel. Do not
+ // reveal the full driver workspace until the application has been reviewed
+ // and the account is actually assigned the driver role.
+ if(window.timovoAccountRole==="passenger"){
+  const entry=document.getElementById("driverApplicationEntry");
+  if(entry){
+   entry.classList.remove("hidden");
+   entry.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+  }
+  await loadDriverDashboard();
+  return;
+ }
  const dashboard=document.getElementById("driverDashboard");
  if(dashboard){dashboard.classList.remove("hidden");dashboard.scrollIntoView({behavior:"smooth",block:"start"});}
  await loadDriverDashboard();
 });
 
-document.getElementById("shareDriverOpportunity").addEventListener("click",async()=>{
+const shareDriverOpportunityButton=document.getElementById("shareDriverOpportunity");
+if(shareDriverOpportunityButton)shareDriverOpportunityButton.addEventListener("click",async()=>{
  const shareText="TIMOVO is welcoming car, motorcycle, van and truck drivers across Nigeria, including university cities and campus towns in all 36 states and the FCT. Choose your actual operating town. Driver identity, licence and vehicle documents are checked before approval. New areas remain coming soon until local operations are activated. Apply or learn more: https://timovo.pages.dev";
  const status=document.getElementById("driverShareStatus");
  const button=document.getElementById("shareDriverOpportunity");
@@ -10430,8 +11185,7 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <div id="driverApplicationEntryForm"></div>
 </section>
 <section class="panel" id="driverDashboard">
-  <h2 class="driver-dashboard-heading"><span class="driver-photo-sticker"><img src="https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1600&q=85" alt="Professional driver beside a vehicle" loading="eager" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.classList.add(\'image-unavailable\')" ></span>Driver workspace</h2>
-  <div class="driver-visual-banner"><img src="https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1600&q=85" alt="Professional driver standing beside a car" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.classList.add(\'image-unavailable\')" ><div class="driver-visual-copy"><span>THE TIMOVO DRIVER EXPERIENCE</span><strong>Every journey begins with you.</strong><p>Professional service. Safer journeys. A better way to move.</p></div></div><p class="muted">Apply to become a TIMOVO driver and register your vehicle.</p>
+  <h2 class="driver-dashboard-heading">Driver workspace</h2>
   <div id="driverMessage" class="status">Checking driver account...</div>
   <div id="driverApplication"></div>
   <div id="driverVehicles"></div>
@@ -10480,6 +11234,31 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
 </section>
 `);
 moveTimovoRolePanelsIntoAccount();
+function compactTimovoDriverWorkspace(){
+ const root=document.getElementById("driverDashboard");
+ if(!root||root.dataset.compactReady==="true")return;
+ root.dataset.compactReady="true";
+ const makeGroup=(id,title,ids)=>{
+  const details=document.createElement("details");
+  details.className="timovo-driver-group";
+  details.id=id;
+  const summary=document.createElement("summary");
+  summary.textContent=title;
+  const body=document.createElement("div");
+  body.className="timovo-driver-group-body";
+  details.append(summary,body);
+  ids.forEach(targetId=>{
+   const node=document.getElementById(targetId);
+   if(node&&node!==details&&!details.contains(node))body.appendChild(node);
+  });
+  root.appendChild(details);
+ };
+ makeGroup("driverSetupGroup","Application & vehicles",["driverApplication","driverVehicles"]);
+ makeGroup("driverInsightsGroup","Performance & trip history",["driverWeeklyGoals","driverDemandInsights","driverCompletedTrips"]);
+ makeGroup("driverAccountGroup","Payouts & support",["driverPayoutAccountPanel","driverDisputePanel","driverCancellationReviewPanel","driverAiPanel"]);
+}
+compactTimovoDriverWorkspace();
+
 
 let resolvedDriverPayoutAccount=null;
 let driverPayoutBanksLoaded=false;
@@ -10832,6 +11611,7 @@ async function loadDriverDashboard() {
         <option value="vehicle_registration">Vehicle registration</option>
         <option value="insurance">Vehicle insurance</option>
         <option value="roadworthiness">Roadworthiness certificate</option>
+        <option value="ekiti_vehicle_inspection">Ekiti Vehicle Inspection Certificate (Ekiti only)</option>
       </select></div>
       <div class="field"><label id="vehicleDocumentExpiryLabel">DOCUMENT EXPIRY DATE (REQUIRED FOR INSURANCE AND ROADWORTHINESS)</label><input id="vehicleDocumentValidUntil" type="date" aria-describedby="vehicleDocumentExpiryHelp"><small class="muted" id="vehicleDocumentExpiryHelp">Enter the printed expiry date for insurance and roadworthiness. Registration expiry is optional. Dates must be in the future.</small></div>
       <div class="field"><label>CHOOSE FILE (PDF, JPG, PNG, HEIC OR HEIF · MAX 10 MB)</label><input id="vehicleDocumentFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,application/pdf,image/jpeg,image/png,image/heic,image/heif" required></div>
@@ -10849,6 +11629,7 @@ async function loadDriverDashboard() {
         <select id="driverDocumentType" required>
           <option value="identity">Identity document</option>
           <option value="drivers_license">Driver's licence</option>
+          <option value="ekiti_riding_permit">Ekiti motorcycle riding permit</option>
         </select>
       </div>
       <div class="field"><label id="driverDocumentExpiryLabel">DOCUMENT EXPIRY DATE (REQUIRED FOR DRIVER'S LICENCE)</label>
@@ -11084,14 +11865,16 @@ async function loadDriverDashboard() {
   };
   driverDocumentValidUntil.min=futureExpiryMinimum();
   const updateDriverExpiryRequirement=()=>{
-    const required=driverDocumentType.value==="drivers_license";
+    const type=driverDocumentType.value;
+    const required=type==="drivers_license"||type==="ekiti_riding_permit";
     driverDocumentValidUntil.required=required;
     document.getElementById("driverDocumentExpiryLabel").textContent=required
       ?"DOCUMENT EXPIRY DATE (REQUIRED)":"DOCUMENT EXPIRY DATE (OPTIONAL)";
-    document.getElementById("driverDocumentExpiryHelp").textContent=required
+    document.getElementById("driverDocumentExpiryHelp").textContent=type==="drivers_license"
       ?"Enter the future expiry date printed on your driver's licence. Upload a replacement before it expires."
-      :"Enter the expiry date if one is printed on your identity document. Leave blank if the document has no expiry date.";
-  };
+      :type==="ekiti_riding_permit"
+        ?"Enter the future expiry date printed on your Ekiti motorcycle riding permit. A current permit is required for approved motorcycle operations in Ekiti."
+        :"Enter the expiry date if one is printed on your identity document. Leave blank if the document has no expiry date.";  };
   driverDocumentType.addEventListener("change",updateDriverExpiryRequirement);
   updateDriverExpiryRequirement();
   documentForm.onsubmit=async event=>{
@@ -11106,9 +11889,9 @@ async function loadDriverDashboard() {
     const type=driverDocumentType.value;
     const validUntil=driverDocumentValidUntil.value||null;
     const fileDetails=verificationFileDetails(file);
-    if(!["identity","drivers_license"].includes(type)){status.textContent="Choose a valid driver document type.";return;}
-    if(type==="drivers_license"&&(!validUntil||validUntil<=localDateString())){
-      status.textContent="Enter a future expiry date for your driver's licence.";
+    if(!["identity","drivers_license","ekiti_riding_permit"].includes(type)){status.textContent="Choose a valid driver document type.";return;}
+    if(["drivers_license","ekiti_riding_permit"].includes(type)&&(!validUntil||validUntil<=localDateString())){
+      status.textContent=type==="drivers_license"?"Enter a future expiry date for your driver's licence.":"Enter a future expiry date for your Ekiti motorcycle riding permit.";
       return;
     }
     if(validUntil&&validUntil<=localDateString()){status.textContent="The document expiry date must be in the future.";return;}
@@ -11194,13 +11977,15 @@ async function loadDriverDashboard() {
   const vehicleDocumentValidUntil=document.getElementById("vehicleDocumentValidUntil");
   vehicleDocumentValidUntil.min=futureExpiryMinimum();
   const updateVehicleExpiryRequirement=()=>{
-    const required=["insurance","roadworthiness"].includes(vehicleDocumentType.value);
+    const required=["insurance","roadworthiness","ekiti_vehicle_inspection"].includes(vehicleDocumentType.value);
     vehicleDocumentValidUntil.required=required;
     document.getElementById("vehicleDocumentExpiryLabel").textContent=required
       ?"DOCUMENT EXPIRY DATE (REQUIRED)":"DOCUMENT EXPIRY DATE (OPTIONAL)";
-    document.getElementById("vehicleDocumentExpiryHelp").textContent=required
-      ?"Enter the future expiry date printed on this certificate. A current approved document is required for vehicle use."
-      :"Enter the expiry date if one is printed on the registration document. Leave blank if no expiry date is shown.";
+    document.getElementById("vehicleDocumentExpiryHelp").textContent=vehicleDocumentType.value==="ekiti_vehicle_inspection"
+      ?"Enter the future expiry date printed on your Ekiti Vehicle Inspection Certificate. Required for vehicles operated in Ekiti."
+      :required
+        ?"Enter the future expiry date printed on this certificate. A current approved document is required for vehicle use."
+        :"Enter the expiry date if one is printed on the registration document. Leave blank if no expiry date is shown.";
   };
   vehicleDocumentType.addEventListener("change",updateVehicleExpiryRequirement);
   updateVehicleExpiryRequirement();
@@ -11221,10 +12006,18 @@ async function loadDriverDashboard() {
       return;
     }
     if(!vehicleId){status.textContent="Register and select a vehicle first.";return;}
-    if(!["vehicle_registration","insurance","roadworthiness"].includes(type)){
+    if(!["vehicle_registration","insurance","roadworthiness","ekiti_vehicle_inspection"].includes(type)){
       status.textContent="Choose a valid vehicle document type.";return;
     }
-    if(["insurance","roadworthiness"].includes(type)&&(!validUntil||validUntil<=localDateString())){
+    if(type==="ekiti_vehicle_inspection"){
+      const {data:vehicleDriverContext,error:vehicleDriverContextError}=await db.from("drivers").select("operating_state").eq("id",uploadUserId).maybeSingle();
+      if(!isVehicleUploadContextCurrent())return;
+      if(vehicleDriverContextError||!vehicleDriverContext){status.textContent="Your operating state could not be confirmed. Refresh before uploading this document.";return;}
+      if(String(vehicleDriverContext.operating_state||"").trim().toLowerCase()!=="ekiti"){
+        status.textContent="The Ekiti Vehicle Inspection Certificate applies to vehicles registered for Ekiti operations. Select the applicable state document instead.";return;
+      }
+    }
+    if(["insurance","roadworthiness","ekiti_vehicle_inspection"].includes(type)&&(!validUntil||validUntil<=localDateString())){
       status.textContent="Enter a future expiry date for this document.";return;
     }
     if(validUntil&&validUntil<=localDateString()){status.textContent="The document expiry date must be in the future.";return;}
@@ -11334,6 +12127,11 @@ async function loadDriverDashboard() {
   const latestLicenseDocument=latestDriverDocument("drivers_license");
   const hasApprovedIdentity=latestIdentityDocument?.review_status==="approved"&&(!latestIdentityDocument.valid_until||latestIdentityDocument.valid_until>=localDateString());
   const hasCurrentLicense=latestLicenseDocument?.review_status==="approved"&&!!latestLicenseDocument.valid_until&&latestLicenseDocument.valid_until>localDateString();
+  const latestEkitiPermitDocument=latestDriverDocument("ekiti_riding_permit");
+  const hasCurrentEkitiPermit=latestEkitiPermitDocument?.review_status==="approved"&&!!latestEkitiPermitDocument.valid_until&&latestEkitiPermitDocument.valid_until>localDateString();
+  const {data:driverServiceVehicles,error:driverServiceVehiclesError}=await db.from("vehicles").select("vehicle_type,verification_status").eq("driver_id",currentUser.id);
+  if(!dashboardIsCurrent())return;
+  const requiresEkitiRidingPermit=String(driver.operating_state||"").trim().toLowerCase()==="ekiti"&&!driverServiceVehiclesError&&(driverServiceVehicles||[]).some(v=>String(v.vehicle_type||"").trim().toLowerCase()==="motorcycle"&&v.verification_status==="approved");
   const approvedVehicleCount=await loadDriverVehicles();
   if(!dashboardIsCurrent())return;
   await loadDriverVehicleDocuments();
@@ -11360,7 +12158,7 @@ async function loadDriverDashboard() {
             ? "No vehicle arranged yet. You can continue preparing, but cannot go online until you arrange and verify one."
             : "Choose how you will access a vehicle.";
     const hasOperatingLocation = nationalLocations.some(area=>area.state===driver.operating_state&&area.city===driver.operating_city&&area.is_active);
-    const canGoOnline = driver.verification_status === "approved" && hasEligibleArrangement && hasArrangementDetails && hasOperatingLocation && approvedVehicleCount > 0 && hasApprovedIdentity && hasCurrentLicense;
+    const canGoOnline = driver.verification_status === "approved" && hasEligibleArrangement && hasArrangementDetails && hasOperatingLocation && approvedVehicleCount > 0 && hasApprovedIdentity && hasCurrentLicense && !driverServiceVehiclesError && (!requiresEkitiRidingPermit || hasCurrentEkitiPermit);
     if(driver.is_available&&!canGoOnline){
       const {error:offlineError}=await db.rpc("driver_set_availability",{p_available:false});
       if(!dashboardIsCurrent())return;
@@ -11453,6 +12251,7 @@ async function loadDriverDashboard() {
       const isCurrentAction=()=>dashboardIsCurrent()&&currentUser?.id===actionUserId&&window.timovoAccountRole==="driver";
       if(!button || button.disabled || !isCurrentAction())return;
       button.disabled = true;
+      let availabilityOutcomeUncertain=false;
       try {
         if(driver.is_available)await timovoStopDriverPresence();
         if(!isCurrentAction())return;
@@ -11472,9 +12271,13 @@ async function loadDriverDashboard() {
         // for location permission and the driver can stop sharing at any time.
         if(data?.is_available)timovoStartDriverPresence();
       } catch (error) {
-        if(isCurrentAction())status.textContent = "Availability could not be confirmed. Refresh your driver dashboard before trying again.";
+        availabilityOutcomeUncertain=true;
+        if(isCurrentAction()){
+          status.textContent = "Availability could not be confirmed. This control is locked until your driver dashboard is refreshed and your actual online status is checked.";
+          if(button.isConnected){button.disabled=true;button.textContent="Refresh driver dashboard";}
+        }
       } finally {
-        if(isCurrentAction()&&button.isConnected)button.disabled = false;
+        if(isCurrentAction()&&button.isConnected&&!availabilityOutcomeUncertain)button.disabled = false;
       }
     };
     if (driver.is_available) {
@@ -11907,7 +12710,9 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
           const {error:cancelError}=await db.rpc("driver_cancel_assigned_booking",{p_booking_id:trip.id,p_reason:reason});
           if(!isCurrent())return;
           if(cancelError){
-            statusMessage("Cancellation could not be confirmed. Refresh active trips and check the booking status before trying again.");
+            cancelTrip.disabled=true;
+            cancelTrip.textContent="Refresh active trips";
+            statusMessage("Cancellation could not be confirmed. This action is locked until active trips are refreshed and the booking status is checked.");
             await loadDriverActiveTrips();
             return;
           }
@@ -11919,7 +12724,8 @@ async function loadDriverActiveTripsInternal(loadId,driverId) {
           statusMessage("We couldn't confirm cancellation. Refresh active trips before trying again.");
           try{await loadDriverActiveTrips();}catch{}
         }finally{
-          if(isCurrent()&&cancelTrip.isConnected)cancelTrip.disabled=false;
+          // Keep uncertain cancellation submissions locked; only a refreshed trip
+          // card may offer another cancellation action.
         }
       };
       card.appendChild(cancelTrip);
@@ -12299,6 +13105,7 @@ async function loadDriverOpenBookings() {
         const destinationSummary=job.journey_type==="intercity"?job.destination+", "+job.destination_city+", "+job.destination_state:job.destination+", "+job.city+", "+job.state;
         const scheduledSummary=job.scheduled_at?new Date(job.scheduled_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"}):"AS SOON AS ACCEPTED";
         if(send.disabled)return;
+        let offerOutcomeUncertain=false;
         send.disabled = true;
         send.textContent = "Checking driver-protection estimate…";
         try {
@@ -12391,9 +13198,15 @@ async function loadDriverOpenBookings() {
           statusMessage("Your fare quote has been sent to the passenger.");
           await loadDriverOpenBookings();
         } catch (error) {
-          if(isCurrent())statusMessage("We couldn't confirm whether your offer was sent. Refresh your requests before trying again.");
-        } finally {
+          offerOutcomeUncertain=true;
           if(isCurrent()){
+            send.disabled=true;
+            send.textContent="Refresh requests";
+            statusMessage("We couldn't confirm whether your offer was sent. This action is locked until your requests are refreshed and the offer status is checked.");
+            try{await loadDriverOpenBookings();}catch(_){}
+          }
+        } finally {
+          if(isCurrent()&&!offerOutcomeUncertain){
             send.disabled = false;
             send.textContent = "Send fare to passenger";
           }
@@ -12420,7 +13233,7 @@ function documentExpiryLabel(validUntil,documentType,vehicleDocument){
  const expiryMs=Date.parse(validUntil+"T00:00:00");
  const todayMs=Date.parse(today+"T00:00:00");
  const daysRemaining=Math.floor((expiryMs-todayMs)/86400000);
- const requiresFuture=vehicleDocument===true||documentType==="drivers_license";
+ const requiresFuture=vehicleDocument===true||documentType==="drivers_license"||documentType==="ekiti_riding_permit";
  const expired=requiresFuture?daysRemaining<=0:daysRemaining<0;
  const state=expired?" · EXPIRED":daysRemaining<=30?" · EXPIRING SOON":" · Current";
  return "Expires: "+new Date(validUntil+"T00:00:00Z").toLocaleDateString("en-NG",{timeZone:"Africa/Lagos"})+state;
@@ -12434,7 +13247,7 @@ function documentRenewalGuidance(docs,ownerField){
   if(!previous||new Date(doc.submitted_at||0)>new Date(previous.submitted_at||0))latestByType.set(key,doc);
  });
  const approved=[...latestByType.values()].filter(doc=>doc.review_status==="approved"&&doc.valid_until);
- const requiresFuture=doc=>!!ownerField||doc.document_type==="drivers_license";
+ const requiresFuture=doc=>!!ownerField||["drivers_license","ekiti_riding_permit"].includes(doc.document_type);
  const expired=approved.filter(doc=>requiresFuture(doc)?doc.valid_until<=today:doc.valid_until<today);
  const soon=approved.map(doc=>({...doc,days:Math.floor((Date.parse(doc.valid_until+"T00:00:00")-Date.parse(today+"T00:00:00"))/86400000)})).filter(doc=>requiresFuture(doc)?doc.days>0&&doc.days<=30:doc.days>=0&&doc.days<=30).sort((a,b)=>a.days-b.days);
  if(expired.length)return "RENEWAL REQUIRED: "+expired.length+" approved document(s) have expired. Upload current replacements and wait for approval before accepting trips.";
@@ -12450,7 +13263,7 @@ function adminDocumentExpiryPriority(doc,allDocs,ownerField){
  if(doc.review_status==="pending")return 0;
  if(doc.review_status!=="approved"||!doc.valid_until)return 4;
  const days=Math.floor((Date.parse(doc.valid_until+"T00:00:00")-Date.parse(nigeriaDateString()+"T00:00:00"))/86400000);
- return days<0?1:days<=30?2:3;
+ return (doc.document_type==="drivers_license"||doc.document_type==="ekiti_riding_permit")&&days<=0?1:days<0?1:days<=30?2:3;
 }
 function adminDocumentExpiryAttention(doc,allDocs,ownerField){
  const priority=adminDocumentExpiryPriority(doc,allDocs,ownerField);
@@ -12527,6 +13340,10 @@ async function loadDriverVehiclesInternal() {
   const requestId=++latestDriverVehicleListRequest;
   const isCurrent=()=>requestId===latestDriverVehicleListRequest&&currentUser?.id===ownerId&&window.timovoAccountRole==="driver";
   if(!area||!ownerId||window.timovoAccountRole!=="driver")return 0;
+  const {data:driverContext,error:driverContextError}=await db.from("drivers").select("operating_state").eq("id",ownerId).maybeSingle();
+  if(!isCurrent())return 0;
+  if(driverContextError||!driverContext){area.textContent="Your operating state could not be confirmed. Refresh before reviewing vehicle requirements.";return 0;}
+  const operatingState=String(driverContext.operating_state||"").trim().toLowerCase();
   area.innerHTML="<h3>Your registered vehicles</h3>";
   const {data,error}=await db.from("vehicles")
     .select("id,vehicle_type,make,model,color,plate_number,verification_status,review_note,created_at,vehicle_verification_documents(id,vehicle_id,document_type,review_status,review_note,submitted_at,valid_until)")
@@ -12564,12 +13381,13 @@ async function loadDriverVehiclesInternal() {
     const docs=v.vehicle_verification_documents||[];
     const latest=type=>docs.filter(d=>d.document_type===type).sort((a,b)=>new Date(b.submitted_at||0)-new Date(a.submitted_at||0))[0];
     const documentStatusList=document.createElement("div");documentStatusList.style.cssText="display:grid;gap:6px;margin:10px 0";
-    ["vehicle_registration","insurance","roadworthiness"].forEach(type=>{
+    ["vehicle_registration","insurance","roadworthiness","ekiti_vehicle_inspection"].forEach(type=>{
       const doc=latest(type);
       const line=document.createElement("div");line.className="muted";
       const statusText=doc?doc.review_status.toUpperCase():"NOT SUBMITTED";
       const expiryText=doc?.valid_until?" · "+documentExpiryLabel(doc.valid_until,type,true):"";
-      line.textContent=type.replaceAll("_"," ")+": "+statusText+expiryText;
+      const documentLabel=type==="ekiti_vehicle_inspection"?"Ekiti Vehicle Inspection Certificate":type.replaceAll("_"," ");
+      line.textContent=documentLabel+": "+statusText+expiryText;
       documentStatusList.appendChild(line);
       if(doc?.review_status==="rejected"&&String(doc.review_note||"").trim()){
         const feedback=document.createElement("p");feedback.className="muted";
@@ -12758,11 +13576,14 @@ async function loadDriverVehiclesInternal() {
     const registration=latest("vehicle_registration");
     const insurance=latest("insurance");
     const road=latest("roadworthiness");
+    const ekitiInspection=latest("ekiti_vehicle_inspection");
     const current=(doc,expiryRequired)=>!!doc&&doc.review_status==="approved"
       &&(expiryRequired?!!doc.valid_until&&doc.valid_until>today:(!doc.valid_until||doc.valid_until>today));
+    const isEkiti=operatingState==="ekiti";
     return current(registration,false)
       && current(insurance,true)
-      && (!road||current(road,true));
+      && (!road||current(road,true))
+      && (!isEkiti||current(ekitiInspection,true));
   };
   return data.filter(v=>v.verification_status==="approved"&&vehicleDocsCurrent(v)).length;
 }
@@ -12870,6 +13691,7 @@ refreshAccount = async function (knownUser = null) {
     return;
   }
 
+  if(IS_DEPLOY_PREVIEW)return;
   const subscribedUserId = expectedUserId;
   const nextLiveChannel = db.channel("timovo-live-" + subscribedUserId)
     .on("postgres_changes", {
@@ -13111,7 +13933,7 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <p class="muted">Confidential reports are visible only to the reporter and authorised administrators.</p>
   <div id="adminSafetyReports"></div>
   <h3 style="margin-top:24px">Launch readiness · Go / No-Go</h3>
-  <p class="muted">Live, evidence-based snapshot of the first four markets. This separates the location directory from actual legal, driver, vehicle, fuel, payment and operating readiness. A NO-GO means the platform must not accept real trips in that pilot market yet.</p>
+  <p class="muted">Live, evidence-based snapshot of the seven first-wave markets. This separates the location directory from actual legal, driver, vehicle, fuel, payment and operating readiness. A NO-GO means the platform must not accept real trips in that pilot market yet.</p>
   <div id="adminLaunchReadiness"></div>
   <h3 style="margin-top:24px">Legal & safety launch approvals</h3>
   <p class="muted">Track each city's legal, insurance, driver, vehicle, safety, emergency and support checks separately for car rides and motorcycle parcels. An approval requires evidence or a written reason. This register does not itself grant a government permit or switch services on.</p>
@@ -13441,9 +14263,9 @@ function enhanceTimovoControlTower(){
   }catch(error){status.textContent="Readiness check failed safely. No operational settings were changed.";}
   finally{button.disabled=false;}
  }
- document.getElementById("ffReadinessRefresh").addEventListener("click",()=>void loadFairFareReadiness());
- document.getElementById("ffFuelHistoryRefresh").addEventListener("click",()=>void loadFairFareFuelHistory());
- document.getElementById("ffFuelHistoryPanel").addEventListener("toggle",event=>{if(event.target.open)void loadFairFareFuelHistory();});
+ document.getElementById("ffReadinessRefresh")?.addEventListener("click",()=>void loadFairFareReadiness());
+ document.getElementById("ffFuelHistoryRefresh")?.addEventListener("click",()=>void loadFairFareFuelHistory());
+ document.getElementById("ffFuelHistoryPanel")?.addEventListener("toggle",event=>{if(event.target.open)void loadFairFareFuelHistory();});
  async function initializeFairFareFuel(){
   if(window.timovoAccountRole!=="admin"||!root.classList.contains("admin-authorized")){ffFuelStatus.textContent="Complete administrator MFA to manage fuel prices.";return;}
   const {data,error}=await db.from("service_cities").select("state,city,is_active").eq("country","Nigeria").order("state").order("city");
@@ -13458,7 +14280,7 @@ function enhanceTimovoControlTower(){
   observed.value=localNow;
   await loadFairFareFuelRecords();
  }
- document.getElementById("ffFuelSave").addEventListener("click",async()=>{
+ document.getElementById("ffFuelSave")?.addEventListener("click",async()=>{
   if(ffFuelBusy)return;
   if(window.timovoAccountRole!=="admin"||!root.classList.contains("admin-authorized")){ffFuelStatus.textContent="Administrator MFA is required.";return;}
   const state=ffFuelState.value,city=ffFuelCity.value,type=document.getElementById("ffFuelType").value;
@@ -13596,7 +14418,7 @@ function enhanceTimovoControlTower(){
     });
    }
   }
-  if(payoutTransferStatus&&payoutTransferRows){payoutTransferRows.replaceChildren();if(payoutTransfers.error)payoutTransferStatus.textContent="Transfer queue unavailable. Confirm administrator MFA.";else{const items=payoutTransfers.data||[];payoutTransferStatus.textContent=items.length+" transfer request(s). Preparing a reference does not initiate a payment.";if(!items.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No transfer requests prepared.";payoutTransferRows.appendChild(empty);}items.forEach(t=>{const card=document.createElement("article");card.className="bookingitem";const title=document.createElement("strong");title.textContent=String(t.purpose).replaceAll("_"," ")+" · "+String(t.status).toUpperCase();const detail=document.createElement("p");detail.className="muted";detail.textContent=t.purpose==="trip_earnings"?"Trip "+String(t.booking_id||"").slice(0,8).toUpperCase()+" · Gross ₦"+Number(t.gross_fare||0).toLocaleString("en-NG")+" · TIMOVO fee ₦"+Number(t.platform_fee||0).toLocaleString("en-NG")+" · Driver net ₦"+Number(t.driver_net||0).toLocaleString("en-NG")+" · Driver "+String(t.driver_id||"").slice(0,8)+" · "+t.reference:"₦"+(Number(t.amount_kobo)/100).toLocaleString("en-NG")+" · "+t.reference;card.append(title,detail);if(t.status==="prepared"){const send=document.createElement("button");send.type="button";send.className="secondary";send.textContent="Initiate Paystack transfer";send.addEventListener("click",async()=>{if(!window.confirm("This will submit a real transfer request to Paystack from TIMOVO’s balance. Continue only if the approved amount and driver recipient have been checked."))return;send.disabled=true;const {data,error}=await db.functions.invoke("admin-initiate-driver-payout",{body:{transferId:t.id}});send.disabled=false;if(error||!data){payoutTransferStatus.textContent=data?.error||error?.message||"Transfer initiation failed.";return;}payoutTransferStatus.textContent=data.message||"Transfer status: "+data.status;await loadDriverProtectionQueues();});card.appendChild(send);}if(t.status==="otp"){const otp=document.createElement("input");otp.inputMode="numeric";otp.maxLength=6;otp.placeholder="6-digit Paystack OTP";otp.autocomplete="one-time-code";const finalize=document.createElement("button");finalize.type="button";finalize.className="secondary";finalize.textContent="Approve transfer OTP";finalize.addEventListener("click",async()=>{if(!/^\\d{6}$/.test(otp.value.trim())){payoutTransferStatus.textContent="Enter the six-digit Paystack transfer OTP.";return;}finalize.disabled=true;const {data,error}=await db.functions.invoke("admin-finalize-driver-payout",{body:{transferId:t.id,otp:otp.value.trim()}});finalize.disabled=false;if(error||!data){payoutTransferStatus.textContent=data?.error||error?.message||"OTP approval failed.";return;}otp.value="";payoutTransferStatus.textContent=data.message||"Transfer status: "+data.status;await loadDriverProtectionQueues();});card.append(otp,finalize);}payoutTransferRows.appendChild(card);});}}
+  if(payoutTransferStatus&&payoutTransferRows){payoutTransferRows.replaceChildren();if(payoutTransfers.error)payoutTransferStatus.textContent="Transfer queue unavailable. Confirm administrator MFA.";else{const items=payoutTransfers.data||[];payoutTransferStatus.textContent=items.length+" transfer request(s). Preparing a reference does not initiate a payment.";if(!items.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No transfer requests prepared.";payoutTransferRows.appendChild(empty);}items.forEach(t=>{const card=document.createElement("article");card.className="bookingitem";const title=document.createElement("strong");title.textContent=String(t.purpose).replaceAll("_"," ")+" · "+String(t.status).toUpperCase();const detail=document.createElement("p");detail.className="muted";detail.textContent=t.purpose==="trip_earnings"?"Trip "+String(t.booking_id||"").slice(0,8).toUpperCase()+" · Gross ₦"+Number(t.gross_fare||0).toLocaleString("en-NG")+" · TIMOVO fee ₦"+Number(t.platform_fee||0).toLocaleString("en-NG")+" · Driver net ₦"+Number(t.driver_net||0).toLocaleString("en-NG")+" · Driver "+String(t.driver_id||"").slice(0,8)+" · "+t.reference:"₦"+(Number(t.amount_kobo)/100).toLocaleString("en-NG")+" · "+t.reference;card.append(title,detail);if(t.status==="prepared"){const send=document.createElement("button");send.type="button";send.className="secondary";send.textContent="Initiate Paystack transfer";send.addEventListener("click",async()=>{if(!window.confirm("This will submit a real transfer request to Paystack from TIMOVO’s balance. Continue only if the approved amount and driver recipient have been checked."))return;send.disabled=true;const {data,error}=await db.functions.invoke("admin-initiate-driver-payout",{body:{transferId:t.id}});send.disabled=false;if(error||!data){payoutTransferStatus.textContent=data?.error||error?.message||"Transfer initiation failed.";return;}payoutTransferStatus.textContent=data.message||"Transfer status: "+data.status;await loadDriverProtectionQueues();});card.appendChild(send);}if(t.status==="initiating"||t.status==="pending"){const reconcile=document.createElement("button");reconcile.type="button";reconcile.className="secondary";reconcile.textContent="Check Paystack status (no new transfer)";reconcile.addEventListener("click",async()=>{if(window.timovoAccountRole!=="admin"||!root.classList.contains("admin-authorized")){payoutTransferStatus.textContent="Administrator MFA is required.";return;}reconcile.disabled=true;payoutTransferStatus.textContent="Checking the existing Paystack reference only…";const {data,error}=await db.functions.invoke("admin-reconcile-driver-payout",{body:{transferId:t.id}});reconcile.disabled=false;if(error||!data){payoutTransferStatus.textContent=data?.error||error?.message||"Paystack reconciliation could not be completed.";return;}payoutTransferStatus.textContent=data.message||"Transfer status: "+data.status;await loadDriverProtectionQueues();});card.appendChild(reconcile);}if(t.status==="otp"){const otp=document.createElement("input");otp.inputMode="numeric";otp.maxLength=6;otp.placeholder="6-digit Paystack OTP";otp.autocomplete="one-time-code";const finalize=document.createElement("button");finalize.type="button";finalize.className="secondary";finalize.textContent="Approve transfer OTP";finalize.addEventListener("click",async()=>{if(!/^\\d{6}$/.test(otp.value.trim())){payoutTransferStatus.textContent="Enter the six-digit Paystack transfer OTP.";return;}finalize.disabled=true;const {data,error}=await db.functions.invoke("admin-finalize-driver-payout",{body:{transferId:t.id,otp:otp.value.trim()}});finalize.disabled=false;if(error||!data){payoutTransferStatus.textContent=data?.error||error?.message||"OTP approval failed.";return;}otp.value="";payoutTransferStatus.textContent=data.message||"Transfer status: "+data.status;await loadDriverProtectionQueues();});card.append(otp,finalize);}payoutTransferRows.appendChild(card);});}}
   disputeRows.innerHTML="";
   if(disputes.error)disputeStatus.textContent="Payment disputes could not be loaded. Confirm administrator MFA.";
   else{
@@ -13629,8 +14451,8 @@ function enhanceTimovoControlTower(){
    });
   }
  }
- document.getElementById("adminCancelReviewRefresh").addEventListener("click",()=>void loadDriverProtectionQueues());
- document.getElementById("adminPaymentDisputeRefresh").addEventListener("click",()=>void loadDriverProtectionQueues());
+ document.getElementById("adminCancelReviewRefresh")?.addEventListener("click",()=>void loadDriverProtectionQueues());
+ document.getElementById("adminPaymentDisputeRefresh")?.addEventListener("click",()=>void loadDriverProtectionQueues());
  main.insertBefore(tracking,document.getElementById("adminBookingMonitor")||null);
  main.insertBefore(passengers,document.getElementById("adminSafetyReports")||null);
  main.insertBefore(records,document.getElementById("adminServiceAreas")||null);
@@ -13716,7 +14538,7 @@ async function loadAdminLaunchReadiness(messageBox){
   metricGrid.appendChild(tile);
  });
  const marketTitle=document.createElement("strong");
- marketTitle.textContent="First four markets · separate service approvals";
+ marketTitle.textContent="Seven first-wave markets · separate city/service approvals";
  const marketList=document.createElement("div");
  marketList.style.cssText="display:grid;gap:8px";
  (Array.isArray(data.markets)?data.markets:[]).forEach(market=>{
@@ -13726,15 +14548,19 @@ async function loadAdminLaunchReadiness(messageBox){
   title.textContent=market.city+", "+market.state+(market.is_active?" · in location directory":" · directory inactive");
   const modes=document.createElement("div");
   modes.style.cssText="display:grid;gap:5px;margin-top:7px";
-  [["Car rides",market.car_ride_ready,market.car_ride_missing_checks],["Motorcycle parcels",market.motorcycle_parcel_ready,market.motorcycle_parcel_missing_checks]].forEach(([label,ready,missing])=>{
+  [["Car rides",market.car_ride_ready,market.car_ride_missing_checks,market.car_ride_operational_data_ready,market.car_ride_driver_vehicle_ready],["Motorcycle parcels",market.motorcycle_parcel_ready,market.motorcycle_parcel_missing_checks,market.motorcycle_parcel_operational_data_ready,market.motorcycle_parcel_driver_vehicle_ready]].forEach(([label,ready,missing,operationalReady,driverVehicleReady])=>{
    const line=document.createElement("div");
    const status=document.createElement("strong");
-   status.textContent=label+": "+(ready?"checks recorded complete":"NOT CLEARED");
+   status.textContent=label+": "+(ready?"compliance evidence recorded":"NOT CLEARED");
    const note=document.createElement("small");
    note.className="muted";
    note.style.display="block";
    note.textContent=ready?"Evidence recorded; independent verification and final operational review still required.":"Missing: "+(Array.isArray(missing)&&missing.length?missing.map(x=>String(x).replace(/_/g," ")).join(", "):"service-area record or approval evidence");
-   line.append(status,note);
+   const operations=document.createElement("small");
+   operations.className="muted";
+   operations.style.display="block";
+   operations.textContent="Driver, vehicle, FairFare and payout setup: "+(driverVehicleReady?"READY":"NOT READY")+" · Combined city data gate: "+(operationalReady?"READY":"NOT READY");
+   line.append(status,note,operations);
    modes.appendChild(line);
   });
   row.append(title,modes);
@@ -13765,49 +14591,60 @@ async function loadAdminAreaCompliance(messageBox){
  const {data:rows,error}=await db.rpc("admin_list_service_area_compliance");
  if(!isCurrent())return;
  if(error||!Array.isArray(rows)){area.textContent="Compliance register unavailable. Complete administrator MFA and refresh.";return;}
+ // The compliance table starts empty. Build the selector from the service-area
+ // directory so an administrator can create the first city/service record.
+ const {data:directory,error:directoryError}=await db.from("service_cities")
+  .select("id,city,state,is_active").eq("country","Nigeria").order("state").order("city");
+ if(!isCurrent())return;
+ if(directoryError||!Array.isArray(directory)||!directory.length){
+  area.textContent="Nigerian service-area directory unavailable. Compliance records cannot be created until it loads.";
+  return;
+ }
  const details=document.createElement("details");details.className="bookingitem";details.style.margin="8px 0";
- const summary=document.createElement("summary");summary.textContent="Open city-by-city compliance register · "+rows.length+" service checks";summary.style.cursor="pointer";summary.style.fontWeight="800";
+ const summary=document.createElement("summary");summary.textContent="Open city-by-city compliance register · "+directory.length+" towns";summary.style.cursor="pointer";summary.style.fontWeight="800";
  const body=document.createElement("div");body.style.cssText="display:grid;gap:10px;margin-top:12px";
  const citySelect=document.createElement("select");citySelect.setAttribute("aria-label","Compliance city");
- const cities=[...new Map(rows.map(x=>[x.city_id,{id:x.city_id,city:x.city,state:x.state}])).values()];
- cities.forEach(city=>{const o=document.createElement("option");o.value=city.id;o.textContent=city.city+", "+city.state;citySelect.appendChild(o);});
+ directory.forEach(city=>{const o=document.createElement("option");o.value=city.id;o.textContent=city.city+", "+city.state+(city.is_active?"":" · inactive directory entry");citySelect.appendChild(o);});
  const modeSelect=document.createElement("select");modeSelect.setAttribute("aria-label","Compliance service type");
  [["car_ride","Car ride-hailing"],["motorcycle_parcel","Motorcycle parcel delivery"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;modeSelect.appendChild(o);});
- const checks=[["legal_authority","Legal authority and regulatory review"],["local_permits","State and local permits / operating approvals"],["insurance_liability","Passenger, driver and third-party insurance / liability"],["driver_verification","Driver identity, licence and background checks"],["vehicle_roadworthiness","Vehicle registration, insurance and roadworthiness"],["safety_plan","Operational safety plan and incident handling"],["emergency_response","Emergency escalation and response procedures"],["customer_support","Customer support coverage and complaint handling"]];
+ const checks=[["legal_authority","Legal authority and regulatory review"],["state_transport_operator_approval","State transport operator / e-hailing approval"],["nipost_courier_license","NIPOST CLRD courier / logistics operator licence (parcel only)"],["local_permits","State and local permits / operating approvals"],["insurance_liability","Passenger, driver and third-party insurance / liability"],["driver_verification","Driver identity, licence and background checks"],["vehicle_roadworthiness","Vehicle registration, insurance and roadworthiness"],["safety_plan","Operational safety plan and incident handling"],["emergency_response","Emergency escalation and response procedures"],["customer_support","Customer support coverage and complaint handling"]];
  const fields=document.createElement("div");fields.style.cssText="display:grid;gap:9px";
- const noteInputs=new Map(),statusInputs=new Map();
+ const noteInputs=new Map(),statusInputs=new Map(),expiryInputs=new Map(),evidenceInputs=new Map();
  checks.forEach(([key,label])=>{
   const row=document.createElement("div");row.style.cssText="display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,.55fr);gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid #e5e9e4";
   const name=document.createElement("strong");name.textContent=label;name.style.fontSize="12px";
   const select=document.createElement("select");select.setAttribute("aria-label",label+" status");
-  [["pending","Pending"],["approved","Approved with evidence"],["not_required","Not required · justify"],["rejected","Rejected / blocked"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;select.appendChild(o);});
+  [["pending","Pending"],["approved","Approved with evidence"],["not_required","Not required · permitted service-specific exemption"],["rejected","Rejected / blocked"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;if(v==="not_required"&&!["legal_authority","local_permits"].includes(key)&&!(key==="nipost_courier_license"&&modeSelect.value==="car_ride"))o.disabled=true;select.appendChild(o);});
   const note=document.createElement("textarea");note.rows=2;note.maxLength=500;note.placeholder="Evidence reference or reason (required for approved / not required)";note.setAttribute("aria-label",label+" evidence or reason");note.style.cssText="grid-column:1/-1;width:100%;box-sizing:border-box";
-  row.append(name,select,note);fields.appendChild(row);statusInputs.set(key,select);noteInputs.set(key,note);
+  const expiry=document.createElement("input");expiry.type="date";expiry.setAttribute("aria-label",label+" evidence valid until");expiry.style.cssText="grid-column:1/-1;width:100%;box-sizing:border-box";const evidence=document.createElement("select");evidence.setAttribute("aria-label",label+" verified documentary evidence");evidence.style.cssText="grid-column:1/-1;width:100%;box-sizing:border-box";const noEvidence=document.createElement("option");noEvidence.value="";noEvidence.textContent="No verified evidence selected";evidence.appendChild(noEvidence);const requiredExpiry=["insurance_liability","vehicle_roadworthiness","state_transport_operator_approval","nipost_courier_license"].includes(key);const syncExpiry=()=>{expiry.required=requiredExpiry&&select.value==="approved";};const syncWaiver=()=>{const waiver=select.querySelector('option[value="not_required"]');waiver.disabled=!((key==="legal_authority"||key==="local_permits")&&modeSelect.value==="car_ride")&&!(key==="nipost_courier_license"&&modeSelect.value==="car_ride");if(waiver.disabled&&select.value==="not_required")select.value="pending";};select.addEventListener("change",()=>{syncExpiry();syncWaiver();});modeSelect.addEventListener("change",()=>{syncWaiver();syncExpiry();});syncWaiver();syncExpiry();row.append(name,select,note,expiry,evidence);fields.appendChild(row);statusInputs.set(key,select);noteInputs.set(key,note);expiryInputs.set(key,expiry);evidenceInputs.set(key,evidence);
  });
- const generalNotes=document.createElement("textarea");generalNotes.rows=2;generalNotes.maxLength=3000;generalNotes.placeholder="Additional city/service notes, official contact, regulator correspondence reference...";
+ const complianceRule=document.createElement("p");complianceRule.className="muted";complianceRule.textContent="An administrator note is not evidence. Approved checks require a private uploaded document independently verified by a different MFA administrator. Every market requires explicit state transport operator approval; motorcycle parcel delivery also requires a current NIPOST CLRD courier/logistics licence. NIPOST is not applicable to car rides, but it cannot be waived for parcel delivery.";const evidencePanel=document.createElement("div");evidencePanel.style.cssText="display:grid;gap:8px;padding:12px;border:1px solid var(--border,#e3e9e5);border-radius:10px";const evidenceHeading=document.createElement("strong");evidenceHeading.textContent="Private compliance evidence";const evidenceCategory=document.createElement("select");checks.forEach(([key,label])=>{const o=document.createElement("option");o.value=key;o.textContent=label;evidenceCategory.appendChild(o);});const evidenceFile=document.createElement("input");evidenceFile.type="file";evidenceFile.accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";const evidenceTitle=document.createElement("input");evidenceTitle.placeholder="Document title";const evidenceAuthority=document.createElement("input");evidenceAuthority.placeholder="Issuing authority";const evidenceReference=document.createElement("input");evidenceReference.placeholder="Reference number (optional)";const evidenceIssued=document.createElement("input");evidenceIssued.type="date";const evidenceValid=document.createElement("input");evidenceValid.type="date";evidenceValid.setAttribute("aria-label","Evidence expiry date, if applicable");const evidenceExpiryRequired=()=>["insurance_liability","vehicle_roadworthiness","state_transport_operator_approval","nipost_courier_license"].includes(evidenceCategory.value);const syncEvidenceExpiry=()=>{evidenceValid.required=evidenceExpiryRequired();};evidenceCategory.addEventListener("change",syncEvidenceExpiry);syncEvidenceExpiry();const evidenceUpload=document.createElement("button");evidenceUpload.type="button";evidenceUpload.className="primary";evidenceUpload.textContent="Upload private evidence";const evidenceList=document.createElement("div");evidenceList.style.cssText="display:grid;gap:6px";const evidenceStatus=document.createElement("p");evidenceStatus.className="muted";evidenceStatus.setAttribute("role","status");evidencePanel.append(evidenceHeading,evidenceCategory,evidenceFile,evidenceTitle,evidenceAuthority,evidenceReference,evidenceIssued,evidenceValid,evidenceUpload,evidenceList,evidenceStatus);const generalNotes=document.createElement("textarea");generalNotes.rows=2;generalNotes.maxLength=3000;generalNotes.placeholder="Additional city/service notes, official contact, regulator correspondence reference...";
  const save=document.createElement("button");save.type="button";save.className="primary";save.textContent="Save compliance review";
  const status=document.createElement("p");status.className="muted";status.setAttribute("role","status");status.setAttribute("aria-live","polite");
  const controls=document.createElement("div");controls.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px";controls.append(citySelect,modeSelect);
- body.append(controls,fields,generalNotes,save,status);details.append(summary,body);area.innerHTML="";area.appendChild(details);
- const loadSelected=()=>{
+ body.append(controls,fields,complianceRule,evidencePanel,generalNotes,save,status);details.append(summary,body);area.innerHTML="";area.appendChild(details);
+ const loadEvidence=async()=>{const {data,error}=await db.rpc("admin_list_service_area_compliance_evidence",{p_city_id:citySelect.value,p_service_mode:modeSelect.value});if(!isCurrent())return;if(error||!Array.isArray(data)){evidenceStatus.textContent="Evidence register unavailable.";return;}evidenceList.replaceChildren();checks.forEach(([key])=>{const sel=evidenceInputs.get(key),current=sel.value;sel.replaceChildren();const empty=document.createElement("option");empty.value="";empty.textContent="No verified evidence selected";sel.appendChild(empty);data.filter(item=>item.check_key===key&&item.review_status==="verified").forEach(item=>{const o=document.createElement("option");o.value=item.id;o.textContent=item.document_title+" · "+item.issuing_authority+(item.valid_until?" · until "+item.valid_until:"");sel.appendChild(o);});if([...sel.options].some(o=>o.value===current))sel.value=current;});data.forEach(item=>{const line=document.createElement("div");const label=document.createElement("span");label.textContent=item.document_title+" · "+item.check_key+" · "+item.review_status;line.appendChild(label);const openDoc=document.createElement("button");openDoc.type="button";openDoc.textContent="Open document";openDoc.onclick=async()=>{const signed=await db.storage.from("service-area-compliance-evidence").createSignedUrl(item.object_name,60);if(signed.error){evidenceStatus.textContent="Document could not be opened: "+signed.error.message;return;}window.open(signed.data.signedUrl,"_blank","noopener");};line.appendChild(openDoc);if(item.review_status==="pending"){const review=document.createElement("button");review.type="button";review.textContent="Verify evidence";review.disabled=item.uploaded_by===adminId;review.onclick=async()=>{const note=window.prompt("How did you verify the issuing authority and document?");if(!note||note.trim().length<10)return;const result=await db.rpc("admin_review_service_area_compliance_evidence",{p_evidence_id:item.id,p_decision:"verified",p_review_note:note.trim()});evidenceStatus.textContent=result.error?"Review not saved: "+result.error.message:"Evidence verified.";await loadEvidence();};line.appendChild(review);}evidenceList.appendChild(line);});evidenceStatus.textContent=data.length+" evidence record(s). Pending uploads cannot satisfy readiness.";};
+ const loadSelected=async()=>{
   const row=rows.find(x=>x.city_id===citySelect.value&&x.service_mode===modeSelect.value),saved=row?.checks||{};
-  checks.forEach(([key])=>{statusInputs.get(key).value=saved[key]?.status||"pending";noteInputs.get(key).value=saved[key]?.note||"";});
+  checks.forEach(([key])=>{statusInputs.get(key).value=saved[key]?.status||"pending";noteInputs.get(key).value=saved[key]?.note||"";expiryInputs.get(key).value=saved[key]?.valid_until||"";evidenceInputs.get(key).value=saved[key]?.evidence_id||"";statusInputs.get(key).dispatchEvent(new Event("change"));});
   generalNotes.value=row?.notes||"";
   status.textContent=row?.updated_at?"Last saved: "+new Date(row.updated_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"}):"No review saved. All checks start as pending.";
+  await loadEvidence();
  };
  citySelect.addEventListener("change",loadSelected);modeSelect.addEventListener("change",loadSelected);
+ evidenceUpload.onclick=async()=>{if(evidenceExpiryRequired()&&!evidenceValid.value){evidenceStatus.textContent="A current expiry date is required for this licence or insurance evidence.";return;}const file=evidenceFile.files?.[0];if(!file||file.size>15728640||!["application/pdf","image/jpeg","image/png"].includes(file.type)){evidenceStatus.textContent="Choose a PDF, JPEG or PNG up to 15 MB.";return;}if(!evidenceTitle.value.trim()||!evidenceAuthority.value.trim()){evidenceStatus.textContent="Document title and issuing authority are required.";return;}evidenceUpload.disabled=true;try{const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,"_"),objectName=citySelect.value+"/"+modeSelect.value+"/"+evidenceCategory.value+"/"+crypto.randomUUID()+"-"+safe;const uploaded=await db.storage.from("service-area-compliance-evidence").upload(objectName,file,{contentType:file.type,upsert:false});if(uploaded.error)throw uploaded.error;const registered=await db.rpc("admin_register_service_area_compliance_evidence",{p_city_id:citySelect.value,p_service_mode:modeSelect.value,p_check_key:evidenceCategory.value,p_object_name:objectName,p_document_title:evidenceTitle.value.trim(),p_issuing_authority:evidenceAuthority.value.trim(),p_reference_number:evidenceReference.value.trim()||null,p_issued_at:evidenceIssued.value||null,p_valid_until:evidenceValid.value||null});if(registered.error)throw registered.error;evidenceStatus.textContent="Uploaded and pending independent review.";evidenceFile.value="";await loadEvidence();}catch(error){evidenceStatus.textContent="Upload failed: "+(error?.message||"unknown error");}finally{evidenceUpload.disabled=false;}};
  save.onclick=async()=>{
   if(!isCurrent()||save.disabled)return;
-  const checksPayload={};checks.forEach(([key])=>{checksPayload[key]={status:statusInputs.get(key).value,note:noteInputs.get(key).value.trim()};});
-  save.disabled=true;save.textContent="Saving...";status.textContent="Verifying administrator session and saving audit record...";
+  const checksPayload={};checks.forEach(([key])=>{checksPayload[key]={status:statusInputs.get(key).value,note:noteInputs.get(key).value.trim(),valid_until:expiryInputs.get(key).value||null,evidence_id:evidenceInputs.get(key).value||null};});if([...expiryInputs.values()].some(input=>!input.checkValidity())){status.textContent="Enter a valid expiry date for approved insurance, roadworthiness, state transport approval and NIPOST licence evidence.";return;}save.disabled=true;save.textContent="Saving...";status.textContent="Verifying administrator session and saving audit record...";
   try{
    const {data,error}=await db.rpc("admin_upsert_service_area_compliance",{p_city_id:citySelect.value,p_service_mode:modeSelect.value,p_checks:checksPayload,p_notes:generalNotes.value.trim()});
    if(!isCurrent())return;
    if(error){status.textContent="Not saved: "+error.message;return;}
-   const row=rows.find(x=>x.city_id===citySelect.value&&x.service_mode===modeSelect.value);
+   let row=rows.find(x=>x.city_id===citySelect.value&&x.service_mode===modeSelect.value);
    if(row){row.checks=checksPayload;row.notes=generalNotes.value.trim();row.updated_at=data?.updated_at||new Date().toISOString();}
+   else{row={city_id:citySelect.value,service_mode:modeSelect.value,checks:checksPayload,notes:generalNotes.value.trim(),updated_at:data?.updated_at||new Date().toISOString()};rows.push(row);}
    status.textContent="Compliance review saved to the restricted audit register. This is an internal record, not regulatory approval.";
-   summary.textContent="Open city-by-city compliance register · "+rows.length+" service checks · saved";
+   summary.textContent="Open city-by-city compliance register · "+directory.length+" towns · review saved";
    if(messageBox)messageBox.textContent="City compliance review saved.";
   }catch(_){status.textContent="Save could not be confirmed. Refresh the register before retrying.";}
   finally{if(isCurrent()){save.disabled=false;save.textContent="Save compliance review";}}
@@ -15097,7 +15934,7 @@ async function submitAdminTripRefund(requestId,status){
  const {data:{session}}=await db.auth.getSession();
  if(!session?.access_token){status.textContent="Your administrator session expired. Sign in and verify MFA again.";return;}
  try{
-  const response=await fetch(SUPABASE_URL+"/functions/v1/admin-submit-trip-refund",{
+  const response=await timovoNetworkFetch(SUPABASE_URL+"/functions/v1/admin-submit-trip-refund",{
    method:"POST",headers:{Authorization:"Bearer "+session.access_token,apikey:SUPABASE_KEY,"Content-Type":"application/json"},
    body:JSON.stringify({request_id:requestId})
   });
@@ -15210,21 +16047,34 @@ async function loadAdminDashboard() {
     const driverDocs = (licenceDocs || []).filter(doc => doc.driver_id === driver.id);
     const identityDoc = latestReviewDocument(driverDocs, "identity");
     const licenceDoc = latestReviewDocument(driverDocs, "drivers_license");
+    const ridingPermitDoc = latestReviewDocument(driverDocs, "ekiti_riding_permit");
+    const isEkitiDriver = String(driver.operating_state || "").trim().toLowerCase() === "ekiti";
+    const currentDocument = (doc, expiryRequired, inclusiveExpiry = false) => !!doc &&
+      doc.review_status === "approved" &&
+      (expiryRequired
+        ? !!doc.valid_until && (inclusiveExpiry ? doc.valid_until >= today : doc.valid_until > today)
+        : (!doc.valid_until || doc.valid_until >= today));
+    const currentIdentity = !licenceError && currentDocument(identityDoc, false, true);
+    const currentLicence = !licenceError && currentDocument(licenceDoc, true);
+    const requiresEkitiRidingPermit = isEkitiDriver && !vehicleRowsError &&
+      (vehicleRows || []).some(vehicle => vehicle.driver_id === driver.id &&
+        String(vehicle.vehicle_type || "").trim().toLowerCase() === "motorcycle" &&
+        vehicle.verification_status === "approved");
+    const currentRidingPermit = !requiresEkitiRidingPermit ||
+      (!licenceError && currentDocument(ridingPermitDoc, true));
     const eligibleVehicle = !vehicleRowsError && (vehicleRows || []).some(vehicle => {
       if (vehicle.driver_id !== driver.id || vehicle.verification_status !== "approved") return false;
       const docs = vehicle.vehicle_verification_documents || [];
       const registration = latestReviewDocument(docs, "vehicle_registration");
       const insurance = latestReviewDocument(docs, "insurance");
       const road = latestReviewDocument(docs, "roadworthiness");
+      const ekitiInspection = latestReviewDocument(docs, "ekiti_vehicle_inspection");
       const current = (doc, expiryRequired) => !!doc && doc.review_status === "approved" &&
-        (expiryRequired ? !!doc.valid_until && doc.valid_until > today : (!doc.valid_until || doc.valid_until > today));
+        (expiryRequired ? !!doc.valid_until && doc.valid_until > today : (!doc.valid_until || doc.valid_until >= today));
       return current(registration, false) && current(insurance, true) &&
-        (!road || current(road, true));
+        (!road || current(road, true)) &&
+        (!isEkitiDriver || current(ekitiInspection, true));
     });
-    const currentIdentity = !licenceError && identityDoc?.review_status === "approved" &&
-      (!identityDoc.valid_until || identityDoc.valid_until >= today);
-    const currentLicence = !licenceError && licenceDoc?.review_status === "approved" &&
-      !!licenceDoc.valid_until && licenceDoc.valid_until > today;
     const eligibleArrangement = ["own_vehicle","partner_vehicle","rented_leased"].includes(driver.vehicle_arrangement);
     const arrangementDetailsReady = driver.vehicle_arrangement === "own_vehicle" ||
       (driver.vehicle_arrangement === "partner_vehicle" &&
@@ -15241,6 +16091,7 @@ async function loadAdminDashboard() {
     readinessByDriver.set(driver.id, {
       identity: currentIdentity,
       licence: currentLicence,
+      ridingPermit: currentRidingPermit,
       vehicle: eligibleVehicle,
       application: driver.verification_status === "approved",
       arrangement: eligibleArrangement && arrangementDetailsReady && !vehicleArrangementConflict,
@@ -15267,7 +16118,7 @@ async function loadAdminDashboard() {
   supplyGrid.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:9px;margin:12px 0";
   const readyDrivers = drivers.filter(driver => {
     const r = readinessByDriver.get(driver.id);
-    return !!r && r.application && r.identity && r.licence && r.vehicle && r.arrangement &&
+    return !!r && r.application && r.identity && r.licence && r.ridingPermit && r.vehicle && r.arrangement &&
       r.location && !r.vehicleArrangementConflict;
   });
   const supplyMetrics = [
@@ -15474,7 +16325,7 @@ async function loadAdminDashboard() {
         (arrangementSelect.value === "not_selected" ? !driver.vehicle_arrangement : driver.vehicle_arrangement === arrangementSelect.value);
       const readiness = readinessByDriver.get(driver.id) || { identity: false, licence: false, vehicle: false };
       const requirementsComplete = !licenceError && !vehicleRowsError &&
-        readiness.application && readiness.identity && readiness.licence && readiness.vehicle &&
+        readiness.application && readiness.identity && readiness.licence && readiness.ridingPermit && readiness.vehicle &&
         readiness.arrangement && readiness.location;
       const readinessMatch = !readinessSelect.value ||
         (readinessSelect.value === "complete" ? requirementsComplete : !requirementsComplete);
@@ -15493,7 +16344,7 @@ async function loadAdminDashboard() {
       arrangementConflicts: drivers.filter(d => readinessByDriver.get(d.id)?.vehicleArrangementConflict).length,
       requirementsComplete: drivers.filter(d => {
         const r = readinessByDriver.get(d.id);
-        return !licenceError && !vehicleRowsError && !!(r && r.identity && r.licence && r.vehicle && r.application && r.arrangement && r.location);
+        return !licenceError && !vehicleRowsError && !!(r && r.identity && r.licence && r.ridingPermit && r.vehicle && r.application && r.arrangement && r.location);
       }).length
     };
     summary.textContent = "All applications: " + counts.total +
@@ -15570,6 +16421,8 @@ async function loadAdminDashboard() {
           (licenceError ? "not checked (load error)" : readiness.identity ? "approved" : "missing or awaiting approval") +
           " · Driver's licence " +
           (licenceError ? "not checked (load error)" : readiness.licence ? "approved and current" : "missing, pending or expired") +
+          " · Ekiti riding permit " +
+          (licenceError ? "not checked (load error)" : readiness.ridingPermit ? "not required or current and approved" : "missing, pending or expired") +
           " · Vehicle access " + arrangementStatus +
           (readiness.vehicleArrangementConflict ? " · VERIFICATION HOLD: resolve vehicle-access mismatch before vehicle approval" : "") +
           " · Approved vehicle with current documents " +
@@ -15851,8 +16704,8 @@ async function loadAdminDashboard() {
       (!statusSelect.value || driver.verification_status === statusSelect.value) &&
       (!arrangementSelect.value || (arrangementSelect.value === "not_selected" ? !driver.vehicle_arrangement : driver.vehicle_arrangement === arrangementSelect.value)) &&
       (!readinessSelect.value || (readinessSelect.value === "complete"
-        ? (!licenceError && !vehicleRowsError && !!(readinessByDriver.get(driver.id)?.identity && readinessByDriver.get(driver.id)?.licence && readinessByDriver.get(driver.id)?.vehicle))
-        : (licenceError || vehicleRowsError || !(readinessByDriver.get(driver.id)?.identity && readinessByDriver.get(driver.id)?.licence && readinessByDriver.get(driver.id)?.vehicle)))) &&
+        ? (!licenceError && !vehicleRowsError && !!(readinessByDriver.get(driver.id)?.identity && readinessByDriver.get(driver.id)?.licence && readinessByDriver.get(driver.id)?.ridingPermit && readinessByDriver.get(driver.id)?.vehicle))
+        : (licenceError || vehicleRowsError || !(readinessByDriver.get(driver.id)?.identity && readinessByDriver.get(driver.id)?.licence && readinessByDriver.get(driver.id)?.ridingPermit && readinessByDriver.get(driver.id)?.vehicle)))) &&
       (!search || driver.id.toLowerCase().includes(search))
     );
     const columns = ["driver_id","operating_state","operating_town","verification_status","vehicle_arrangement","document_readiness","application_date","availability"];
@@ -15860,7 +16713,7 @@ async function loadAdminDashboard() {
     const rows = selected.map(driver => [
       driver.id, driver.operating_state, driver.operating_city,
       driver.verification_status, driver.vehicle_arrangement,
-      (!licenceError && !vehicleRowsError && readinessByDriver.get(driver.id)?.identity && readinessByDriver.get(driver.id)?.licence && readinessByDriver.get(driver.id)?.vehicle) ? "requirements_complete" : (licenceError || vehicleRowsError ? "not_confirmed" : "needs_documents_or_review"),
+      (!licenceError && !vehicleRowsError && readinessByDriver.get(driver.id)?.identity && readinessByDriver.get(driver.id)?.licence && readinessByDriver.get(driver.id)?.ridingPermit && readinessByDriver.get(driver.id)?.vehicle) ? "requirements_complete" : (licenceError || vehicleRowsError ? "not_confirmed" : "needs_documents_or_review"),
       driver.created_at ? new Date(driver.created_at).toISOString() : "",
       driver.is_available ? "online" : "offline"
     ]);
@@ -16120,6 +16973,48 @@ footer{color:#d4dfe0}
  .timovo-auth-intro{margin:7px 0!important}
  .timovo-auth-intro h3{font-size:22px!important}
  .timovo-auth-trust{margin-top:7px!important}
+}
+
+/* Refined app-like workspace pass: prioritize action, remove repeated decoration. */
+#roleDashboardWorkspace{max-width:100%;align-items:stretch}
+#roleDashboardWorkspace>.panel{background:#fff!important}
+#roleDashboardWorkspace #bookingForm{gap:10px 12px}
+#roleDashboardWorkspace #bookingForm>.row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;margin:0!important}
+#roleDashboardWorkspace #bookingForm>.row>.field{min-width:0;margin:0!important}
+#roleDashboardWorkspace #bookingForm>.field{padding:0!important}
+#roleDashboardWorkspace #bookingForm input,
+#roleDashboardWorkspace #bookingForm select{min-height:44px!important;width:100%;box-sizing:border-box}
+#roleDashboardWorkspace #bookingForm button.secondary{min-height:38px!important}
+#roleDashboardWorkspace #bookingForm #journeyOptions{grid-column:1/-1;margin:0!important;padding:10px 12px!important;border-radius:10px;font-size:11px;line-height:1.45}
+#roleDashboardWorkspace #bookingForm #parcelDetails{grid-column:1/-1}
+#roleDashboardWorkspace #bookingForm #parcelDetails .row{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#roleDashboardWorkspace #bookingForm>button[type="submit"]{min-height:48px!important;border-radius:12px!important;font-size:14px!important;font-weight:800!important;letter-spacing:0!important}
+#roleDashboardWorkspace #services .service{border:1px solid #e7ece9!important;background:#f8faf9!important;color:#263a3d!important}
+#roleDashboardWorkspace #services .service.active,
+#roleDashboardWorkspace #services .service[aria-pressed="true"]{border-color:#8ba98e!important;background:#edf4ee!important}
+#driverDashboard{background:#fff!important}
+#driverDashboard .driver-dashboard-heading{font-weight:800!important;letter-spacing:-.04em!important}
+#driverDashboard #driverAvailability{padding:12px!important;border:1px solid #dce8df!important;border-radius:13px!important;background:#f5faf6!important}
+#driverDashboard #driverOpenBookings,
+#driverDashboard #driverActiveTrips{margin:10px 0!important}
+#driverDashboard #driverOpenBookings:empty,
+#driverDashboard #driverActiveTrips:empty,
+#driverDashboard #driverCompletedTrips:empty,
+#driverDashboard #driverApplication:empty,
+#driverDashboard #driverVehicles:empty,
+#driverDashboard #driverWeeklyGoals:empty,
+#driverDashboard #driverDemandInsights:empty{display:none!important}
+#driverDashboard .timovo-driver-group-body:empty{display:none!important}
+#driverDashboard .timovo-driver-group:has(.timovo-driver-group-body:empty){display:none!important}
+#driverDashboard .timovo-driver-group>summary{min-height:44px;display:flex;align-items:center;justify-content:space-between}
+#driverDashboard button,#driverDashboard select,#driverDashboard input{min-height:42px}
+#driverDashboard .bookingitem{box-shadow:none!important;border:1px solid #e6ebe8!important;background:#fff!important}
+#driverDashboard #driverMessage{font-size:12px!important;border-radius:10px!important}
+@media(max-width:560px){
+ #roleDashboardWorkspace #bookingForm>.row{grid-template-columns:1fr!important}
+ #roleDashboardWorkspace #bookingForm #parcelDetails .row{grid-template-columns:1fr!important}
+ #roleDashboardWorkspace #bookingForm>.row>.field{width:100%}
+ #roleDashboardWorkspace #services .service{min-height:62px!important}
 }
 </style>
 
@@ -17870,9 +18765,11 @@ body:not([data-workspace-role="driver"]) #workspaceDriverDashboard{display:none!
 </style>
 
 <script id="timovo-installable-app-v1">
-(()=>{if(!('serviceWorker' in navigator))return;window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});});let installPrompt=null;const isAppleTouch=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);const isInstalled=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;const button=document.createElement('button');button.type='button';button.id='timovoInstallApp';button.textContent='Install TIMOVO app';button.setAttribute('aria-label','Install TIMOVO on this device');button.style.cssText='position:fixed;z-index:9998;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));padding:12px 16px;border:0;border-radius:999px;background:#101b2a;color:#fff;font:700 13px system-ui;box-shadow:0 5px 22px rgba(0,0,0,.22);cursor:pointer;display:none';document.addEventListener('DOMContentLoaded',()=>{if(!document.body||isInstalled())return;document.body.appendChild(button);button.style.display='block';});window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;if(button.isConnected)button.style.display='block';});window.addEventListener('appinstalled',()=>{installPrompt=null;button.remove();});button.addEventListener('click',async()=>{if(installPrompt){installPrompt.prompt();try{await installPrompt.userChoice;}catch(_){}installPrompt=null;return;}if(isAppleTouch()){alert('To install TIMOVO on your iPhone: tap the Share button in Safari, choose “Add to Home Screen”, then tap “Add”. Open TIMOVO from the new home-screen icon.');return;}alert('To install TIMOVO, open this page in your browser menu and choose “Install app” or “Add to Home screen”.');});})();
+(()=>{if(IS_DEPLOY_PREVIEW){if('serviceWorker' in navigator&&navigator.serviceWorker.getRegistrations){navigator.serviceWorker.getRegistrations().then(registrations=>Promise.all(registrations.filter(registration=>{try{return new URL(registration.scope).origin===location.origin;}catch(_){return false;}}).map(registration=>registration.unregister()))).catch(()=>{});}return;}if(!('serviceWorker' in navigator))return;window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});});let installPrompt=null;const isAppleTouch=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);const isInstalled=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;const button=document.createElement('button');button.type='button';button.id='timovoInstallApp';button.textContent='Install TIMOVO app';button.setAttribute('aria-label','Install TIMOVO on this device');button.style.cssText='position:fixed;z-index:9998;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));padding:12px 16px;border:0;border-radius:999px;background:#101b2a;color:#fff;font:700 13px system-ui;box-shadow:0 5px 22px rgba(0,0,0,.22);cursor:pointer;display:none';document.addEventListener('DOMContentLoaded',()=>{if(!document.body||isInstalled())return;(document.querySelector('footer')||document.body).appendChild(button);button.style.display='block';});window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;if(button.isConnected)button.style.display='block';});window.addEventListener('appinstalled',()=>{installPrompt=null;button.remove();});button.addEventListener('click',async()=>{if(installPrompt){installPrompt.prompt();try{await installPrompt.userChoice;}catch(_){}installPrompt=null;return;}if(isAppleTouch()){alert('To install TIMOVO on your iPhone: tap the Share button in Safari, choose “Add to Home Screen”, then tap “Add”. Open TIMOVO from the new home-screen icon.');return;}alert('To install TIMOVO, open this page in your browser menu and choose “Install app” or “Add to Home screen”.');});})();
 </script>
 </body>
+
+
 </html>
 
 <!-- TIMOVO login-handoff preview validation -->
@@ -18110,4 +19007,182 @@ footer{background:#101b2a!important;color:#c2c8ca!important;border-top:1px solid
 }
 </style>
 
+
+<style id="timovo-role-primary-navigation-v1">
+#timovoPrimaryNav{display:none;position:fixed;z-index:9998;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,760px);padding:8px max(10px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;background:rgba(8,23,27,.97);border:1px solid rgba(217,185,121,.25);border-bottom:0;border-radius:17px 17px 0 0;box-shadow:0 -8px 28px rgba(4,15,18,.2);backdrop-filter:blur(18px)}
+#timovoPrimaryNav.is-visible{display:grid}
+#timovoPrimaryNav button{display:flex;min-width:0;min-height:54px;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 3px;border:1px solid transparent;border-radius:11px;background:transparent;color:#d8e0dc;font:700 10px/1.2 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:0}
+#timovoPrimaryNav button .tm-nav-icon{font-size:17px;line-height:1;color:#d9b979}
+#timovoPrimaryNav button[aria-current="page"]{background:rgba(217,185,121,.14);border-color:rgba(217,185,121,.3);color:#fff8e9}
+#timovoPrimaryNav button:focus-visible{outline:3px solid #c6e78a;outline-offset:2px}
+body.timovo-signed-in{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+@media(min-width:900px){#timovoPrimaryNav{bottom:16px;border:1px solid rgba(217,185,121,.25);border-radius:16px;padding:7px 9px}#timovoPrimaryNav button{min-height:48px;flex-direction:row;gap:8px;font-size:11px}body.timovo-signed-in{padding-bottom:0}}
+@media(prefers-reduced-motion:reduce){#timovoPrimaryNav{scroll-behavior:auto}}
+</style>
+<style id="timovo-role-navigation-more-v1">
+#timovoPrimaryNav .tm-nav-more-menu{position:absolute;right:8px;bottom:calc(100% + 10px);width:min(270px,calc(100vw - 24px));max-height:min(55svh,420px);overflow:auto;padding:8px;border:1px solid rgba(217,185,121,.34);border-radius:14px;background:#0b2026;box-shadow:0 16px 42px rgba(0,0,0,.28)}
+#timovoPrimaryNav .tm-nav-more-menu[hidden]{display:none}
+#timovoPrimaryNav .tm-nav-more-menu button{display:flex;min-height:44px;width:100%;flex-direction:row;justify-content:flex-start;padding:10px 12px;border-radius:9px;color:#f4f0e7;font-size:12px;text-align:left}
+#timovoPrimaryNav .tm-nav-more-menu button:hover{background:rgba(217,185,121,.13)}
+@media(min-width:900px){#timovoPrimaryNav .tm-nav-more-menu{right:0;bottom:calc(100% + 12px)}}
+</style>
+<style id="timovo-admin-desktop-sidebar-v1">
+/* Admin gets a persistent desktop control-rail; passenger and driver keep the compact mobile-first tab bar. */
+@media(min-width:1100px){
+ body.timovo-signed-in[data-workspace-role="admin"] #timovoPrimaryNav{
+  left:16px;top:50%;bottom:auto;transform:translateY(-50%);
+  width:174px;grid-template-columns:minmax(0,1fr);gap:6px;
+  padding:10px;border:1px solid rgba(217,185,121,.25);border-radius:16px;
+ }
+ body.timovo-signed-in[data-workspace-role="admin"] #timovoPrimaryNav button{
+  min-height:48px;flex-direction:row;justify-content:flex-start;gap:11px;
+  padding:9px 12px;font-size:11px;text-align:left;
+ }
+ body.timovo-signed-in[data-workspace-role="admin"] #timovoPrimaryNav button .tm-nav-icon{width:20px;text-align:center}
+ body.timovo-signed-in[data-workspace-role="admin"] main.wrap{
+  width:calc(100% - 205px)!important;max-width:1400px!important;
+  margin-left:195px!important;margin-right:10px!important;
+ }
+}
+
+/* TIMOVO compact disclosure accessibility */
+#roleDashboardWorkspace :is(.timovo-quick-access,.timovo-settings-security,#driverReadinessChecklist)>summary{min-height:44px;cursor:pointer}
+#roleDashboardWorkspace :is(.timovo-quick-access,.timovo-settings-security,#driverReadinessChecklist)>summary:focus-visible{outline:2px solid #214D3D;outline-offset:3px}
+#roleDashboardWorkspace :is(.timovo-quick-access,.timovo-settings-security,#driverReadinessChecklist)[open]>summary{margin-bottom:8px}
+@media(prefers-reduced-motion:reduce){#roleDashboardWorkspace *,#roleDashboardWorkspace *::before,#roleDashboardWorkspace *::after{scroll-behavior:auto!important;transition-duration:0s!important;animation-duration:0s!important}}
+</style>
+<script id="timovo-role-primary-navigation-script">
+(()=>{
+ const navSets={
+  passenger:{
+   primary:[{label:"Home",icon:"⌂",action:"home"},{label:"Trips",icon:"↗",target:"passengerBookingsPanel"},{label:"Support",icon:"?",target:"supportCasesPanel"},{label:"Account",icon:"○",target:"profilePanel"}],
+   more:[{label:"Notifications",target:"notificationPanel"},{label:"Safety",target:"safetySupportPanel"},{label:"Passenger benefits",target:"passengerBenefitsPanel"},{label:"Preferences",target:"communicationSettingsPanel"},{label:"Privacy & security",target:"privacyControlsPanel"}]
+  },
+  driver:{
+   primary:[{label:"Home",icon:"⌂",action:"home"},{label:"Earnings",icon:"₦",target:"driverWeeklyGoals"},{label:"Support",icon:"?",target:"supportCasesPanel"},{label:"Account",icon:"○",target:"profilePanel"}],
+   more:[{label:"Requests",target:"driverOpenBookings"},{label:"Safety",target:"safetySupportPanel"},{label:"Driver application",target:"driverApplicationEntry"},{label:"Vehicles & documents",target:"driverVehicles"},{label:"Trip history",target:"driverCompletedTrips"},{label:"Notifications",target:"notificationPanel"},{label:"Privacy & security",target:"privacyControlsPanel"}]
+  },
+  admin:{
+   primary:[{label:"Overview",icon:"▦",target:"adminOperationsOverview"},{label:"Trips",icon:"↗",target:"adminBookingMonitor"},{label:"Drivers",icon:"♙",target:"adminApplications"},{label:"Safety",icon:"✚",target:"adminSafetyReports"},{label:"Support",icon:"?",target:"supportCasesPanel"}],
+   more:[{label:"Driver applications",target:"adminApplications"},{label:"Driver documents",target:"adminDriverDocuments"},{label:"Vehicle verification",target:"adminVehicleReviews"},{label:"Safety reports",target:"adminSafetyReports"},{label:"Refunds",target:"adminRefundQueue"},{label:"Service areas",target:"adminServiceAreas"},{label:"Area compliance",target:"adminAreaCompliance"},{label:"Fare & fuel",target:"adminFairFareFuel"},{label:"Launch readiness",target:"adminLaunchReadiness"},{label:"Driver protection",target:"adminDriverProtection"},{label:"Payment disputes",target:"adminPaymentDisputeRefresh"},{label:"Access & security",target:"timovoSecurityCentre"}]
+  }
+ };
+ let activeRole="";
+ let nav,menu,moreButton;
+ function revealTarget(targetId){
+  const target=document.getElementById(targetId);
+  if(!target){const status=document.getElementById("authMessage");if(status)status.textContent="This section is temporarily unavailable. Your account is unchanged.";return false;}
+  const role=document.body.getAttribute("data-workspace-role")||window.timovoAccountRole;
+  if(role==="driver"&&["driverOpenBookings","driverWeeklyGoals","driverApplicationEntry","driverVehicles","driverCompletedTrips"].includes(targetId)){
+   document.getElementById("driverDashboard")?.classList.remove("hidden");
+   /* Secondary driver tools live in collapsed groups; open their parent before scrolling. */
+   let disclosure=target.closest("details");
+   while(disclosure){disclosure.open=true;disclosure=disclosure.parentElement?.closest("details")||null;}
+   target.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+   return true;
+  }
+  const isHidden=target.classList.contains("hidden")||target.hidden;
+  if(isHidden&&typeof openAccountSection==="function")openAccountSection(targetId);
+  else{
+   const details=target.closest("details");if(details)details.open=true;
+   target.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+  }
+  return true;
+ }
+ function navigate(item,button){
+  const role=document.body.getAttribute("data-workspace-role")||window.timovoAccountRole;
+  if(!role||!document.body.classList.contains("timovo-signed-in"))return;
+  if(role==="admin"&&document.getElementById("adminDashboard")?.classList.contains("admin-mfa-gate")){
+   document.getElementById("adminMfaPanel")?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});
+   const status=document.getElementById("adminMessage");if(status)status.textContent="Complete administrator two-step verification before opening this section.";
+   return;
+  }
+  let ok=true;
+  if(item.action==="home"){
+   if(role==="passenger"&&typeof openPassengerBooking==="function")openPassengerBooking();
+   else if(role==="driver")document.getElementById("driverDashboard")?.scrollIntoView({behavior:"smooth",block:"start"});
+   else ok=revealTarget("adminOperationsOverview");
+  }else ok=revealTarget(item.target);
+  if(!ok)return;
+  nav.querySelectorAll("[data-primary-nav-item], [data-secondary-nav-item]").forEach(b=>b.removeAttribute("aria-current"));
+  if(button)button.setAttribute("aria-current","page");
+  closeMore();
+ }
+ function closeMore(){
+  if(!menu||!moreButton)return;
+  menu.hidden=true;moreButton.setAttribute("aria-expanded","false");
+ }
+ function toggleMore(){
+  if(!menu||!moreButton)return;
+  const open=menu.hidden;menu.hidden=!open;moreButton.setAttribute("aria-expanded",String(open));
+ }
+ function sync(){
+  const role=document.body.getAttribute("data-workspace-role")||"";
+  const config=navSets[role];
+  if(!nav)return;
+  if(!config||!document.body.classList.contains("timovo-signed-in")){
+   nav.classList.remove("is-visible");nav.replaceChildren();activeRole="";menu=null;moreButton=null;return;
+  }
+  if(role===activeRole&&nav.children.length)return;
+  activeRole=role;nav.replaceChildren();
+  config.primary.forEach((item,index)=>{
+   const button=document.createElement("button");button.type="button";button.dataset.primaryNavItem="true";button.setAttribute("aria-label",item.label);
+   const icon=document.createElement("span");icon.className="tm-nav-icon";icon.setAttribute("aria-hidden","true");icon.textContent=item.icon;
+   const label=document.createElement("span");label.textContent=item.label;
+   button.append(icon,label);button.addEventListener("click",()=>navigate(item,button));
+   if(index===0)button.setAttribute("aria-current","page");nav.appendChild(button);
+  });
+  if(config.more?.length){
+   moreButton=document.createElement("button");moreButton.type="button";moreButton.className="tm-nav-more-trigger";moreButton.setAttribute("aria-expanded","false");moreButton.setAttribute("aria-haspopup","true");moreButton.setAttribute("aria-controls","timovoPrimaryNavMoreMenu");
+   const moreIcon=document.createElement("span");moreIcon.className="tm-nav-icon";moreIcon.setAttribute("aria-hidden","true");moreIcon.textContent="⋯";
+   const moreLabel=document.createElement("span");moreLabel.textContent="More";moreButton.append(moreIcon,moreLabel);moreButton.addEventListener("click",toggleMore);nav.appendChild(moreButton);
+   menu=document.createElement("div");menu.id="timovoPrimaryNavMoreMenu";menu.className="tm-nav-more-menu";menu.hidden=true;menu.setAttribute("aria-label","More "+role+" sections");
+   config.more.forEach(item=>{const button=document.createElement("button");button.type="button";button.dataset.secondaryNavItem="true";button.textContent=item.label;button.addEventListener("click",()=>navigate(item,button));menu.appendChild(button);});
+   nav.appendChild(menu);
+  }else{menu=null;moreButton=null;}
+  nav.classList.add("is-visible");
+ }
+ function init(){
+  if(!document.body||document.getElementById("timovoPrimaryNav"))return;
+  nav=document.createElement("nav");nav.id="timovoPrimaryNav";nav.setAttribute("aria-label","Primary workspace navigation");document.body.appendChild(nav);
+  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:["data-workspace-role","class"]});
+  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&menu&&!menu.hidden){closeMore();moreButton?.focus();}});
+  document.addEventListener("click",event=>{if(menu&&!nav.contains(event.target))closeMore();});
+  sync();
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
+})();
+</script>
+
+
+<style id="timovo-mobile-preview-polish-v1">
+/* Keep the install action in the footer instead of floating over booking controls. */
+#timovoInstallApp{
+ position:static!important;inset:auto!important;display:inline-flex!important;
+ width:auto!important;max-width:100%;margin:14px auto 0!important;
+ padding:9px 13px!important;border:1px solid rgba(201,169,110,.42)!important;
+ border-radius:999px!important;background:rgba(255,255,255,.08)!important;
+ color:#f7f5ef!important;font-size:11px!important;line-height:1.3!important;
+ box-shadow:none!important;white-space:normal!important;
+}
+footer{overflow-wrap:anywhere}
+#timovo-prelaunch-notice{
+ color:#f2f5ed!important;background:rgba(3,15,24,.9)!important;
+ border-color:rgba(198,243,106,.48)!important;
+ font-size:13px!important;line-height:1.7!important;
+}
+#timovo-prelaunch-notice strong{color:#d7f58c!important}
+main.wrap>section.panel:first-child{
+ background:#fffefa!important;color:#172433!important;
+ border:1px solid #ded9cc!important;box-shadow:0 8px 24px rgba(14,29,43,.07)!important;
+}
+main.wrap>section.panel:first-child strong{color:#10202c!important}
+main.wrap>section.panel:first-child p{color:#53616a!important;line-height:1.65!important}
+.timovo-landing-showcase .hero>small{display:block;position:relative;z-index:1;line-height:1.45;margin:0 0 4px}
+@media(max-width:600px){
+ .timovo-landing-showcase .hero{overflow:visible}
+ .timovo-landing-showcase .hero>small{letter-spacing:1.6px!important}
+ #timovo-prelaunch-notice{margin:12px 0!important;padding:13px!important}
+}
+</style>
 </html>

@@ -26,6 +26,12 @@ begin
   where reference=p_reference for update;
   if not found then raise exception 'Unknown transfer reference'; end if;
 
+  -- A stale provider event must not reopen any terminal transfer state.
+  -- The database state machine is authoritative; ignore invalid late events.
+  if not private.timovo_payout_transfer_status_transition_allowed(v_transfer.status,p_status) then
+    return;
+  end if;
+
   if p_status='success' and v_transfer.purpose='trip_earnings' then
     if exists(select 1 from public.driver_payout_ledger l
       where l.booking_id=v_transfer.booking_id and l.provider='paystack'
@@ -87,11 +93,11 @@ begin
       raise exception 'Passenger payment is no longer eligible for driver payout';
     end if;
     insert into public.driver_payout_ledger(
-      booking_id,driver_id,currency,gross_fare,platform_fee,driver_net,
+      booking_id,driver_id,currency,gross_fare,platform_fee,
       provider,provider_reference,provider_status,verified_at
     ) values (
       v_transfer.booking_id,v_transfer.driver_id,'NGN',v_transfer.gross_fare,
-      v_transfer.platform_fee,v_transfer.driver_net,'paystack',p_reference,'success',p_verified_at
+      v_transfer.platform_fee,'paystack',p_reference,'success',p_verified_at
     ) returning * into v_ledger;
   elsif p_status='reversed' and v_transfer.purpose='trip_earnings' then
     update public.driver_payout_ledger set provider_status='reversed'

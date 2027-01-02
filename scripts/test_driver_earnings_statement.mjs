@@ -2,6 +2,7 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 const html=fs.readFileSync(new URL("../index.html",import.meta.url),"utf8");
 const migration=fs.readFileSync(new URL("../supabase/migrations/20261223091000_driver_earnings_statement_read_model.sql",import.meta.url),"utf8");
+const candidates=fs.readFileSync(new URL("../supabase/migrations/20261223064000_admin_trip_earnings_payout_candidates.sql",import.meta.url),"utf8");
 assert.match(migration,/driver_get_my_earnings_statement/);
 assert.match(migration,/auth\.uid\(\)/);
 assert.match(migration,/public\.drivers/);
@@ -18,4 +19,14 @@ assert.match(html,/Not yet confirmed as paid/);
 assert.match(html,/Gross /);
 assert.match(html,/Fee /);
 assert.match(html,/Net /);
+// Reversals are excluded from current paid totals and reported separately.
+// The reversal is a breakdown, never a second subtraction in the UI.
+assert.match(migration,/sum\(driver_net\) filter\(where provider_status='success'\)/);
+assert.match(migration,/sum\(driver_net\) filter\(where provider_status='reversed'\)/);
+assert.match(candidates,/and not exists\(select 1 from public\.driver_payout_transfers t/);
+assert.match(migration,/provider_status='reversed'/);
+assert.match(migration,/'verified_net_paid'/);
+assert.match(migration,/'reversed_net'/);
+assert.match(html,/REVERSED \(BREAKDOWN\)/);
+assert.match(html,/not an additional deduction/);
 console.log("Driver earnings statement ownership, payout status separation and UI checks passed.");

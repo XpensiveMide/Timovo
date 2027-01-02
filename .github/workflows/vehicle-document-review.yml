@@ -8,7 +8,9 @@ on:
       - 'supabase/migrations/202612100013_admin_mfa_aal2_enforcement.sql'
       - 'supabase/tests/check_driver_document_fixture_parity.py'
       - 'supabase/tests/vehicle_document_review_setup.sql'
+      - 'supabase/migrations/20270102000200_require_reasons_for_verification_document_rejection.sql'
       - 'supabase/tests/vehicle_document_review_test.sql'
+      - 'supabase/migrations/20270102000200_require_reasons_for_verification_document_rejection.sql'
       - '.github/workflows/vehicle-document-review.yml'
   pull_request:
     branches: [main]
@@ -17,7 +19,9 @@ on:
       - 'supabase/migrations/202612100013_admin_mfa_aal2_enforcement.sql'
       - 'supabase/tests/check_driver_document_fixture_parity.py'
       - 'supabase/tests/vehicle_document_review_setup.sql'
+      - 'supabase/migrations/20270102000200_require_reasons_for_verification_document_rejection.sql'
       - 'supabase/tests/vehicle_document_review_test.sql'
+      - 'supabase/migrations/20270102000200_require_reasons_for_verification_document_rejection.sql'
       - '.github/workflows/vehicle-document-review.yml'
 
 jobs:

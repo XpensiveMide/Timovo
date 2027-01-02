@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { fetchAuthoritativeProcessedRefundTotal, findExistingRefund, validateRefundMatch } from "./refund_submission_helpers.ts";
+import { fetchAuthoritativeProcessedRefundTotal, findExistingRefund, normalizeRefundProviderStatus, validateRefundMatch } from "./refund_submission_helpers.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "https://timovo.pages.dev",
@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
   const claim = rawClaim as import("./refund_submission_helpers.ts").RefundClaim | null;
   if (claimError || !claim?.payment_reference || !claim?.refund_reference
     || !["submit", "reconcile"].includes(claim.action)
-    || !["approved", "processing", "needs_attention", "processed"].includes(claim.request_status)
+    || !["approved", "processing", "pending", "needs_attention", "processed"].includes(claim.request_status)
     || !Number.isSafeInteger(Number(claim.amount_kobo))) {
     return new Response(JSON.stringify({ error: claimError?.message ?? "Refund could not be prepared." }), { status: 409, headers });
   }
@@ -55,7 +55,7 @@ Deno.serve(async (req) => {
       await admin.from("trip_refund_requests").update({
         status: "needs_attention", provider_status: "reconciliation_not_confirmed",
         updated_at: new Date().toISOString(),
-      }).eq("id", claim.request_id).in("status", ["processing", "needs_attention"]);
+      }).eq("id", claim.request_id).in("status", ["processing", "pending", "needs_attention"]);
       return new Response(JSON.stringify({
         status: "needs_attention", reference: claim.refund_reference,
         message: "No verifiable Paystack refund was found. TIMOVO has not resubmitted it; administrator review is required.",
@@ -113,7 +113,7 @@ Deno.serve(async (req) => {
     await admin.from("trip_refund_requests").update({
       status: "needs_attention", provider_status: "provider_response_mismatch",
       updated_at: new Date().toISOString(),
-    }).eq("id", claim.request_id).in("status", ["processing", "needs_attention"]);
+    }).eq("id", claim.request_id).in("status", ["processing", "pending", "needs_attention"]);
     return new Response(JSON.stringify({
       status: "needs_attention", reference: claim.refund_reference,
       message: "Paystack refund details could not be matched to the approved transaction. Further submissions are paused.",
@@ -121,16 +121,14 @@ Deno.serve(async (req) => {
   }
 
   const providerStatus = String(refundData.status ?? "pending").toLowerCase();
-  const allowed = ["pending", "processing", "processed", "failed"];
-  const status = providerStatus === "needs-attention" ? "needs_attention" :
-    allowed.includes(providerStatus) ? providerStatus : "pending";
+  const status = normalizeRefundProviderStatus(providerStatus);
   const { data: saved, error: saveError } = await admin.from("trip_refund_requests").update({
     status, provider_status: providerStatus,
     provider_refund_id: refundData.id == null ? null : String(refundData.id),
     provider_refund_reference: String(refundData.reference ?? claim.refund_reference),
     updated_at: new Date().toISOString(),
     processed_at: status === "processed" ? (refundData.refunded_at ?? new Date().toISOString()) : null,
-  }).eq("id", claim.request_id).in("status", ["processing", "needs_attention"])
+  }).eq("id", claim.request_id).in("status", ["processing", "pending", "needs_attention"])
     .select("payment_attempt_id").maybeSingle();
 
   if (saveError) return new Response(JSON.stringify({ error: "Paystack accepted the request but TIMOVO could not save its status. Reconcile using the refund reference.", reference: claim.refund_reference }), { status: 500, headers });
@@ -156,5 +154,5 @@ Deno.serve(async (req) => {
     });
     if (reconcileError) return new Response(JSON.stringify({ error: "Refund was processed but payment totals need reconciliation.", reference: claim.refund_reference }), { status: 202, headers });
   }
-  return new Response(JSON.stringify({ status, reference: claim.refund_reference, message: "Refund submitted to Paystack. The bank's processing time may vary." }), { status: 200, headers });
+  return new Response(JSON.stringify({ status, reference: claim.refund_reference, message: status === "processed" ? "Paystack confirms this refund is processed." : status === "failed" ? "Paystack reports that this refund failed. Administrator reconciliation is required." : status === "needs_attention" ? "This refund needs administrator reconciliation." : "Refund request is recorded with Paystack. The bank's processing time may vary." }), { status: 200, headers });
 });

@@ -1,4 +1,4 @@
-import {fetchAuthoritativeProcessedRefundTotal,findExistingRefund,validateRefundMatch} from "./refund_submission_helpers.ts";
+import {fetchAuthoritativeProcessedRefundTotal,findExistingRefund,normalizeRefundProviderStatus,validateRefundMatch} from "./refund_submission_helpers.ts";
 const claim={action:"reconcile" as const,request_id:"11111111-1111-4111-8111-111111111111",
  payment_reference:"TIMOVO-PAYMENT-1",amount_kobo:25000,currency:"NGN",
  refund_reference:"TIMOVO_REFUND_11111111111141118111111111111111",request_status:"processing" as const};
@@ -8,6 +8,17 @@ Deno.test("matches exact refund identity, transaction, amount and currency",()=>
  for(const bad of [{...row,amount:25001},{...row,transaction:78},{...row,reference:"other"},{...row,currency:"USD"}])
   if(validateRefundMatch(bad,77,claim))throw Error("Mismatched refund accepted");
 });
+
+Deno.test("normalizes provider refund statuses including both needs-attention spellings",()=>{
+ const cases:[unknown,string][]=[
+  ["pending","pending"],["processing","processing"],["processed","processed"],
+  ["failed","failed"],["needs_attention","needs_attention"],["needs-attention","needs_attention"],
+  ["unexpected-provider-value","pending"],[null,"pending"],
+ ];
+ for(const [input,expected] of cases)
+  if(normalizeRefundProviderStatus(input)!==expected)throw Error(`Unexpected normalized status for ${String(input)}`);
+});
+
 Deno.test("reconciles an exact provider refund without creating one",async()=>{
  const fake:typeof fetch=async(input)=>{
   const u=String(input);

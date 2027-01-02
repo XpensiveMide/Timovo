@@ -6,7 +6,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const marker = 'document.getElementById("saveProfile").addEventListener("click",async()=>{';
+const marker = 'document.getElementById("saveProfile")?.addEventListener("click",async()=>{';
 const endMarker = '\n});\n\nasync function sendPasswordReset()';
 const start = html.indexOf(marker);
 assert.notEqual(start, -1, "profile-save listener exists");
@@ -53,6 +53,15 @@ function makeHarness(overrides = {}) {
               if (writePromise) return writePromise;
               return overrides.writeResult ?? { data: savedProfile, error: null };
             } }; } };
+          } };
+        },
+        select(columns) {
+          assert.equal(columns, "id,full_name,phone,avatar_url");
+          return { eq(id, userId) {
+            assert.equal(id, "id"); assert.equal(userId, user.id);
+            return { async maybeSingle(){
+              return overrides.readResult ?? { data: savedProfile, error: null };
+            } };
           } };
         }
       };
@@ -115,6 +124,23 @@ function makeHarness(overrides = {}) {
   assert.match(h.nodes.get("profileMessage").textContent, /could not be saved/i);
   assert.equal(h.nodes.get("dashboardProfileName").textContent, "");
   console.log("PASS: database errors do not produce a success state");
+}
+{
+  const h = makeHarness({ readResult: { data: {
+    id: "synthetic-user-1", full_name: "Stale Synthetic Name",
+    phone: "+2348012345678", avatar_url: ""
+  }, error: null } });
+  await h.handler();
+  assert.match(h.nodes.get("profileMessage").textContent, /could not verify the saved details/i);
+  assert.equal(h.nodes.get("dashboardProfileName").textContent, "");
+  console.log("PASS: profile save does not claim success when a fresh read returns stale details");
+}
+{
+  const h = makeHarness({ readResult: { data: null, error: { message: "synthetic read failure" } } });
+  await h.handler();
+  assert.match(h.nodes.get("profileMessage").textContent, /could not verify the saved details/i);
+  assert.equal(h.nodes.get("dashboardProfileName").textContent, "");
+  console.log("PASS: profile save does not claim success when the fresh persistence read fails");
 }
 {
   const h = makeHarness({ pendingWrite: true });

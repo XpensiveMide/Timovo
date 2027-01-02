@@ -1,6 +1,6 @@
 export type RefundClaim = {
  action:"submit"|"reconcile"; request_id:string; payment_reference:string;
- amount_kobo:number; currency:string; refund_reference:string; request_status:"approved"|"processing"|"needs_attention"|"processed";
+ amount_kobo:number; currency:string; refund_reference:string; request_status:"approved"|"processing"|"pending"|"needs_attention"|"processed";
 };
 export function validateRefundMatch(refund:any,transactionId:number,claim:RefundClaim) {
  const tx=typeof refund?.transaction==="object"?refund.transaction?.id:refund?.transaction;
@@ -129,4 +129,10 @@ export async function fetchAuthoritativeProcessedRefundTotal(
     throw new Error("Paystack refund history changed during reconciliation");
   }
   return { processedRefundKobo: second.processedRefundKobo, observedAt };
+}
+
+export function normalizeRefundProviderStatus(value: unknown): "pending"|"processing"|"processed"|"failed"|"needs_attention" {
+ const status=String(value??"pending").toLowerCase().replaceAll("-","_");
+ return ["pending","processing","processed","failed","needs_attention"].includes(status)
+  ? status as "pending"|"processing"|"processed"|"failed"|"needs_attention" : "pending";
 }

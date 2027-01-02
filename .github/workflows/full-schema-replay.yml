@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - product/complete-workspace-structure
       - feat/vehicle-verification-foundation
       - release/safe-driver-discovery
       - feature/fair-fare-negotiation-mainline
@@ -30,16 +31,25 @@ on:
       - "scripts/test_motorcycle_parcel_delivery.mjs"
       - ".github/workflows/full-schema-replay.yml"
       - "supabase/migrations/**"
+      - "supabase/tests/admin_driver_update_aal2_rls_test.sql"
+      - "supabase/tests/trip_earnings_payout_ledger_idempotency_test.sql"
       - "scripts/dump_public_schema.py"
       - "scripts/prepare_storage_schema_baseline.py"
+  pull_request:
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - "scripts/dump_public_schema.py"
+      - "scripts/prepare_storage_schema_baseline.py"
+      - ".github/workflows/full-schema-replay.yml"
   workflow_dispatch:
+
+concurrency:
+  group: timovo-schema-replay-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
-
-concurrency:
-  group: timovo-schema-replay-${{ github.run_id }}
-  cancel-in-progress: false
 
 jobs:
   replay:
@@ -174,10 +184,253 @@ jobs:
           SQL
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000100_enforce_live_auth_session_for_rls.sql
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000200_guard_security_definer_rpcs_by_live_session.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261230130000_restrict_scheduled_booking_reminder_function_execute.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261230140000_require_active_session_for_route_quota.sql
+          # Apply the Ekiti rider/VIO and city-service evidence bundle in
+          # timestamp order against the disposable production-schema snapshot.
+          # These migrations remain branch-only; no hosted database is changed.
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261231270000_require_ekiti_motorcycle_riding_permit.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261231280000_require_ekiti_vehicle_inspection_certificate.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261231290000_allow_ekiti_vehicle_inspection_document_type.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261231300000_enforce_ekiti_vehicle_inspection_write_guards.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261231310000_enforce_ekiti_riding_permit_write_guards.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261231320000_require_explicit_parcel_compliance_approvals.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261231330000_require_verified_service_area_evidence.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270101000100_enforce_aal2_for_admin_driver_updates.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270101000200_enforce_financial_read_restrictions.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270101000300_prevent_duplicate_active_driver_payment_disputes.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270101000400_align_passenger_driver_verification_badges.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270101000500_minimize_route_and_demand_aggregate_disclosure.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270101000600_gate_pending_booking_visibility_on_service_compliance.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270101000700_gate_passenger_offer_summary_on_service_compliance.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270101000800_rate_limit_customer_support_case_intake.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270101000900_audit_and_lock_trip_safety_report_review_states.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270101001000_require_vehicle_arrangement_for_dispatch_presence.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270102000300_require_reasons_for_verification_document_rejection.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270102000400_expand_first_wave_to_six_yoruba_states_and_fct.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270102000500_add_yoruba_first_wave_city_directory_entries.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270102000600_require_state_and_courier_licence_evidence_in_readiness.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270102000700_require_all_ten_service_area_compliance_checks.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $first_wave$
+          DECLARE
+            v_definition text := pg_get_functiondef('public.admin_get_launch_readiness()'::regprocedure);
+            v_compliance_definition text := pg_get_functiondef('private.timovo_service_area_compliance_snapshot(uuid,text)'::regprocedure);
+            v_evidence_current_definition text := pg_get_functiondef('private.timovo_service_area_evidence_current(uuid,text,text,jsonb)'::regprocedure);
+            v_evidence_expiry_definition text := pg_get_functiondef('private.timovo_compliance_evidence_current(text,jsonb)'::regprocedure);
+            v_service_evidence_definition text := pg_get_functiondef('private.timovo_service_area_evidence_current(uuid,text,text,jsonb)'::regprocedure);
+            v_upsert_definition text := pg_get_functiondef('public.admin_upsert_service_area_compliance(uuid,text,jsonb,text)'::regprocedure);
+            v_evidence_register_definition text := pg_get_functiondef('public.admin_register_service_area_compliance_evidence(uuid,text,text,text,text,text,text,date,date)'::regprocedure);
+            v_evidence_constraint text;
+            v_city_count integer;
+          BEGIN
+            IF position('Ado-Ekiti' in v_definition)=0
+               OR position('Akure' in v_definition)=0
+               OR position('Lagos' in v_definition)=0
+               OR position('Abuja' in v_definition)=0
+               OR position('Abeokuta' in v_definition)=0
+               OR position('Osogbo' in v_definition)=0
+               OR position('Ibadan' in v_definition)=0 THEN
+              RAISE EXCEPTION 'Admin launch readiness does not include all six Yoruba states and Abuja FCT';
+            END IF;
+            IF position('review_status=''verified''' in v_service_evidence_definition)=0
+               OR position('service_city_id=p_city_id' in v_service_evidence_definition)=0
+               OR position('service_mode=p_service_mode' in v_service_evidence_definition)=0
+               OR position('p_entry->>''status''=''approved''' in v_service_evidence_definition)=0 THEN
+              RAISE EXCEPTION 'Service-area evidence revalidation is missing verification, scope or expiry controls';
+            END IF;
+            IF position('state_transport_operator_approval' in v_evidence_expiry_definition)=0
+               OR position('nipost_courier_license' in v_evidence_expiry_definition)=0 THEN
+              RAISE EXCEPTION 'Evidence expiry evaluator is missing state or NIPOST licence categories';
+            END IF;
+            IF position('state_transport_operator_approval' in v_compliance_definition)=0
+               OR position('nipost_courier_license' in v_compliance_definition)=0
+               OR position('private.timovo_compliance_evidence_current' in v_compliance_definition)=0
+               OR position('ARRAY[''nipost_courier_license'']' in v_compliance_definition)=0
+               OR position('p_service_mode<>''motorcycle_parcel''' in v_compliance_definition)=0 THEN
+              RAISE EXCEPTION 'Service readiness snapshot is missing state transport or NIPOST licence evidence gates';
+            END IF;
+            IF position('review_status=''verified''' in v_evidence_current_definition)=0
+               OR position('service_city_id' in v_evidence_current_definition)=0
+               OR position('service_mode' in v_evidence_current_definition)=0
+               OR position('valid_until' in v_evidence_current_definition)=0 THEN
+              RAISE EXCEPTION 'Readiness snapshot is missing current, city-bound verified evidence checks';
+            END IF;
+            IF position('nipost_courier_license' in v_upsert_definition)=0
+               OR position('state_transport_operator_approval' in v_upsert_definition)=0
+               OR position('v_key=''nipost_courier_license'' AND p_service_mode=''car_ride''' in v_upsert_definition)=0
+               OR position('Verified documentary evidence is required' in v_upsert_definition)=0
+               OR position('All ten compliance checks are required' in v_upsert_definition)=0
+               OR position('cannot be waived' in v_upsert_definition)=0
+               OR position('Verified documentary evidence is required' in v_upsert_definition)=0
+               OR position('review_status=''verified''' in v_upsert_definition)=0
+               OR position('valid_until' in v_upsert_definition)=0 THEN
+              RAISE EXCEPTION 'Admin compliance upsert is missing the ten-check non-waivable validation';
+            END IF;
+            IF position('state_transport_operator_approval' in v_evidence_register_definition)=0
+               OR position('nipost_courier_license' in v_evidence_register_definition)=0 THEN
+              RAISE EXCEPTION 'Private compliance evidence registration does not accept the two new licence categories';
+            END IF;
+            SELECT pg_get_constraintdef(oid) INTO v_evidence_constraint
+            FROM pg_constraint
+            WHERE conrelid='public.service_area_compliance_evidence'::regclass
+              AND conname='service_area_compliance_evidence_check_key_check';
+            IF v_evidence_constraint IS NULL
+               OR position('state_transport_operator_approval' in v_evidence_constraint)=0
+               OR position('nipost_courier_license' in v_evidence_constraint)=0 THEN
+              RAISE EXCEPTION 'Private compliance evidence table constraint is missing the new categories';
+            END IF;
+            SELECT count(*) INTO v_city_count
+            FROM public.service_cities
+            WHERE country='Nigeria'
+              AND ( (lower(city)='ibadan' AND lower(state)='oyo')
+                 OR (lower(city)='abeokuta' AND lower(state)='ogun')
+                 OR (lower(city)='osogbo' AND lower(state)='osun') );
+            IF v_city_count<>3 THEN
+              RAISE EXCEPTION 'Expected three new South-West primary-city directory entries, found %',v_city_count;
+            END IF;
+          END
+          $first_wave$;
+          SQL
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000300_disable_legacy_counteroffer_rpcs.sql
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/single_session_guard_assertions.sql
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/single_session_rls_integration.sql
           echo "Single-session migrations, catalog assertions, and live/revoked RLS tests passed against the schema-only production snapshot."
+
+      - name: Verify vehicle arrangement is required for dispatch presence
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $catalog$
+          DECLARE
+            guard oid := to_regprocedure('private.timovo_guard_dispatch_vehicle_arrangement()');
+          BEGIN
+            IF guard IS NULL THEN
+              RAISE EXCEPTION 'Vehicle-arrangement dispatch guard function is missing';
+            END IF;
+            IF has_function_privilege('anon', guard, 'EXECUTE')
+              OR has_function_privilege('authenticated', guard, 'EXECUTE') THEN
+              RAISE EXCEPTION 'Trigger-only vehicle-arrangement guard must not be client-executable';
+            END IF;
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_trigger t
+              WHERE t.tgrelid='public.drivers'::regclass
+                AND t.tgname='timovo_guard_dispatch_vehicle_arrangement'
+                AND NOT t.tgisinternal
+            ) THEN
+              RAISE EXCEPTION 'Driver vehicle-arrangement dispatch trigger is missing';
+            END IF;
+          END
+          $catalog$;
+
+          CREATE TEMP TABLE timovo_vehicle_arrangement_probe (
+            id integer PRIMARY KEY,
+            is_available boolean NOT NULL,
+            vehicle_arrangement text
+          );
+          CREATE TRIGGER timovo_vehicle_arrangement_probe_guard
+          BEFORE INSERT OR UPDATE OF is_available, vehicle_arrangement
+          ON timovo_vehicle_arrangement_probe
+          FOR EACH ROW
+          EXECUTE FUNCTION private.timovo_guard_dispatch_vehicle_arrangement();
+
+          DO $behavior$
+          BEGIN
+            BEGIN
+              INSERT INTO timovo_vehicle_arrangement_probe
+                VALUES (1,true,'no_vehicle');
+              RAISE EXCEPTION 'Invalid no_vehicle online insert unexpectedly succeeded';
+            EXCEPTION WHEN OTHERS THEN
+              IF SQLERRM='Invalid no_vehicle online insert unexpectedly succeeded' THEN RAISE; END IF;
+              IF SQLERRM NOT LIKE 'A valid vehicle arrangement is required%' THEN RAISE; END IF;
+            END;
+
+            INSERT INTO timovo_vehicle_arrangement_probe
+              VALUES (1,true,'own_vehicle');
+
+            BEGIN
+              UPDATE timovo_vehicle_arrangement_probe
+              SET vehicle_arrangement='no_vehicle'
+              WHERE id=1;
+              RAISE EXCEPTION 'Invalid online arrangement update unexpectedly succeeded';
+            EXCEPTION WHEN OTHERS THEN
+              IF SQLERRM='Invalid online arrangement update unexpectedly succeeded' THEN RAISE; END IF;
+              IF SQLERRM NOT LIKE 'A valid vehicle arrangement is required%' THEN RAISE; END IF;
+            END;
+
+            UPDATE timovo_vehicle_arrangement_probe
+            SET is_available=false, vehicle_arrangement='no_vehicle'
+            WHERE id=1;
+
+            IF NOT EXISTS (
+              SELECT 1 FROM timovo_vehicle_arrangement_probe
+              WHERE id=1 AND is_available=false AND vehicle_arrangement='no_vehicle'
+            ) THEN
+              RAISE EXCEPTION 'Offline no_vehicle application-intake state was not preserved';
+            END IF;
+          END
+          $behavior$;
+          SQL
+          echo "Dispatch presence trigger catalog, ACL and behavior checks passed."
+
+      - name: Verify scheduled reminder function client execution is revoked
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $check$
+          DECLARE
+            routine oid := to_regprocedure('private.notify_scheduled_booking_participants()');
+          BEGIN
+            IF routine IS NULL THEN
+              RAISE EXCEPTION 'Scheduled booking reminder routine is missing';
+            END IF;
+            IF NOT (SELECT prosecdef FROM pg_proc WHERE oid = routine) THEN
+              RAISE EXCEPTION 'Scheduled reminder routine must remain SECURITY DEFINER for the cron owner';
+            END IF;
+            IF has_function_privilege('anon', routine, 'EXECUTE')
+              OR has_function_privilege('authenticated', routine, 'EXECUTE')
+              OR has_function_privilege('service_role', routine, 'EXECUTE') THEN
+              RAISE EXCEPTION 'Scheduled reminder routine must not be executable by client/service roles';
+            END IF;
+            IF NOT has_function_privilege('postgres', routine, 'EXECUTE') THEN
+              RAISE EXCEPTION 'Database owner must retain execution for the scheduled cron job';
+            END IF;
+          END
+          $check$;
+          SQL
+          echo "Scheduled reminder function is retained for postgres cron and denied to client/service roles."
+
+      - name: Verify FairFare route quota requires the current active session
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $check$
+          DECLARE
+            routine oid := to_regprocedure('public.fairfare_consume_route_quota()');
+            definition text;
+          BEGIN
+            IF routine IS NULL THEN
+              RAISE EXCEPTION 'FairFare route quota routine is missing';
+            END IF;
+            SELECT lower(pg_get_functiondef(routine)) INTO definition;
+            IF position('private.timovo_session_is_active()' in definition) = 0 THEN
+              RAISE EXCEPTION 'FairFare route quota routine is missing the active-session check';
+            END IF;
+            -- The anon check also detects an inherited PUBLIC EXECUTE grant.
+            IF NOT has_function_privilege('authenticated', routine, 'EXECUTE')
+              OR has_function_privilege('anon', routine, 'EXECUTE') THEN
+              RAISE EXCEPTION 'FairFare route quota EXECUTE grants are incorrect';
+            END IF;
+          END
+          $check$;
+          SQL
+          echo "FairFare route quota is authenticated-only and enforces a current TIMOVO session."
 
       - name: Verify expected feature objects exist
         if: steps.source.outputs.available == 'true'
@@ -500,6 +753,76 @@ jobs:
           node scripts/test_launch_readiness.mjs
           node scripts/test_safety_compliance_readiness.mjs
           node scripts/test_dispatch_service_area_gate.mjs
+
+
+      - name: Verify compliance-gated booking visibility and passenger offer RPCs
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $check$
+          DECLARE
+            booking_visibility text;
+            passenger_offer text;
+          BEGIN
+            SELECT pg_get_functiondef('private.timovo_can_view_booking(uuid)'::regprocedure)
+              INTO booking_visibility;
+            SELECT pg_get_functiondef('public.customer_get_driver_offer_summary(uuid,uuid)'::regprocedure)
+              INTO passenger_offer;
+
+            IF position('timovo_service_area_dispatch_approved' in lower(booking_visibility)) = 0
+              OR position('motorcycle_parcel' in lower(booking_visibility)) = 0
+              OR position('car_ride' in lower(booking_visibility)) = 0
+              OR position('driver_has_current_license' in lower(booking_visibility)) = 0
+              OR position('vehicle_has_current_documents' in lower(booking_visibility)) = 0 THEN
+              RAISE EXCEPTION 'Pending booking visibility is missing exact service compliance or current document gates';
+            END IF;
+
+            IF position('timovo_service_area_dispatch_approved' in lower(passenger_offer)) = 0
+              OR position('motorcycle_parcel' in lower(passenger_offer)) = 0
+              OR position('car_ride' in lower(passenger_offer)) = 0
+              OR position('driver_has_current_license' in lower(passenger_offer)) = 0
+              OR position('vehicle_has_current_documents' in lower(passenger_offer)) = 0 THEN
+              RAISE EXCEPTION 'Passenger offer summary is missing exact service compliance or current document gates';
+            END IF;
+
+            IF has_function_privilege('anon',
+              'public.customer_get_driver_offer_summary(uuid,uuid)','EXECUTE')
+              OR NOT has_function_privilege('authenticated',
+              'public.customer_get_driver_offer_summary(uuid,uuid)','EXECUTE') THEN
+              RAISE EXCEPTION 'Passenger offer summary EXECUTE grants are not least-privilege';
+            END IF;
+          END
+          $check$;
+          SQL
+
+      - name: Test seven-market state and NIPOST regulatory readiness gates
+        if: steps.source.outputs.available == 'true'
+        run: psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/first_wave_regulatory_gates_test.sql
+
+      - name: Validate held financial direct-read migration in rollback-only schema replay
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f scripts/test_financial_direct_read_policy_replay.sql
+
+      - name: Validate trip-earnings payout webhook in an isolated disposable database
+        if: steps.source.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test_db="timovo_payout_integration_test"
+          cleanup() {
+            psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS ${test_db}" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS ${test_db}"
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE ${test_db}"
+          test_db_url="${LOCAL_DB_URL%/postgres}/${test_db}"
+          psql "${test_db_url}" -X -v ON_ERROR_STOP=1 \
+            -f supabase/tests/trip_earnings_payout_ledger_idempotency_test.sql
 
       - name: Stop disposable local Supabase stack
         if: always()

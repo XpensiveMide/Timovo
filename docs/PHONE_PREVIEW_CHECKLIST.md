@@ -1,15 +1,25 @@
 # TIMOVO phone preview checklist
 
-This checklist is for visual review of the Netlify Deploy Preview from a phone. It is not a live-service test.
+This checklist is for visual review of a Cloudflare Pages preview from a phone. It is not a live-service test.
 
-Preview URL: https://deploy-preview-2--timovo.netlify.app
+## Current preview
+
+- URL: https://76988276.timovo.pages.dev
+- Cloudflare Pages project: `timovo`
+- Environment: Preview (not production)
+- Branch: `product/complete-workspace-structure`
+- Source commit: `d06bfd64bc9f98ccdf4123f7f860f408da3bace9`
+- Deployment: successful on 2026-12-30.
+- Production branch remains `main`.
+
+Use a fresh Cloudflare Pages preview generated for the current pull request after later commits. Do not use Netlify, an old preview URL, or the production site as a substitute if a preview is unavailable.
 
 ## Safe preview boundary
 
-- The Deploy Preview is for visual/code review only.
+- This Deploy Preview is for visual/code review only.
 - Do not create an account, sign in, request a password reset, upload a document, submit a booking, send a driver offer, or attempt a payment in this preview.
 - Do not enter real phone numbers, addresses, passwords, vehicle plates or identity details.
-- The preview uses the existing Supabase project with authentication and submission actions guarded off. Cloudflare/Netlify preview hosting does not deploy Supabase Edge Functions.
+- A Cloudflare Pages preview does not by itself provide an isolated Supabase staging project or deploy staging Edge Functions. Treat authentication and all data-changing actions as unavailable unless an isolated staging backend and test credentials have been explicitly configured and verified.
 
 ## Phone review
 

@@ -1,0 +1,20 @@
+name: TIMOVO driver payout settlement regression
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/admin-initiate-driver-payout/**"
+      - "supabase/functions/admin-reconcile-driver-payout/**"
+      - "supabase/functions/admin-finalize-driver-payout/**"
+      - "supabase/functions/paystack-webhook/**"
+      - "supabase/migrations/**"
+      - "scripts/check-driver-payout-safety.py"
+      - ".github/workflows/driver-payout-safety.yml"
+permissions:
+  contents: read
+jobs:
+  payout-safety:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify driver payout and Paystack settlement safeguards
+        run: python3 scripts/check-driver-payout-safety.py

@@ -1,0 +1,64 @@
+name: TIMOVO responsive browser compatibility
+
+on:
+  push:
+    branches: [main, product/complete-workspace-structure]
+    paths:
+      - 'index.html'
+      - 'privacy.html'
+      - 'terms.html'
+      - 'manifests.webmanifest'
+      - 'scripts/test_responsive_browser_compatibility.mjs'
+      - '.github/workflows/responsive-browser-compatibility.yml'
+  pull_request:
+    branches: [main, product/complete-workspace-structure]
+    paths:
+      - 'index.html'
+      - 'privacy.html'
+      - 'terms.html'
+      - 'manifests.webmanifest'
+      - 'scripts/test_responsive_browser_compatibility.mjs'
+      - '.github/workflows/responsive-browser-compatibility.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-matrix:
+    name: ${{ matrix.browser }} responsive compatibility
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Playwright
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Start local TIMOVO web server
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/timovo-web.log 2>&1 &
+          echo $! > /tmp/timovo-web.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/timovo-web.log
+          echo 'TIMOVO local web server did not become ready within 30 seconds.' >&2
+          exit 1
+      - name: Check desktop, tablet and phone viewports
+        env:
+          TIMOVO_BROWSER: ${{ matrix.browser }}
+        run: node scripts/test_responsive_browser_compatibility.mjs
+      - name: Stop local web server
+        if: always()
+        run: |
+          if [ -f /tmp/timovo-web.pid ]; then kill "$(cat /tmp/timovo-web.pid)" || true; fi

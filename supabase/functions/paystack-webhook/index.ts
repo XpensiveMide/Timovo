@@ -1,19 +1,39 @@
-import { fetchAuthoritativeProcessedRefundTotal, matchUniqueRefundRequest, parseRefundWebhookAmount } from "./helpers.ts";
+import { buildPaystackWebhookIdentity, canApplyRefundWebhookTransition, isConcurrentRefundEventStale, fetchAuthoritativeProcessedRefundTotal, matchUniqueRefundRequest, parseRefundWebhookAmount, verifyPaystackSignature } from "./helpers.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-function hex(bytes: Uint8Array) { return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(""); }
-async function hmacSha512(secret: string, message: Uint8Array) {
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-512" }, false, ["sign"]);
-  const payload = new Uint8Array(message.byteLength);
-  payload.set(message);
-  return hex(new Uint8Array(await crypto.subtle.sign("HMAC", key, payload.buffer)));
-}
-function constantTimeEqual(a: string, b: string) {
-  if (a.length !== b.length) return false;
-  let diff = 0; for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
+const MAX_WEBHOOK_BODY_BYTES = 1024 * 1024;
 
+async function readBoundedBody(req: Request): Promise<Uint8Array | null> {
+  const declaredLength = req.headers.get("content-length");
+  if (declaredLength && /^\d+$/.test(declaredLength) && Number(declaredLength) > MAX_WEBHOOK_BODY_BYTES) {
+    return null;
+  }
+  if (!req.body) return new Uint8Array();
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_WEBHOOK_BODY_BYTES) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const body = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return body;
+}
 
 
 Deno.serve(async (req) => {
@@ -25,32 +45,55 @@ Deno.serve(async (req) => {
   if (!secretKey || !supabaseUrl || !serviceKey) return new Response("Not configured", { status: 503 });
   if (!/^sk_(test|live)_/.test(secretKey) || (secretKey.startsWith("sk_live_") && Deno.env.get("PAYSTACK_ALLOW_LIVE_PAYMENTS") !== "true")) return new Response("Payments are locked until live launch is approved.", { status: 503 });
 
-  const raw = new Uint8Array(await req.arrayBuffer());
-  const newSignature = req.headers.get("Paystack-Signature");
-  const legacySignature = req.headers.get("x-paystack-signature");
-  let valid = false;
-  if (newSignature && webhookSecret) {
-    const parts = newSignature.split(",");
-    const timestamp = parts.find((p) => p.startsWith("t="))?.slice(2);
-    const signatures = parts.filter((p) => p.startsWith("v1=")).map((p) => p.slice(3).split(":").pop() ?? "");
-    const ts = Number(timestamp);
-    if (Number.isFinite(ts) && Math.abs(Date.now() / 1000 - ts) <= 300) {
-      const prefix = new TextEncoder().encode(`${timestamp}.`);
-      const signed = new Uint8Array(prefix.length + raw.length); signed.set(prefix); signed.set(raw, prefix.length);
-      const expected = await hmacSha512(webhookSecret, signed);
-      valid = signatures.some((sig) => /^[a-f0-9]{128}$/i.test(sig) && constantTimeEqual(expected, sig.toLowerCase()));
-    }
-  } else if (legacySignature) {
-    const expected = await hmacSha512(secretKey, raw);
-    valid = /^[a-f0-9]{128}$/i.test(legacySignature) && constantTimeEqual(expected, legacySignature.toLowerCase());
+  const raw = await readBoundedBody(req);
+  if (!raw) return new Response("Webhook payload too large", { status: 413 });
+  const hasModernSignature = req.headers.has("Paystack-Signature");
+  if (hasModernSignature && !webhookSecret) {
+    return new Response("Webhook signature configuration missing", { status: 503 });
   }
+  const valid = await verifyPaystackSignature(raw, req.headers, webhookSecret, secretKey);
   if (!valid) return new Response("Invalid signature", { status: 401 });
 
   let event: any;
   try { event = JSON.parse(new TextDecoder().decode(raw)); } catch { return new Response("Invalid JSON", { status: 400 }); }
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
-  const transferEvents: Record<string, string> = {
+  const eventName = String(event?.event ?? "");
+  const data = event?.data ?? {};
+  const digestInput = new ArrayBuffer(raw.byteLength);
+  new Uint8Array(digestInput).set(raw);
+  const digestBytes = new Uint8Array(await crypto.subtle.digest("SHA-256", digestInput));
+  const payloadSha256 = Array.from(digestBytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  const environment = secretKey.startsWith("sk_live_") ? "live" : "test";
+  const identity = buildPaystackWebhookIdentity(environment, eventName, data, payloadSha256);
+  if (!identity) {
+    if (!["charge.success","transfer.success","transfer.failed","transfer.reversed",
+      "refund.pending","refund.processing","refund.needs-attention","refund.failed","refund.processed"].includes(eventName)) {
+      return new Response("Ignored", { status: 200 });
+    }
+    return new Response("Invalid webhook resource identity", { status: 400 });
+  }
+  const { idempotencyKey, resourceReference } = identity;
+  const { data: claimRows, error: claimError } = await admin.rpc("claim_paystack_webhook_event", {
+    p_idempotency_key: idempotencyKey,
+    p_event_name: eventName,
+    p_resource_reference: resourceReference,
+    p_payload_sha256: payloadSha256,
+    p_lease_seconds: 300,
+  });
+  if (claimError) return new Response("Webhook receipt could not be claimed", { status: 503 });
+  const claim = Array.isArray(claimRows) ? claimRows[0] : claimRows;
+  if (claim?.claim_status === "completed") return new Response("Duplicate webhook already processed", { status: 200 });
+  if (claim?.claim_status === "busy") return new Response("Webhook is already being processed; retry shortly", { status: 503 });
+  if (claim?.claim_status !== "claimed" || !claim?.claim_token) {
+    return new Response("Webhook receipt claim was invalid", { status: 503 });
+  }
+  const claimToken = String(claim.claim_token);
+
+  let response: Response;
+  try {
+    response = await (async (): Promise<Response> => {
+        const transferEvents: Record<string, string> = {
     "transfer.success": "success",
     "transfer.failed": "failed",
     "transfer.reversed": "reversed",
@@ -60,11 +103,10 @@ Deno.serve(async (req) => {
     const reference = String(data.reference ?? "");
     if (!/^[a-z0-9_-]{16,50}$/.test(reference)) return new Response("Invalid transfer reference", { status: 400 });
     const { data: transfer, error: transferError } = await admin.from("driver_payout_transfers")
-      .select("reference,amount_kobo,currency,status,purpose,compensation_id,driver_id").eq("reference", reference).maybeSingle();
+      .select("reference,amount_kobo,currency,status,purpose,compensation_id,driver_id,recipient_code_snapshot").eq("reference", reference).maybeSingle();
     if (transferError || !transfer) return new Response("Unknown driver transfer reference", { status: 404 });
-    const { data: recipient, error: recipientError } = await admin.from("driver_payout_recipients")
-      .select("recipient_code,status").eq("driver_id", transfer.driver_id).maybeSingle();
-    if (recipientError || !recipient || recipient.status !== "active") return new Response("Verified payout recipient unavailable", { status: 409 });
+    const recipientCodeSnapshot = String(transfer.recipient_code_snapshot ?? "");
+    if (!/^RCP_[A-Za-z0-9]+$/.test(recipientCodeSnapshot)) return new Response("Payout recipient snapshot unavailable", { status: 409 });
     const verifyResponse = await fetch(`https://api.paystack.co/transfer/verify/${encodeURIComponent(reference)}`, {
       headers: { Authorization: `Bearer ${secretKey}` },
       signal: AbortSignal.timeout(10000),
@@ -77,7 +119,7 @@ Deno.serve(async (req) => {
     if (!verifyResponse.ok || verification?.status !== true ||
       tx?.reference !== reference || tx?.status !== expectedStatus ||
       tx?.currency !== transfer.currency || Number(tx?.amount) !== Number(transfer.amount_kobo) ||
-      tx?.recipient?.recipient_code !== recipient.recipient_code ||
+      tx?.recipient?.recipient_code !== recipientCodeSnapshot ||
       (tx?.domain && tx.domain !== expectedDomain)) {
       return new Response("Paystack transfer verification mismatch", { status: 409 });
     }
@@ -148,19 +190,8 @@ Deno.serve(async (req) => {
     if (!requests?.length) return new Response("Refund request not found", { status: 404 });
     if (requests.length > 1) return new Response("Refund event is ambiguous", { status: 409 });
     const request = requests[0];
-    // needs_attention can return to processing after a Paystack retry.
-    // Processed remains terminal; stale pending events cannot roll states back.
-    const allowedRefundTransitions: Record<string, string[]> = {
-      requested: ["pending", "processing", "needs_attention", "failed", "processed"],
-      approved: ["pending", "processing", "needs_attention", "failed", "processed"],
-      processing: ["needs_attention", "failed", "processed"],
-      pending: ["processing", "needs_attention", "failed", "processed"],
-      needs_attention: ["processing", "failed", "processed"],
-      failed: ["processed"],
-      processed: [],
-    };
-    if (request.status !== refundStatus &&
-        !(allowedRefundTransitions[request.status] ?? []).includes(refundStatus)) {
+    // Processed is terminal; same-state duplicate events remain idempotent.
+    if (!canApplyRefundWebhookTransition(request.status, refundStatus)) {
       return new Response("Stale or invalid refund event ignored", { status: 200 });
     }
     const update: Record<string, unknown> = {
@@ -170,9 +201,31 @@ Deno.serve(async (req) => {
     if (data.id != null) update.provider_refund_id = String(data.id);
     if (refundReference) update.provider_refund_reference = refundReference;
     if (refundStatus === "processed") update.processed_at = data.refunded_at ?? new Date().toISOString();
-    const { error: updateError } = await admin.from("trip_refund_requests").update(update)
-      .eq("id", request.id).neq("status", "processed");
+    // Compare-and-set the exact status we matched above. This closes the
+    // read/check/write race where an older provider event could otherwise
+    // overwrite a newer transition after both handlers read the same row.
+    const { data: updatedRequest, error: updateError } = await admin.from("trip_refund_requests")
+      .update(update)
+      .eq("id", request.id)
+      .eq("status", request.status)
+      .select("id,status")
+      .maybeSingle();
     if (updateError) return new Response("Could not update refund status", { status: 500 });
+    if (!updatedRequest) {
+      // Another webhook may have won the compare-and-set. Re-read before
+      // deciding whether this is a harmless duplicate/stale event or retryable.
+      const { data: currentRequest, error: currentRequestError } = await admin.from("trip_refund_requests")
+        .select("id,status")
+        .eq("id", request.id)
+        .maybeSingle();
+      if (currentRequestError || !currentRequest) {
+        return new Response("Could not confirm refund status after concurrent update", { status: 503 });
+      }
+      if (isConcurrentRefundEventStale(currentRequest.status, refundStatus)) {
+        return new Response("Duplicate or stale refund event ignored", { status: 200 });
+      }
+      return new Response("Refund status changed concurrently; retry webhook", { status: 409 });
+    }
 
     if (refundStatus === "processed") {
       let providerTotals;
@@ -221,4 +274,33 @@ Deno.serve(async (req) => {
   });
   if (updateError || !recorded?.payment_status) return new Response("Could not safely record payment and check cancellation refund status", { status: 500 });
   return new Response("OK", { status: 200 });
+    })();
+  } catch {
+    response = new Response("Webhook processing failed; retry delivery", { status: 503 });
+  }
+
+  if (response.ok) {
+    const { data: completed, error: completeError } = await admin.rpc("complete_paystack_webhook_event", {
+      p_idempotency_key: idempotencyKey,
+      p_payload_sha256: payloadSha256,
+      p_claim_token: claimToken,
+    });
+    const completion = Array.isArray(completed) ? completed[0] : completed;
+    if (completeError || completion !== true) {
+      return new Response("Webhook side effect completed but receipt acknowledgement failed; retry delivery", { status: 503 });
+    }
+    return response;
+  }
+
+  const { data: failed, error: failError } = await admin.rpc("fail_paystack_webhook_event", {
+    p_idempotency_key: idempotencyKey,
+    p_payload_sha256: payloadSha256,
+    p_claim_token: claimToken,
+    p_error: `Handler returned HTTP ${response.status}`,
+  });
+  const failureRecorded = Array.isArray(failed) ? failed[0] : failed;
+  if (failError || failureRecorded !== true) {
+    return new Response("Webhook failure could not be recorded; retry delivery", { status: 503 });
+  }
+  return response;
 });

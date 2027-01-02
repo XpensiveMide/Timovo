@@ -75,7 +75,12 @@ do $migration$
 declare
   r record;
   v_policy_name text := 'timovo_require_active_auth_session';
+  v_storage_objects regclass;
 begin
+  -- Resolve the optional Supabase Storage relation once. Avoid a direct
+  -- 'storage.objects'::regclass cast: PostgreSQL may evaluate that cast even
+  -- when a surrounding boolean condition would otherwise short-circuit.
+  v_storage_objects := to_regclass('storage.objects');
   for r in
     select n.nspname as schema_name, c.relname as table_name
     from pg_class as c
@@ -102,10 +107,10 @@ begin
   end loop;
   -- Private uploads and authenticated profile-photo management must also
   -- reject revoked sessions. Public anonymous profile-photo reads stay public.
-  if to_regclass('storage.objects') is not null
+  if v_storage_objects is not null
      and exists (
        select 1 from pg_class c
-       where c.oid = 'storage.objects'::regclass
+       where c.oid = v_storage_objects
          and c.relrowsecurity
      )
      and not exists (

@@ -1,0 +1,228 @@
+name: TIMOVO non-waivable service safety controls v2
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "package.json"
+      - "capacitor.config.json"
+      - ".github/workflows/native-app-build.yml"
+      - "deno.json"
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - "supabase/functions/**"
+      - "scripts/*.py"
+      - "scripts/*.mjs"
+      - "scripts/*.sh"
+      - ".github/workflows/*.yml"
+  push:
+    branches:
+      - product/complete-workspace-structure
+    paths:
+      - "index.html"
+      - "deno.json"
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - "supabase/functions/**"
+      - "scripts/*.py"
+      - "scripts/*.mjs"
+      - "scripts/*.sh"
+      - ".github/workflows/*.yml"
+permissions:
+  contents: read
+jobs:
+  core-service-controls:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: timovo_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d timovo_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Paystack refund submission Edge Function
+        run: deno check supabase/functions/admin-submit-trip-refund/index.ts
+      - name: Type-check Paystack checkout Edge Function
+        run: deno check supabase/functions/trip-payment-checkout/index.ts
+      - name: Type-check Paystack payment status Edge Function
+        run: deno check supabase/functions/trip-payment-status/index.ts
+      - name: Type-check Paystack webhook Edge Function
+        run: deno check supabase/functions/paystack-webhook/index.ts
+      - name: Test Paystack refund matching and reconciliation helpers
+        run: deno test supabase/functions/admin-submit-trip-refund/refund_submission_helpers_test.ts
+      - name: Test Paystack checkout helpers
+        run: deno test supabase/functions/trip-payment-checkout/checkout_helpers_test.ts
+      - name: Test Paystack payment status helpers
+        run: deno test supabase/functions/trip-payment-status/payment_status_helpers_test.ts
+      - name: Test Paystack webhook helpers
+        run: deno test supabase/functions/paystack-webhook/helpers_test.ts
+      - name: Check driver activation and service-area gates
+        run: python3 scripts/check-driver-activation-readiness.py
+      - name: Check signed-in driver application handoff
+        run: python3 scripts/check-driver-application-flow.py
+      - name: Check driver payout and settlement safeguards
+        run: python3 scripts/check-driver-payout-safety.py
+      - name: Check passenger-to-driver trip lifecycle wiring
+        run: python3 scripts/check-trip-lifecycle-flow.py
+      - name: Check Android-only native build configuration
+        run: node scripts/test_native_app_build_config.mjs
+      - name: Check profile persistence and account recovery
+        run: node scripts/test_profile_save_handler.mjs
+      - name: Check driver payment dispute history
+        run: node scripts/test_driver_payment_dispute.mjs
+      - name: Check launch readiness and market-by-market controls
+        run: node scripts/test_launch_readiness.mjs
+      - name: Check passenger payment recovery and duplicate-charge safeguards
+        run: node scripts/test-passenger-payment-recovery.mjs
+      - name: Check trip lifecycle contracts
+        run: node scripts/test_trip_lifecycle_contract.mjs
+      - name: Check database and admin UI safeguards
+        run: node scripts/test_core_service_controls.mjs
+      - name: Check administrator driver-protection and compensation controls
+        run: node scripts/test_admin_driver_protection.mjs
+      - name: Test administrator AAL2 enforcement on direct driver updates
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb -h localhost -U postgres timovo_admin_driver_mfa_test
+          psql -h localhost -U postgres -d timovo_admin_driver_mfa_test -v ON_ERROR_STOP=1 -f supabase/tests/admin_driver_update_aal2_rls_test.sql
+      - name: Test non-waivable controls in disposable PostgreSQL
+        env:
+          PGPASSWORD: postgres
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/core_service_controls_nonwaivable_test.sql
+      - name: Test concurrent safety document submission and dispatch
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb -h localhost -U postgres timovo_document_race_test
+          bash scripts/test-safety-document-dispatch-concurrency.sh
+      - name: Test driver online activation rechecks current documents
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb -h localhost -U postgres timovo_driver_online_test
+          psql -h localhost -U postgres -d timovo_driver_online_test -v ON_ERROR_STOP=1 -f supabase/tests/driver_availability_document_gates_setup.sql
+          psql -h localhost -U postgres -d timovo_driver_online_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261229190000_require_current_documents_before_driver_online.sql
+          psql -h localhost -U postgres -d timovo_driver_online_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261231270000_require_ekiti_motorcycle_riding_permit.sql
+          psql -h localhost -U postgres -d timovo_driver_online_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261231310000_enforce_ekiti_riding_permit_write_guards.sql
+          psql -h localhost -U postgres -d timovo_driver_online_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261231280000_require_ekiti_vehicle_inspection_certificate.sql
+          psql -h localhost -U postgres -d timovo_driver_online_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261231290000_allow_ekiti_vehicle_inspection_document_type.sql
+          psql -h localhost -U postgres -d timovo_driver_online_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261229210000_prevent_superseded_vehicle_safety_document_approval.sql
+          psql -h localhost -U postgres -d timovo_driver_online_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261231300000_enforce_ekiti_vehicle_inspection_write_guards.sql
+          psql -h localhost -U postgres -d timovo_driver_online_test -v ON_ERROR_STOP=1 -f supabase/tests/driver_availability_document_gates_test.sql
+      - name: Check passenger booking creation compliance contract
+        run: node scripts/test_booking_creation_service_compliance.mjs
+      - name: Test passenger booking creation is blocked in uncleared markets
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb -h localhost -U postgres timovo_booking_area_test
+          psql -h localhost -U postgres -d timovo_booking_area_test -v ON_ERROR_STOP=1 -f supabase/tests/booking_creation_service_compliance_test.sql
+      - name: Test online driver operating-area changes fail closed
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb -h localhost -U postgres timovo_driver_area_test
+          psql -h localhost -U postgres -d timovo_driver_area_test -v ON_ERROR_STOP=1 -f supabase/tests/online_driver_operating_area_change_gate_test.sql
+      - name: Test service-area and driver-document offer withdrawal integration
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb -h localhost -U postgres timovo_service_readiness_test
+          psql -h localhost -U postgres -d timovo_service_readiness_test -v ON_ERROR_STOP=1 -f supabase/tests/service_readiness_offer_withdrawal_integration.sql
+      - name: Test driver-offer service compliance trigger in isolated PostgreSQL
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb -h localhost -U postgres timovo_driver_offer_test
+          psql -h localhost -U postgres -d timovo_driver_offer_test -v ON_ERROR_STOP=1 -f supabase/tests/driver_offer_service_compliance_trigger_test.sql
+      - name: Test parcel rider eligibility immediately before pickup
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb -h localhost -U postgres timovo_parcel_pickup_test
+          psql -h localhost -U postgres -d timovo_parcel_pickup_test -v ON_ERROR_STOP=1 -f supabase/tests/parcel_rider_pickup_revalidation_test.sql
+      - name: Check motorcycle parcel tracking, recipient PIN and pickup compliance contracts
+        run: node scripts/test_motorcycle_parcel_delivery.mjs
+      - name: Test evidence expiry and fail-closed dispatch snapshot
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb -h localhost -U postgres timovo_expiry_test
+          sed -e '/^rollback;[[:space:]]*$/Id' -e "s|\\\\ir ../migrations/|\\\\ir $GITHUB_WORKSPACE/supabase/migrations/|" supabase/tests/core_service_controls_nonwaivable_test.sql > /tmp/timovo_expiry_fixture.sql
+          cat supabase/migrations/20261229050400_block_expired_service_compliance_evidence.sql >> /tmp/timovo_expiry_fixture.sql
+          cat supabase/migrations/20261229060000_validate_service_compliance_expiry_on_write.sql >> /tmp/timovo_expiry_fixture.sql
+          cat supabase/migrations/20261231320000_require_explicit_parcel_compliance_approvals.sql >> /tmp/timovo_expiry_fixture.sql
+          cat supabase/tests/service_compliance_expiry_test.sql >> /tmp/timovo_expiry_fixture.sql
+          echo 'ROLLBACK;' >> /tmp/timovo_expiry_fixture.sql
+          psql -h localhost -U postgres -d timovo_expiry_test -v ON_ERROR_STOP=1 -f /tmp/timovo_expiry_fixture.sql
+      - name: Test private service-area compliance evidence and independent review
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb -h localhost -U postgres timovo_service_area_evidence_test
+          psql -h localhost -U postgres -d timovo_service_area_evidence_test -v ON_ERROR_STOP=1 -f supabase/tests/service_area_compliance_evidence_test.sql
+      - name: Test passenger, driver and admin row-level visibility
+        env:
+          PGPASSWORD: postgres
+        run: |
+          sudo apt-get install -y postgresql-client
+          psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/booking_rls_visibility_integration.sql
+      - name: Test restrictive financial read session and MFA policies
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb -h localhost -U postgres timovo_financial_read_restrictions_test
+          psql -h localhost -U postgres -d timovo_financial_read_restrictions_test -v ON_ERROR_STOP=1 -f supabase/tests/financial_read_restrictions_test.sql
+      - name: Test payout ledger row-level visibility and MFA
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/payout_ledger_rls_integration.sql
+      - name: Test payout transfer state machine and terminal states
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/payout_transfer_state_machine_test.sql
+      - name: Test trip-earnings payout ledger idempotency and reversal
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/trip_earnings_payout_ledger_idempotency_test.sql
+      - name: Test driver payment dispute row-level visibility and MFA
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/payment_dispute_rls_integration.sql
+      - name: Test refund request visibility and append-only audit
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d timovo_test -v ON_ERROR_STOP=1 -f supabase/tests/refund_request_rls_audit_integration.sql
+      - name: Test concurrent refund insertion serializes before payout eligibility read
+        env:
+          PGPASSWORD: postgres
+        run: bash scripts/test-refund-payout-concurrency.sh
+      - name: Test safety report review state machine and private audit
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb -h localhost -U postgres timovo_safety_review_test
+          psql -h localhost -U postgres -d timovo_safety_review_test -v ON_ERROR_STOP=1 -f supabase/tests/trip_safety_report_review_state_machine_test.sql

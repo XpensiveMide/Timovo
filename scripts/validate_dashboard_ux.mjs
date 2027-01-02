@@ -1,37 +1,44 @@
 import fs from "node:fs";
 import vm from "node:vm";
+import assert from "node:assert/strict";
 
 const html = fs.readFileSync("index.html", "utf8");
-const scriptMatches = [...html.matchAll(/<script\b[^>]*id=["']timovo-simple-dashboard-navigation["'][^>]*>([\s\S]*?)<\/script>/gi)];
-if (scriptMatches.length !== 1) throw new Error("Expected exactly one compact dashboard navigation script");
-new vm.Script(scriptMatches[0][1], { filename: "timovo-simple-dashboard-navigation.js" });
+const matches = [...html.matchAll(/<script\b[^>]*id=["']timovo-role-primary-navigation-script["'][^>]*>([\s\S]*?)<\/script>/gi)];
+assert.equal(matches.length, 1, "Expected exactly one role-aware primary navigation script");
+new vm.Script(matches[0][1], { filename: "timovo-role-primary-navigation.js" });
+
+const navStyle = html.match(/<style\b[^>]*id=["']timovo-role-primary-navigation-v1["'][^>]*>([\s\S]*?)<\/style>/i);
+const moreStyle = html.match(/<style\b[^>]*id=["']timovo-role-navigation-more-v1["'][^>]*>([\s\S]*?)<\/style>/i);
+assert.ok(navStyle, "Missing compact role-aware navigation styles");
+assert.ok(moreStyle, "Missing accessible More-menu styles");
+assert.match(navStyle[1], /#timovoPrimaryNav\.is-visible\{display:grid\}/);
+assert.match(moreStyle[1], /\.tm-nav-more-menu\[hidden\]\{display:none\}/);
 
 for (const id of ["passengerQuickBook", "passengerQuickBookings", "driverDashboard", "adminDashboard", "driverOpenBookings", "driverActiveTrips", "driverCompletedTrips"]) {
-  if (!html.includes('id="' + id + '"')) throw new Error("Missing required dashboard element: " + id);
+  assert.ok(html.includes('id="' + id + '"'), "Missing required workspace element: " + id);
 }
-for (const label of ["Overview", "Trips", "Drivers", "Passengers", "Safety", "Documents", "More tools"]) {
-  if (!html.includes(label)) throw new Error("Missing concise admin navigation label: " + label);
+for (const label of ["Overview", "Trips", "Drivers", "Passengers", "Safety", "Documents", "Book a ride", "My bookings", "Notifications", "Safety & support", "Earn with TIMOVO", "Communication settings", "Privacy & account controls"]) {
+  assert.ok(html.includes(label), "Missing workspace destination or action: " + label);
 }
-for (const label of ["Book a ride", "My bookings", "Notifications", "Safety & support", "Earn with TIMOVO", "Communication settings", "Privacy & account controls"]) {
-  if (!html.includes("<strong>" + label + "</strong>")) throw new Error("Missing passenger quick action: " + label);
+
+for (const role of ["passenger", "driver", "admin"]) {
+  assert.ok(matches[0][1].includes(role + ":{"), "Missing " + role + " navigation configuration");
 }
-if (!html.includes('<details class="timovo-account-settings">') || !html.includes("<summary>Account settings</summary>")) {
-  throw new Error("Passenger account settings must be grouped below core ride actions.");
+assert.match(matches[0][1], /if\(config\.more\?\.length\)/, "Every role with secondary destinations must receive a More menu");
+assert.match(matches[0][1], /config\.more\.forEach/);
+assert.match(matches[0][1], /Escape/);
+assert.match(matches[0][1], /document\.addEventListener\("click"/);
+
+for (const id of ["publicSignIn", "publicBookRide", "publicApplyDriver"]) {
+  assert.ok(html.includes('id="' + id + '"'), "Missing public entry action: " + id);
 }
-if (!html.includes("#accountSettingsHub .timovo-account-settings-grid{grid-template-columns:1fr}")) {
-  throw new Error("Passenger account settings must stack on narrow mobile screens.");
+assert.ok(html.includes('id="publicApplyDriver">Apply as a driver</button>'), "Public driver action must clearly say Apply as a driver.");
+const publicEntryStyle = html.match(/<style id="timovo-three-action-public-home">([\s\S]*?)<\/style>/);
+assert.ok(publicEntryStyle, "Missing focused three-action public entry layout");
+for (const selector of ["#publicSmartBookingPanel", "#driveSection", ".timovo-promise-strip", ".timovo-public-actions>p"]) {
+  assert.ok(publicEntryStyle[1].includes(selector), "Public homepage must keep this secondary section hidden: " + selector);
 }
-if (!html.includes("outline:3px solid #c79a45")) {
-  throw new Error("Dashboard disclosure controls need visible keyboard focus.");
-}
-if (/timovo-account-tile:nth-child\\(6\\)[\\s\\S]{0,120}display:none/i.test(html)) {
-  throw new Error("Passenger communication/privacy controls must not be hidden by position.");
-}
-for (const id of ["driverAvailability", "driverOpenBookings", "driverActiveTrips", "driverCompletedTrips"]) {
-  if (!html.includes('id="' + id + '"')) throw new Error("Missing driver quick-action destination: " + id);
-}
-if (!html.includes('moreTools.appendChild(button)')) throw new Error("Admin secondary tools are not grouped under More tools.");
-if (!html.includes("#accountSettingsHub #passengerQuickBook{")) throw new Error("Passenger booking must be the primary dashboard action.");
-if (!html.includes('id="timovo-simple-dashboards"')) throw new Error("Missing compact dashboard styles");
-if (!html.includes('id="timovo-simple-dashboard-navigation"')) throw new Error("Missing quick dashboard navigation");
-console.log("TIMOVO dashboard UX checks passed; no database or production files changed.");
+assert.ok(html.includes('sessionStorage.setItem("timovo_driver_application_intent","1")'), "Public driver CTA must preserve application intent through signup.");
+assert.ok(html.includes('resumeDriverApplication=role==="passenger"&&sessionStorage.getItem("timovo_driver_application_intent")==="1"'), "Driver application intent must resume after passenger account creation.");
+assert.ok(html.includes('<details class="timovo-quick-access">'), "Quick Access must remain collapsed by default.");
+console.log("TIMOVO role-aware navigation and public-entry UX checks passed.");

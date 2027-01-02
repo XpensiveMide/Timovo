@@ -46,6 +46,9 @@ const compensationAdmin=readFileSync("supabase/migrations/20261223041000_admin_l
 for(const part of ["create table if not exists public.driver_cancellation_compensations","unique references public.driver_cancellation_reviews","administrator mfa required","decision_status='approved'","only verified payment webhook may record compensation","to service_role"])
  assert.ok(compensation.includes(part),"Missing cancellation compensation ledger safeguard: "+part);
 assert.ok(compensationFix.includes("decision_status='declined' and amount is null"),"Declined decisions must not create a fake amount.");
+assert.ok(compensationFix.includes("v_review.driver_id,null,'declined'"),"Declined decisions must store a null amount rather than a placeholder.");
+assert.ok(!compensationFix.includes("v_review.driver_id,1,'declined'"),"Declined decisions must never store a fake NGN 1 amount.");
+assert.ok(compensationFix.includes("alter column amount drop not null"),"The compensation ledger must permit an absent amount for declined decisions.");
 assert.ok(compensationAdmin.includes("coalesce(auth.jwt()->>'aal','aal1')<>'aal2'"),"Admin compensation history must require MFA.");
 assert.ok(compensationAdmin.includes("admin_list_driver_cancellation_compensations"),"Admin compensation history RPC is missing.");
 assert.ok(app.includes('db.rpc("admin_decide_driver_cancellation_compensation"'),"Admin dashboard must save audited compensation decisions.");
@@ -72,6 +75,7 @@ assert.ok(app.includes("No funds have been sent."),"Transfer preparation must be
 const recipientMigration=readFileSync("supabase/migrations/20261223045000_driver_payout_recipient_onboarding.sql","utf8").toLowerCase();
 const claimMigration=readFileSync("supabase/migrations/20261223045500_driver_payout_transfer_initiation_claim.sql","utf8").toLowerCase();
 const recipientFn=readFileSync("supabase/functions/driver-payout-account/index.ts","utf8");
+const recipientSnapshotMigration=readFileSync("supabase/migrations/20261229130000_snapshot_payout_recipient_for_transfer_reconciliation.sql","utf8").toLowerCase();
 const initiateFn=readFileSync("supabase/functions/admin-initiate-driver-payout/index.ts","utf8");
 for(const part of ["driver_payout_recipients","recipient_code text not null unique","account_number_last4","store_paystack_driver_recipient","to service_role"])
  assert.ok(recipientMigration.includes(part),"Missing payout recipient safeguard: "+part);
@@ -79,7 +83,7 @@ for(const part of ["admin_claim_driver_payout_transfer","status='initiating'","a
  assert.ok(claimMigration.includes(part),"Missing transfer initiation claim safeguard: "+part);
 for(const part of ['"banks","resolve","register"','/bank/resolve','/transferrecipient','confirmaccountname','confirmed!==true','account_number_last4','only approved drivers','timovo_validate_active_session'])
  assert.ok(recipientFn.toLowerCase().includes(part),"Missing driver payout onboarding safeguard: "+part);
-for(const part of ['admin_claim_driver_payout_transfer','/transfer"','source:"balance"','recipient.recipient_code','/transfer/verify/','tx?.reference!==transfer.reference','tx?.recipient?.recipient_code!==recipient.recipient_code','status:"initiating"','no transfer was initiated'])
+for(const part of ['admin_claim_driver_payout_transfer','/transfer"','source:"balance"','recipient_code_snapshot','recipient:payoutRecipientCode','/transfer/verify/','tx?.reference!==transfer.reference','tx?.recipient?.recipient_code!==payoutRecipientCode','status:"initiating"','no transfer was initiated'])
  assert.ok(initiateFn.toLowerCase().includes(part.toLowerCase()),"Missing admin transfer initiation safeguard: "+part);
 for(const part of ["driverPayoutAccountPanel","driver-payout-account","driverPayoutConfirmName","admin-initiate-driver-payout","window.confirm"])
  assert.ok(app.includes(part),"Missing payout dashboard control: "+part);
@@ -91,12 +95,14 @@ assert.ok(!recipientMigration.toLowerCase().includes("account_number text"),"Do 
 assert.ok(recipientFn.includes("accountNumberLast4")&&recipientFn.includes("account.slice(-4)"),"Only masked bank account details should be returned to the client.");
 
 const finalizeFn=readFileSync("supabase/functions/admin-finalize-driver-payout/index.ts","utf8");
-for(const part of ["admin_list_driver_payout_transfers","transfer/finalize_transfer","transfer/verify/","tx?.reference!==row.reference","tx?.recipient?.recipient_code!==recipient.recipient_code","record_paystack_driver_transfer_event"])
+for(const part of ["admin_list_driver_payout_transfers","transfer/finalize_transfer","transfer/verify/","tx?.reference!==row.reference","recipient_code_snapshot","tx?.recipient?.recipient_code!==recipientCodeSnapshot","record_paystack_driver_transfer_event"])
  assert.ok(finalizeFn.includes(part),"Missing OTP payout safeguard: "+part);
+assert.ok(finalizeFn.includes("recipient_code_snapshot")&&finalizeFn.includes("tx?.recipient?.recipient_code!==recipientCodeSnapshot"),"OTP finalization must verify the original recipient snapshot.");
 assert.ok(app.includes("admin-finalize-driver-payout"),"Admin dashboard must provide OTP transfer approval.");
 
 const paystackWebhook=readFileSync("supabase/functions/paystack-webhook/index.ts","utf8");
-assert.ok(paystackWebhook.includes('tx?.recipient?.recipient_code !== recipient.recipient_code'),"Paystack webhook must verify that payout went to the driver's registered recipient.");
+assert.ok(paystackWebhook.includes('recipient_code_snapshot')&&paystackWebhook.includes('tx?.recipient?.recipient_code !== recipientCodeSnapshot'),"Paystack webhook must verify the original recipient snapshot.");
+assert.ok(recipientSnapshotMigration.includes('recipient_code_snapshot')&&recipientSnapshotMigration.includes('for update'),"Payout claim must atomically snapshot the original recipient.");
 assert.ok(paystackWebhook.includes('signal: AbortSignal.timeout(10000)'),"Paystack webhook verification must have a timeout.");
 
 const tripEarningsMigration=readFileSync("supabase/migrations/20261223061000_secure_trip_earnings_payout_preparation.sql","utf8").toLowerCase();
@@ -176,3 +182,26 @@ for(const part of [
  'adminTripEarningsCandidateRows',
  'Cash trips are deliberately excluded'
 ]) assert.ok(appHtml.includes(part),"Missing admin earnings payout queue UI: "+part);
+
+const completedHistory=app.slice(app.indexOf("async function loadDriverCompletedTrips(){"));
+assert.ok(completedHistory.includes("if(!paymentDisputeByBooking.has(row.booking_id))paymentDisputeByBooking.set(row.booking_id,row)"),"Completed-trip history must retain the newest dispute per booking.");
+assert.ok(completedHistory.includes("const currentPaymentDispute=paymentDisputeByBooking.get(trip.id)"),"Completed trips must show the existing payment dispute.");
+assert.ok(completedHistory.includes("const activeDispute=!!currentPaymentDispute&&[\"open\",\"investigating\",\"needs_information\"].includes(currentPaymentDispute.status)"),"Active dispute states must be recognized before offering another report.");
+assert.ok(completedHistory.includes('disputeToggle.disabled=activeDispute'),"Drivers must not be prompted to open a duplicate active dispute.");
+assert.ok(completedHistory.includes("Payment issue: under review"),"Drivers must see clear investigation status.");
+assert.ok(completedHistory.includes("Payment issue: TIMOVO needs more information"),"Drivers must see when more information is required.");
+console.log("Existing dispute visibility and duplicate-report prevention checks passed.");
+
+const duplicateGuard=readFileSync("supabase/migrations/20270101000300_prevent_duplicate_active_driver_payment_disputes.sql","utf8").toLowerCase();
+for(const part of [
+ "create unique index if not exists driver_payment_disputes_one_active_per_booking_driver_idx",
+ "where status in ('open', 'investigating', 'needs_information')",
+ "group by booking_id, driver_id",
+ "having count(*) > 1",
+ "for update",
+ "when unique_violation",
+ "an active payment dispute already exists for this trip"
+]) assert.ok(duplicateGuard.includes(part),"Missing database duplicate-dispute safeguard: "+part);
+const duplicateGuardRpc=duplicateGuard.slice(duplicateGuard.indexOf("create or replace function"));
+assert.ok(duplicateGuardRpc.indexOf("for update") < duplicateGuardRpc.indexOf("if exists ("),"Driver dispute RPC must lock the completed booking before checking active disputes.");
+console.log("Database-level active driver payment dispute concurrency safeguards passed.");

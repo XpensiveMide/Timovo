@@ -109,20 +109,20 @@ begin
     raise exception 'Missing restrictive Storage session policy';
   end if;
 
-  if exists (
-    select 1
-    from pg_class c
-    join pg_namespace n on n.oid=c.relnamespace
-    where n.nspname='public' and c.relkind in ('r','p') and c.relrowsecurity
-      and not exists (
-        select 1 from pg_policies p
-        where p.schemaname='public' and p.tablename=c.relname
-          and p.policyname='timovo_require_active_auth_session'
-          and p.permissive='RESTRICTIVE'
-          and 'authenticated'=any(p.roles)
-      )
-  ) then
-    raise exception 'At least one RLS-enabled public table lacks the restrictive session policy';
+  select string_agg(format('%I', c.relname), ', ' order by c.relname)
+    into v_unguarded_details
+  from pg_class c
+  join pg_namespace n on n.oid=c.relnamespace
+  where n.nspname='public' and c.relkind in ('r','p') and c.relrowsecurity
+    and not exists (
+      select 1 from pg_policies p
+      where p.schemaname='public' and p.tablename=c.relname
+        and p.policyname='timovo_require_active_auth_session'
+        and p.permissive='RESTRICTIVE'
+        and 'authenticated'=any(p.roles)
+    );
+  if v_unguarded_details is not null then
+    raise exception 'RLS-enabled public tables lack restrictive session policy: %', v_unguarded_details;
   end if;
 end;
 $test$;

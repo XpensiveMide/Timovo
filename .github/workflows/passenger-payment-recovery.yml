@@ -1,0 +1,37 @@
+name: TIMOVO passenger payment recovery regression
+
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "supabase/functions/trip-payment-checkout/**"
+      - "supabase/functions/trip-payment-status/**"
+      - "supabase/functions/paystack-webhook/**"
+      - "supabase/migrations/**"
+      - "scripts/test-passenger-payment-recovery.mjs"
+      - ".github/workflows/passenger-payment-recovery.yml"
+  push:
+    branches:
+      - product/complete-workspace-structure
+    paths:
+      - "index.html"
+      - "supabase/functions/trip-payment-checkout/**"
+      - "supabase/functions/trip-payment-status/**"
+      - "supabase/functions/paystack-webhook/**"
+      - "supabase/migrations/**"
+      - "scripts/test-passenger-payment-recovery.mjs"
+      - ".github/workflows/passenger-payment-recovery.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  passenger-payment-recovery:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check passenger payment recovery and duplicate-charge safeguards
+        run: node scripts/test-passenger-payment-recovery.mjs

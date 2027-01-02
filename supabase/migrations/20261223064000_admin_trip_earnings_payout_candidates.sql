@@ -28,6 +28,7 @@ begin
        and q.booking_id=b.id and q.driver_id=b.driver_id
        and q.vehicle_id=b.vehicle_id and q.consumed_at is not null
        and q.currency='NGN' and q.required_driver_net>0
+       and q.commission_rate is not null and q.commission_rate between 0 and 0.25
    )
    and exists(
      select 1 from public.trip_payment_attempts p
@@ -37,6 +38,11 @@ begin
        and p.amount_refunded=0 and p.paid_at is not null
        and nullif(btrim(p.provider_reference),'') is not null
    )
+   and (
+     select count(*) from public.trip_payment_attempts p
+     where p.booking_id=b.id and p.payer_id=b.customer_id
+       and p.provider='paystack' and p.currency='NGN' and p.status='succeeded'
+   )=1
    and exists(
      select 1 from public.driver_payout_recipients r
      where r.driver_id=b.driver_id and r.provider='paystack'

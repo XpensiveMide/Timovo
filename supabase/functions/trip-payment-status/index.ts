@@ -77,6 +77,11 @@ Deno.serve(async (req) => {
     if (reconcileError) return reply({ error: "Payment is recorded, but cancellation/refund reconciliation needs retry. Do not pay again; contact support." }, 503, origin);
     return reply({ status: attempt.status, reference }, 200, origin);
   }
+  if (attempt.status === "failed" || attempt.status === "cancelled") {
+    // A provider-confirmed final outcome is useful to the passenger return page;
+    // return it as data, not a generic HTTP error that hides the final status.
+    return reply({ status: attempt.status, reference }, 200, origin);
+  }
   if (attempt.status !== "pending") return reply({ status: attempt.status, reference }, 409, origin);
 
   const verifyResponse = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {

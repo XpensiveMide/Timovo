@@ -13,7 +13,7 @@ assert.match(html, /\.eq\("customer_id",currentUser\.id\)/);
 assert.match(html, /db\.rpc\("customer_accept_driver_offer",\{p_offer_id:offer\.id\}\)/);
 assert.match(html, /isBookingActionCurrent\(\)/);
 assert.match(html, /assignmentConfirmed=true/);
-assert.match(html, /Refresh My bookings to see the confirmed result/);
+assert.match(html, /Refresh My bookings to load the latest trip details/);
 
 // Drivers cannot go online unless approval, identity, licence, vehicle and
 // active operating-area checks are all satisfied.

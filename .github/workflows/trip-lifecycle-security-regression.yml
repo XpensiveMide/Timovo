@@ -1,0 +1,164 @@
+name: trip-lifecycle-security-regression
+
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "supabase/migrations/20261214060000_trip_pickup_verification_pin.sql"
+      - "supabase/migrations/20261216043026_strict_driver_quote_acceptance_and_notifications.sql"
+      - "supabase/migrations/20261223015100_fairfare_quote_enforced_offer_rpc.sql"
+      - "supabase/migrations/20261223021500_require_fairfare_quote_for_driver_offers.sql"
+      - "supabase/migrations/20261221000100_enforce_live_auth_session_for_rls.sql"
+      - "supabase/migrations/20261221000200_guard_security_definer_rpcs_by_live_session.sql"
+      - "supabase/tests/check_trip_lifecycle_security.py"
+      - "supabase/tests/trip_lifecycle_fixture.sql"
+      - "supabase/migrations/20261216043026_strict_driver_quote_acceptance_and_notifications.sql"
+      - "supabase/migrations/20261216061000_lock_accepted_booking_driver_vehicle_and_fare.sql"
+      - "supabase/tests/acceptance_rpc_fixture.sql"
+      - "supabase/tests/acceptance_rpc_integration.sql"
+      - "supabase/tests/acceptance_rpc_concurrency_setup.sql"
+      - "scripts/test-passenger-acceptance-concurrency.sh"
+      - "supabase/tests/dispatch_compliance_trigger_integration.sql"
+      - "scripts/test_dispatch_service_area_gate.mjs"
+      - "supabase/migrations/20261223050128_enforce_city_service_compliance_at_dispatch.sql"
+      - "supabase/migrations/20261230160000_gate_driver_online_status_on_service_compliance.sql"
+      - "supabase/migrations/20261231001000_gate_new_booking_notifications_on_service_compliance.sql"
+      - "supabase/migrations/20261231002000_offline_drivers_when_service_compliance_is_revoked.sql"
+      - "supabase/migrations/20261229200000_require_current_service_area_compliance_before_trip_start.sql"
+      - "supabase/tests/trip_lifecycle_integration.sql"
+      - "supabase/migrations/20261214140000_enforce_one_active_trip_per_driver.sql"
+      - "supabase/tests/driver_active_trip_concurrency_setup.sql"
+      - "scripts/test-driver-active-trip-concurrency.sh"
+      - "scripts/test_trip_lifecycle_contract.mjs"
+      - "supabase/migrations/20261230235000_serialize_trip_share_creation_quota.sql"
+      - "supabase/migrations/20261214080000_expiring_live_trip_shares.sql"
+      - "supabase/tests/trip_share_concurrency_fixture.sql"
+      - "supabase/tests/trip_share_concurrency_seed.sql"
+      - "scripts/test-trip-share-quota-concurrency.sh"
+      - "scripts/test_trip_share_security_contract.mjs"
+      - ".github/workflows/trip-lifecycle-security-regression.yml"
+  push:
+    branches:
+      - product/complete-workspace-structure
+    paths:
+      - "index.html"
+      - "supabase/migrations/20261214060000_trip_pickup_verification_pin.sql"
+      - "supabase/tests/check_trip_lifecycle_security.py"
+      - "supabase/tests/trip_lifecycle_fixture.sql"
+      - "supabase/migrations/20261216043026_strict_driver_quote_acceptance_and_notifications.sql"
+      - "supabase/migrations/20261216061000_lock_accepted_booking_driver_vehicle_and_fare.sql"
+      - "supabase/migrations/20261221000100_enforce_live_auth_session_for_rls.sql"
+      - "supabase/migrations/20261221000200_guard_security_definer_rpcs_by_live_session.sql"
+      - "supabase/migrations/20261223050128_enforce_city_service_compliance_at_dispatch.sql"
+      - "supabase/migrations/20261230160000_gate_driver_online_status_on_service_compliance.sql"
+      - "supabase/migrations/20261231001000_gate_new_booking_notifications_on_service_compliance.sql"
+      - "supabase/migrations/20261231002000_offline_drivers_when_service_compliance_is_revoked.sql"
+      - "supabase/tests/acceptance_rpc_fixture.sql"
+      - "supabase/tests/acceptance_rpc_integration.sql"
+      - "supabase/tests/acceptance_rpc_concurrency_setup.sql"
+      - "scripts/test-passenger-acceptance-concurrency.sh"
+      - "supabase/tests/dispatch_compliance_trigger_integration.sql"
+      - "scripts/test_dispatch_service_area_gate.mjs"
+      - "supabase/migrations/20261223050128_enforce_city_service_compliance_at_dispatch.sql"
+      - "supabase/migrations/20261230160000_gate_driver_online_status_on_service_compliance.sql"
+      - "supabase/migrations/20261231001000_gate_new_booking_notifications_on_service_compliance.sql"
+      - "supabase/migrations/20261231002000_offline_drivers_when_service_compliance_is_revoked.sql"
+      - "supabase/migrations/20261229200000_require_current_service_area_compliance_before_trip_start.sql"
+      - "supabase/tests/trip_lifecycle_integration.sql"
+      - "supabase/migrations/20261214140000_enforce_one_active_trip_per_driver.sql"
+      - "supabase/tests/driver_active_trip_concurrency_setup.sql"
+      - "scripts/test-driver-active-trip-concurrency.sh"
+      - "scripts/test_trip_lifecycle_contract.mjs"
+      - "supabase/migrations/20261230235000_serialize_trip_share_creation_quota.sql"
+      - "supabase/migrations/20261214080000_expiring_live_trip_shares.sql"
+      - "supabase/tests/trip_share_concurrency_fixture.sql"
+      - "supabase/tests/trip_share_concurrency_seed.sql"
+      - "scripts/test-trip-share-quota-concurrency.sh"
+      - "scripts/test_trip_share_security_contract.mjs"
+      - ".github/workflows/trip-lifecycle-security-regression.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  trip-lifecycle-security:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: timovo_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d timovo_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/timovo_test
+      DISPATCH_TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/timovo_dispatch_test
+      ACCEPTANCE_TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/timovo_acceptance_test
+      TRIP_SHARE_TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/timovo_trip_share_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Check pickup PIN and trip lifecycle security invariants
+        run: python supabase/tests/check_trip_lifecycle_security.py
+      - name: Check passenger and driver trip lifecycle wiring
+        run: node scripts/test_trip_lifecycle_contract.mjs
+      - name: Check public trip-share token and quota security contracts
+        run: node scripts/test_trip_share_security_contract.mjs
+      - name: Create isolated trip-share concurrency database
+        run: psql "$TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE timovo_trip_share_test"
+      - name: Create trip-share concurrency fixture
+        run: psql "$TRIP_SHARE_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/trip_share_concurrency_fixture.sql
+      - name: Apply actual trip-share migrations
+        run: |
+          psql "$TRIP_SHARE_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261214080000_expiring_live_trip_shares.sql
+          psql "$TRIP_SHARE_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261230235000_serialize_trip_share_creation_quota.sql
+          psql "$TRIP_SHARE_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/trip_share_concurrency_seed.sql
+      - name: Verify simultaneous trip-share requests cannot exceed the passenger quota
+        run: bash scripts/test-trip-share-quota-concurrency.sh
+      - name: Check city and service dispatch compliance contracts
+        run: node scripts/test_dispatch_service_area_gate.mjs
+      - name: Create disposable trip lifecycle database fixture
+        run: psql "$TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/trip_lifecycle_fixture.sql
+      - name: Apply the actual pickup PIN migration to the disposable database
+        run: psql "$TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261214060000_trip_pickup_verification_pin.sql
+      - name: Run passenger and driver database integration tests
+        run: psql "$TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/trip_lifecycle_integration.sql
+
+      - name: Create isolated active-trip concurrency database
+        run: psql "$TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE timovo_active_trip_test"
+      - name: Verify simultaneous bookings cannot claim one driver
+        run: bash scripts/test-driver-active-trip-concurrency.sh
+
+      - name: Create isolated disposable dispatch compliance database
+        run: psql "$TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE timovo_dispatch_test"
+      - name: Verify unapproved dispatch fails closed using actual database triggers
+        run: psql "$DISPATCH_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/dispatch_compliance_trigger_integration.sql
+      - name: Create isolated passenger acceptance RPC database
+        run: psql "$TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE timovo_acceptance_test"
+      - name: Create minimal disposable passenger acceptance fixture
+        run: psql "$ACCEPTANCE_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/acceptance_rpc_fixture.sql
+      - name: Apply the actual passenger acceptance and assignment-lock migrations
+        run: |
+          psql "$ACCEPTANCE_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261216043026_strict_driver_quote_acceptance_and_notifications.sql
+          psql "$ACCEPTANCE_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261216061000_lock_accepted_booking_driver_vehicle_and_fare.sql
+          psql "$ACCEPTANCE_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000100_enforce_live_auth_session_for_rls.sql
+          psql "$ACCEPTANCE_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000200_guard_security_definer_rpcs_by_live_session.sql
+          psql "$ACCEPTANCE_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261223050128_enforce_city_service_compliance_at_dispatch.sql
+      - name: Execute real passenger acceptance RPC and rejection invariants
+        run: psql "$ACCEPTANCE_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/acceptance_rpc_integration.sql
+      - name: Verify competing passenger acceptance calls serialize on the booking row
+        run: TEST_DATABASE_URL="$ACCEPTANCE_TEST_DATABASE_URL" bash scripts/test-passenger-acceptance-concurrency.sh

@@ -1,5 +1,8 @@
 import {
+  buildPaystackWebhookIdentity,
   aggregateProcessedRefunds,
+  canApplyRefundWebhookTransition,
+  isConcurrentRefundEventStale,
   matchUniqueRefundRequest,
   parseRefundWebhookAmount,
   fetchAuthoritativeProcessedRefundTotal,
@@ -237,6 +240,25 @@ Deno.test("a failed refund remains matchable for a later processed retry", () =>
   if (match?.id !== "a") throw new Error("Failed refund retry could not match its exact provider ID");
 });
 
+
+Deno.test("refund webhook transition rules keep processed terminal and accept duplicate events", () => {
+  if (!canApplyRefundWebhookTransition("processed", "processed")) {
+    throw new Error("A duplicate processed event should be idempotently accepted");
+  }
+  if (canApplyRefundWebhookTransition("processed", "pending") ||
+      canApplyRefundWebhookTransition("processed", "failed") ||
+      canApplyRefundWebhookTransition("processed", "processing")) {
+    throw new Error("A processed refund must never roll back");
+  }
+  if (!canApplyRefundWebhookTransition("needs_attention", "processing") ||
+      !canApplyRefundWebhookTransition("failed", "processed")) {
+    throw new Error("Documented provider retry transitions should remain allowed");
+  }
+  if (canApplyRefundWebhookTransition("failed", "pending")) {
+    throw new Error("A failed refund must not move backwards to pending");
+  }
+});
+
 Deno.test("refund webhook requires matching currency and a positive safe integer amount within the payment", () => {
   const validString = parseRefundWebhookAmount("25000", "NGN", "NGN", 100000);
   const validNumber = parseRefundWebhookAmount(25000, "NGN", "NGN", 100000);
@@ -248,5 +270,57 @@ Deno.test("refund webhook requires matching currency and a positive safe integer
   if (validString !== 25000 || validNumber !== 25000) throw new Error("Valid refund amount was rejected");
   if (wrongCurrency !== null || tooLarge !== null || decimal !== null || missing !== null || zero !== null) {
     throw new Error("Invalid refund amount or currency was accepted");
+  }
+});
+
+
+Deno.test("does not downgrade a modern signature header to legacy HMAC", async () => {
+  const legacyDigest = await hmacSha512("legacy-secret", raw);
+  const headers = new Headers({
+    "Paystack-Signature": "t=1796900000,v1=invalid",
+    "x-paystack-signature": legacyDigest,
+  });
+  const accepted = await verifyPaystackSignature(raw, headers, undefined, "legacy-secret", 1796900000);
+  if (accepted) throw new Error("A modern header without its secret must not fall back to legacy HMAC");
+});
+
+Deno.test("uses legacy HMAC only when the modern signature header is absent", async () => {
+  const legacyDigest = await hmacSha512("legacy-secret", raw);
+  const headers = new Headers({ "x-paystack-signature": legacyDigest });
+  const accepted = await verifyPaystackSignature(raw, headers, undefined, "legacy-secret", 1796900000);
+  if (!accepted) throw new Error("Expected legacy-only signature to remain supported");
+});
+
+
+Deno.test("concurrent refund compare-and-set losers ignore duplicate and stale events", () => {
+  if (!isConcurrentRefundEventStale("processed", "pending")) {
+    throw new Error("A stale pending event must not overwrite processed");
+  }
+  if (!isConcurrentRefundEventStale("processing", "processing")) {
+    throw new Error("A duplicate event is harmless");
+  }
+  if (isConcurrentRefundEventStale("processing", "processed")) {
+    throw new Error("A valid forward transition should remain retryable");
+  }
+});
+
+
+Deno.test("builds stable environment- and resource-scoped webhook identities", () => {
+  const a = buildPaystackWebhookIdentity("test", "charge.success", { reference: "TIMOVO-REF-1" }, "a".repeat(64));
+  const b = buildPaystackWebhookIdentity("live", "charge.success", { reference: "TIMOVO-REF-1" }, "a".repeat(64));
+  if (!a || !b || a.idempotencyKey === b.idempotencyKey) throw new Error("Test and live receipts must be isolated");
+  const refund1 = buildPaystackWebhookIdentity("test", "refund.processed", { id: 123, amount: 25000 }, "a".repeat(64));
+  const refund2 = buildPaystackWebhookIdentity("test", "refund.processed", { id: 123, amount: 25000 }, "b".repeat(64));
+  if (!refund1 || !refund2 || refund1.idempotencyKey !== refund2.idempotencyKey) {
+    throw new Error("Provider refund ID should remain the stable resource identity");
+  }
+  const fallback1 = buildPaystackWebhookIdentity("test", "refund.processed", { transaction_reference: "PAY-1", amount: 25000 }, "a".repeat(64));
+  const fallback2 = buildPaystackWebhookIdentity("test", "refund.processed", { transaction_reference: "PAY-1", amount: 25000 }, "b".repeat(64));
+  if (!fallback1 || !fallback2 || fallback1.idempotencyKey === fallback2.idempotencyKey) {
+    throw new Error("ID-less same-amount refunds must not be conflated");
+  }
+  if (buildPaystackWebhookIdentity("test", "customer.created", {}, "a".repeat(64)) !== null ||
+      buildPaystackWebhookIdentity("test", "charge.success", { reference: "x" }, "invalid") !== null) {
+    throw new Error("Unsupported events or invalid digests must be rejected");
   }
 });

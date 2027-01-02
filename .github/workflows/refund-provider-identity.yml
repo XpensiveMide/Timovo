@@ -1,0 +1,50 @@
+name: Refund provider identity regression
+
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/*refund_identity.sql"
+      - "supabase/tests/refund_claim_provider_id_test.sql"
+      - ".github/workflows/refund-provider-identity.yml"
+  push:
+    branches:
+      - "product/complete-workspace-structure"
+    paths:
+      - "supabase/migrations/*refund_identity.sql"
+      - "supabase/tests/refund_claim_provider_id_test.sql"
+      - ".github/workflows/refund-provider-identity.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  refund-provider-identity:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: timovo_refund_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d timovo_refund_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Run isolated provider identity and claim regression
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/timovo_refund_test" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/refund_claim_provider_id_test.sql
