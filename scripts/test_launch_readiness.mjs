@@ -22,6 +22,8 @@ assert.match(html,/seven first-wave markets/);
 assert.match(html,/Seven first-wave markets · separate city\/service approvals/);
 assert.match(html,/state_transport_operator_approval/);
 assert.match(html,/nipost_courier_license/);
+assert.match(html,/Every market requires explicit state transport operator approval/);
+assert.match(html,/current NIPOST CLRD courier\/logistics licence/);
 assert.match(html,/state_transport_operator_approval","nipost_courier_license/);
 assert.match(html,/31 active service-town entries are a location directory/);
 assert.match(html,/data checks complete · external approval still required/);
