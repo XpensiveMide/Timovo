@@ -18,7 +18,10 @@ BEGIN
   JOIN public.drivers d ON d.id=o.driver_id
   JOIN public.vehicles v ON v.id=o.vehicle_id AND v.driver_id=d.id
   WHERE b.id=p_booking_id AND b.customer_id=(SELECT auth.uid())
-    AND b.status='pending' AND o.driver_id=p_driver_id AND o.status='pending'
+    AND b.status='pending' AND b.driver_id IS NULL
+    AND (b.scheduled_at IS NULL OR b.scheduled_at>pg_catalog.now())
+    AND (b.scheduled_at IS NULL OR b.scheduled_at<=pg_catalog.now()+interval '30 minutes')
+    AND o.driver_id=p_driver_id AND o.status='pending'
     AND d.verification_status='approved' AND v.verification_status='approved'
     AND public.driver_has_current_license(d.id)
     AND public.vehicle_has_current_documents(v.id)
