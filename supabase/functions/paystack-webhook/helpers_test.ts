@@ -302,3 +302,27 @@ Deno.test("concurrent refund compare-and-set losers ignore duplicate and stale e
     throw new Error("A valid forward transition should remain retryable");
   }
 });
+
+
+Deno.test("builds stable environment- and resource-scoped webhook identities", () => {
+  const { buildPaystackWebhookIdentity } = requireIdentity;
+  const a = buildPaystackWebhookIdentity("test", "charge.success", { reference: "TIMOVO-REF-1" }, "a".repeat(64));
+  const b = buildPaystackWebhookIdentity("live", "charge.success", { reference: "TIMOVO-REF-1" }, "a".repeat(64));
+  if (!a || !b || a.idempotencyKey === b.idempotencyKey) throw new Error("Test and live receipts must be isolated");
+  const refund1 = buildPaystackWebhookIdentity("test", "refund.processed", { id: 123, amount: 25000 }, "a".repeat(64));
+  const refund2 = buildPaystackWebhookIdentity("test", "refund.processed", { id: 123, amount: 25000 }, "b".repeat(64));
+  if (!refund1 || !refund2 || refund1.idempotencyKey !== refund2.idempotencyKey) {
+    throw new Error("Provider refund ID should remain the stable resource identity");
+  }
+  const fallback1 = buildPaystackWebhookIdentity("test", "refund.processed", { transaction_reference: "PAY-1", amount: 25000 }, "a".repeat(64));
+  const fallback2 = buildPaystackWebhookIdentity("test", "refund.processed", { transaction_reference: "PAY-1", amount: 25000 }, "b".repeat(64));
+  if (!fallback1 || !fallback2 || fallback1.idempotencyKey === fallback2.idempotencyKey) {
+    throw new Error("ID-less same-amount refunds must not be conflated");
+  }
+  if (buildPaystackWebhookIdentity("test", "customer.created", {}, "a".repeat(64)) !== null ||
+      buildPaystackWebhookIdentity("test", "charge.success", { reference: "x" }, "invalid") !== null) {
+    throw new Error("Unsupported events or invalid digests must be rejected");
+  }
+});
+
+import { buildPaystackWebhookIdentity as requireIdentity } from "./helpers.ts";
