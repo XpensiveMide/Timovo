@@ -544,3 +544,30 @@ Official source:
 - News Agency of Nigeria report on State Security Council reaffirmation, 3 May 2024: https://gazettengr.com/security-borno-govt-reaffirms-ban-on-motorcycle-extortion-of-motorists/
 - Borno Police Command statement reported 25 July 2024, including advice to logistics firms to use tricycles: https://punchng.com/stop-selling-petrol-to-motorcyclists-police-direct-borno-filling-stations/
 - Borno Police Command reaffirmation after electric-bike unveiling, 23 December 2025: https://punchng.com/borno-insists-on-ban-as-tinubu-unveils-3000-electric-bikes/
+
+
+## Jigawa State — motorcycle movement restriction and transport authority
+
+**Evidence level:** The Ministry's transport-policy and traffic-enforcement mandate is stated in the State Government's 2025–2027 Medium-Term Sector Strategy. A September 2021 report quoting the ALGON State Chairman says the State Security Council imposed a 9pm–6am restriction on all motorcycles, private and commercial, across all 27 LGAs, effective 9 September 2021. A December 2026 report records the Governor distributing motorcycles to Okada union members, but this does not establish that the night restriction was repealed or amended. The original signed security order and a current 2027 instrument/enforcement notice were not located.
+
+- **Responsible authority:** Jigawa State Ministry of Works & Transport. The official 2025–2027 state sector strategy says the Ministry develops and implements state transportation policy and formulates/enforces traffic rules. The official ministry directory lists the Ministry of Works & Transport and email mow@jigawastate.gov.ng; the Jigawa Digital Gateway links to the Ministry portal at https://mow.jg.gov.ng.
+- **Motorcycle hours:** Channels Television reported on 8 September 2021 that the State Government restricted both private and commercial motorcycles from 9pm to 6am in all 27 LGAs for security reasons. This is a dated report of a security directive, not a verified copy of the signed order. Its current 2027 status and any later amendments must be confirmed with the Ministry and Police Command.
+- **Later policy signal:** Radio Nigeria Kaduna reported on 5 December 2026 that the Governor distributed motorcycles to Okada union members as part of an empowerment programme. That does not prove unrestricted operation, repeal of night hours, or approval for app-dispatched passenger trips or courier services.
+- **Fees:** A Jigawa Internal Revenue Service PDF titled Taxes, Levies, Fees, Charges and Rates contains older schedule entries including motorcycle registration/renewal, motorcycle driver's licence and taxi registration. Because the document is several years old and no current 2027 fee circular was located, these figures are historical leads only; do not use them in TIMOVO pricing, collect them from drivers, or represent them as current statutory fees until JIRS/Ministry confirms the operative schedule.
+- **Courier baseline:** TIMOVO must separately satisfy the applicable NIPOST CLRD courier/logistics licence for third-party parcel delivery. Do not assume the state motorcycle registration or any small-operator category substitutes for the federal courier licence.
+
+**TIMOVO launch controls**
+1. Keep motorcycle passenger rides and motorcycle parcel delivery behind a Jigawa-specific compliance gate until the Ministry and Police provide the signed order, current 2027 status, exact hours/geography and written treatment of app-dispatched passenger rides and parcel-only delivery.
+2. Do not infer that the 2026 distribution of motorcycles to union members authorises TIMOVO, its riders, or delivery motorcycles to operate at night or outside approved routes.
+3. Obtain current rider permit/licence requirements, vehicle registration and inspection process, insurance minimums, operator/dispatch-company approvals, branding/reflective equipment rules and any association/park requirements. Confirm whether the rules differ by LGA.
+4. Confirm car ride-hailing requirements separately, including whether TIMOVO is classified as a taxi, commercial hire service or app-based e-hailing operator and which permits apply.
+5. Reconfirm all JIRS fees and renewal periods from a current official 2027 schedule before showing any amount in driver onboarding.
+
+**Sources**
+- Jigawa State Government, 2025–2027 MTSS Critical Infrastructure Sector, Ministry of Works & Transport mandate: https://jigawastate.gov.ng/uploads/Jigawa%20State%20Government_2025%20-%202027_%20MTSS_Critical%20Infrastructure%20Sector.pdf
+- Jigawa State Government ministries directory: https://jigawastate.gov.ng/ministries
+- Jigawa Digital Gateway, Ministry of Works & Transports portal: https://jdg.jigawastate.gov.ng/
+- Channels Television, “Jigawa Govt Restricts Movement Of Motorcycles In 27 LGAs,” 8 September 2021: https://www.channelstv.com/2021/09/08/jigawa-govt-restricts-movement-of-motorcycles-in-27-lgas/
+- Radio Nigeria Kaduna, “Jigawa Distributes Vehicles, Grants, Loans To Boost Economic Empowerment,” 5 December 2026: https://www.radionigeriakaduna.gov.ng/2026/12/05/jigawa-distributes-vehicles-grants-loans-to-boost-economic-empowerment/
+- Jigawa Internal Revenue Service, published taxes/levies/fees schedule (dated; revalidation required): https://mail.jigawastate.gov.ng/uploads/TAXES%2C%20levies%20and%20Fees%20Administered%20by%20JIRS.pdf
+- NIPOST Courier and Logistics Services (Operations) Regulations 2020: https://nipost.gov.ng/wp-content/uploads/2025/08/CLRD-REGULATION-2020.pdf
