@@ -141,3 +141,27 @@ The feature branch now adds:
 - The vehicle-document review workflow path filter and the feature-branch custom schema replay now include the new migration.
 
 The change is branch-only. The PostgreSQL fixture, custom schema replay and broader PR checks are queued/pending on the current code head; no production migration or data change was made.
+
+## 12. Driver online, nearby discovery and dispatch-notification compliance review
+
+A further read-only comparison inspected the live production trigger catalogue and the definitions of customer_find_nearby_drivers, notify_dispatch_ready_drivers_of_new_booking, and the service-area guards.
+
+Live production protections that are present:
+- First driver assignment is guarded by private.timovo_guard_booking_assignment_service_area(), which maps Ride/car to car_ride and Express/motorcycle to motorcycle_parcel and rejects unsupported combinations or uncleared city/service modes.
+- Driver-offer insertion is guarded by private.timovo_guard_driver_offer_service_area(), which independently applies the same city/service-mode approval requirement.
+- Existing nearby-driver filtering already checks approved driver status, current licence, approved/current vehicle documents, recent valid location, operating city/state, no active trip, and an active service-city directory entry.
+
+Live production gaps confirmed:
+- The drivers table has no trigger that revalidates service-mode compliance when a driver switches is_available to true or changes operating city/state while online. The existing driver status/document protections are not a substitute for the city + service-mode legal approval check.
+- customer_find_nearby_drivers filters by active directory city but does not call private.timovo_service_area_dispatch_approved. It can therefore expose nearby driver/vehicle presence in a city/service mode whose compliance evidence has not been approved.
+- notify_dispatch_ready_drivers_of_new_booking similarly checks active city, driver/vehicle approval and current presence but does not independently require the matching city/service-mode compliance predicate before notifying drivers.
+
+The branch contains forward fixes:
+- 20261230160000_gate_driver_online_status_on_service_compliance.sql blocks online activation unless at least one approved, document-current car or motorcycle is eligible for a cleared matching service mode.
+- 20261230170000_gate_driver_discovery_and_notifications_on_service_compliance.sql adds the service-mode compliance predicate to nearby discovery and booking notifications and limits discovery to the currently supported car/motorcycle modes.
+- 20270101001100_revalidate_online_driver_when_operating_area_changes.sql rechecks the gate when an already-online driver's city/state changes.
+- Related pending-booking visibility, passenger offer-summary and service-revocation migrations provide additional downstream controls.
+
+The live offer and first-assignment service-area guards are already present; this review does not classify those two enforcement points as absent. The branch changes add defence in depth and close the earlier online/discovery/notification gap.
+
+**Release implication:** do not activate driver online status, nearby-driver discovery or dispatch notifications for any uncleared city/service mode in production. The forward migrations remain branch-only pending full isolated replay, regression acceptance and explicit production-release approval. The production database and site were not changed. This was a catalogue/definition review, not an authenticated adversarial dispatch test.
