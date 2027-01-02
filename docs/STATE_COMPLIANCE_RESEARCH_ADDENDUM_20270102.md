@@ -519,3 +519,28 @@ Official source:
 - Akwa Ibom House of Assembly resolution on unregistered dispatch riders, 13 June 2026: https://www.channelstv.com/2026/06/13/akwa-ibom-assembly-orders-crackdown-on-unregistered-dispatch-riders/.
 - NLC petition and disputed ₦100,000 fee; report also quotes Transport Commissioner: https://www.premiumtimesng.com/regional/south-south-regional/894035-nlc-threatens-protest-in-akwa-ibom-gives-reasons.html (verify current official fee before payment).
 - State Government notice for commercial tricycle/bus registration and QR codes: https://akwaibomstate.gov.ng/mandatory-registration-of-tricycles-buses-gov-eno-extends-deadline-to-september-30/.
+
+
+## Borno State — motorcycle prohibition and logistics alternative
+
+**Evidence level:** The Borno Security Council's 2024 reaffirmation and Police Command's July 2024 statement are reported by multiple outlets quoting the State Commissioner for Information/Internal Security and Police spokesperson. The Ministry of Transport and Energy's official website states that it regulates transport systems. A December 2025 report again quotes the Police Command confirming that the ban remained in force after the public unveiling of electric bikes. The signed original order, current 2027 instrument and exact exemptions were not located in this review.
+
+- In May 2024, the State Security Council reaffirmed the motorcycle ban, which reporting says had applied in most parts of the state for roughly a decade.
+- On 25 July 2024, the Borno Police Command reiterated that the ban covered petrol-powered and electric motorcycles, warned against operation, and advised delivery/logistics companies to use tricycles (Keke Napep). This is an explicit adverse signal for motorcycle parcel delivery, not merely passenger Okada.
+- In December 2025, reporting again recorded the Police Command saying the ban remained in force despite the unveiling of 3,000 electric bikes. The unveiling must not be interpreted as a general public-use repeal or licence.
+- The Ministry of Transport and Energy's official portal describes its mandate as transport planning, regulation and development. Its published contact page lists Musa Usman Secretariat, Kano/Jos Road, Maiduguri, phone 0802000000000 and info@bomte.bornostate.gov.ng.
+- No verified current exemption was found for TIMOVO's motorcycle passenger rides or third-party parcel delivery. The police statement instead recommends tricycles for logistics. The current legal basis, precise geographical reach, any controlled exceptions and app-car requirements need direct written confirmation.
+
+**TIMOVO launch controls**
+1. Keep motorcycle passenger rides and motorcycle parcel delivery OFF throughout Borno unless the Ministry and Police provide a current written exemption that expressly covers the exact service, vehicle type, location and hours.
+2. Do not activate electric motorcycles based on the 2025 public unveiling; it did not establish a general repeal of the restriction.
+3. Consider tricycle logistics only after separate confirmation of the state vehicle, operator, driver, route and NIPOST requirements; the police recommendation is not itself an operating permit.
+4. Obtain the original signed ban/order, all amendments, the 2027 current enforcement position and a route/area schedule. Do not infer that the restriction is only Maiduguri or automatically assume the entire state's precise legal scope from press summaries.
+5. Obtain a separate written classification for TIMOVO app-based car ride-hailing, including operator registration, commercial vehicle permits/markings, inspection, insurance, driver licensing and any approved routes/parks.
+
+**Sources**
+- Borno State Ministry of Transport and Energy, mandate: https://bomte.bornostate.gov.ng/about
+- Borno State Ministry of Transport and Energy, contact: https://bomte.bornostate.gov.ng/contact-us
+- News Agency of Nigeria report on State Security Council reaffirmation, 3 May 2024: https://gazettengr.com/security-borno-govt-reaffirms-ban-on-motorcycle-extortion-of-motorists/
+- Borno Police Command statement reported 25 July 2024, including advice to logistics firms to use tricycles: https://punchng.com/stop-selling-petrol-to-motorcyclists-police-direct-borno-filling-stations/
+- Borno Police Command reaffirmation after electric-bike unveiling, 23 December 2025: https://punchng.com/borno-insists-on-ban-as-tinubu-unveils-3000-electric-bikes/
