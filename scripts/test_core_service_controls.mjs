@@ -31,3 +31,15 @@ assert.match(parcelPickup,/elsif p_next_status='delivered' and v_state\.delivery
 assert.match(parcelPickup,/Once a parcel has been collected, do not strand it because credentials expire/i);
 assert.match(parcelPickup,/v_state\.pin_attempts>=5/i);
 console.log("TIMOVO parcel rider pickup revalidation checks passed.");
+
+const operatingAreaGate=fs.readFileSync(new URL("supabase/migrations/20270101001100_revalidate_online_driver_when_operating_area_changes.sql",root),"utf8");
+const operatingAreaSql=fs.readFileSync(new URL("supabase/tests/online_driver_operating_area_change_gate_test.sql",root),"utf8");
+assert.match(operatingAreaGate,/new\.is_available is true/);
+assert.match(operatingAreaGate,/new\.operating_city is distinct from old\.operating_city/);
+assert.match(operatingAreaGate,/new\.operating_state is distinct from old\.operating_state/);
+assert.match(operatingAreaGate,/before update of is_available, operating_city, operating_state on public\.drivers/i);
+assert.match(operatingAreaGate,/private\.timovo_service_area_dispatch_approved/);
+assert.match(operatingAreaSql,/An online driver must not move into an uncleared city/);
+assert.match(operatingAreaSql,/An offline driver must not activate in an uncleared city/);
+assert.match(operatingAreaSql,/A driver with an approved city and vehicle should be allowed online/);
+console.log("TIMOVO online driver operating-area change gate checks passed.");
