@@ -6,6 +6,7 @@ const migration = fs.readFileSync(new URL("supabase/migrations/20261230210000_re
 const finalMigration = fs.readFileSync(new URL("supabase/migrations/20270101000700_gate_passenger_offer_summary_on_service_compliance.sql", root), "utf8");
 const app = fs.readFileSync(new URL("index.html", root), "utf8");
 const availabilityMigration = fs.readFileSync(new URL("supabase/migrations/20261230160000_gate_driver_online_status_on_service_compliance.sql", root), "utf8");
+const operatingAreaGate = fs.readFileSync(new URL("supabase/migrations/20270101001100_revalidate_online_driver_when_operating_area_changes.sql", root), "utf8");
 const dispatchNotificationMigration = fs.readFileSync(new URL("supabase/migrations/20261230170000_gate_driver_discovery_and_notifications_on_service_compliance.sql", root), "utf8");
 const carQuote = fs.readFileSync(new URL("supabase/functions/fairfare-quote/index.ts", root), "utf8");
 const motorcycleQuote = fs.readFileSync(new URL("supabase/functions/fairfare-motorcycle-quote/index.ts", root), "utf8");
@@ -78,6 +79,11 @@ assert.match(availabilityMigration, /'car_ride'/);
 assert.match(availabilityMigration, /'motorcycle_parcel'/);
 assert.match(availabilityMigration, /private\.timovo_service_area_dispatch_approved\(/);
 assert.match(availabilityMigration, /before update of is_available on public\.drivers/i);
+assert.match(operatingAreaGate, /new\.is_available is true/);
+assert.match(operatingAreaGate, /new\.operating_city is distinct from old\.operating_city/);
+assert.match(operatingAreaGate, /new\.operating_state is distinct from old\.operating_state/);
+assert.match(operatingAreaGate, /before update of is_available, operating_city, operating_state on public\.drivers/i);
+assert.match(operatingAreaGate, /private\.timovo_service_area_dispatch_approved\([\s\S]*?\x27car_ride\x27[\s\S]*?\x27motorcycle_parcel\x27/);
 
 // Driver-facing booking notifications must preserve TIMOVO's driver-set-fare model.
 assert.match(dispatchNotificationMigration, /review the journey and set your fare/i);
