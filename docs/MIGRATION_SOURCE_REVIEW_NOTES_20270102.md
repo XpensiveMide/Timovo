@@ -23,7 +23,7 @@ Do not rewrite the historical migration or copy the archived production SQL over
 
 ## Remaining source review
 
-After documenting Reviews 1–16, 5 token-different pairs remain not yet examined for manual semantic/dependency review. Review 3 is a documented discrepancy but its product-intent decision remains open; counting that unresolved decision, 6 of the 21 differing pairs still need a final disposition. The 79 token-equivalent pairs are not thereby certified as semantically identical by PostgreSQL; the comparison is lexical normalization, not a PostgreSQL semantic parser. The 119 recovered historical SQL sources and 31 duplicate-version files remain baseline-present and excluded from individual forward replay.
+After documenting Reviews 1–17, 4 token-different pairs remain not yet examined for manual semantic/dependency review. Review 3 is a documented discrepancy but its product-intent decision remains open; counting that unresolved decision, 5 of the 21 differing pairs still need a final disposition. The 79 token-equivalent pairs are not thereby certified as semantically identical by PostgreSQL; the comparison is lexical normalization, not a PostgreSQL semantic parser. The 119 recovered historical SQL sources and 31 duplicate-version files remain baseline-present and excluded from individual forward replay.
 
 ## Current replay boundary
 
@@ -338,3 +338,24 @@ Classify as statement grouping only; no semantic schema difference identified. R
 ### Decision
 
 Retain the branch's resolved-regclass guard. It preserves the intended policy behaviour when Storage is installed and makes the migration safe when the optional relation is absent. No corrective migration is required. Keep a migration test case for both environments: Storage relation present with RLS enabled, and Storage relation absent. This source review does not itself prove those two runtime fixtures have both been executed. No production change was made.
+
+
+## Review 17 — driver payment-dispute resolution RPC moved to a later migration boundary
+
+**Production registry versions:** `20261223015746` and follow-on `20261223015752`  
+**Branch migrations:** `20261223025500_admin_mfa_driver_protection_review_workflow.sql` and `20261223030000_store_driver_payment_resolution_reference.sql`  
+**Review status:** INTENTIONAL FAIL-CLOSED MIGRATION BOUNDARY SPLIT  
+**Production mutation:** none
+
+### Findings
+
+- The archived production migration `20261223015746` revokes direct authenticated DML, drops the permissive admin-write policies, and creates MFA/active-session-gated list/review RPCs for cancellation reviews and payment disputes. Its initial `admin_review_driver_payment_dispute` RPC accepts a resolution reference but does not persist it.
+- The archived follow-on migration `20261223015752` adds `resolution_reference` and replaces the payment-dispute review RPC so a `resolved_driver_paid` outcome persists the supplied reference. The subsequent historical migration `20261223015915` disables driver-paid closure until a verified payout ledger exists.
+- The branch's `20261223025500` performs the direct-DML revocations, drops direct-write policies, and creates MFA/active-session-gated list RPCs, but intentionally does not create the payment-dispute review RPC. The next migration `20261223030000` adds the reference column and creates the final reference-aware RPC.
+- Thus, during the branch's intermediate boundary, authenticated users cannot write directly and no replacement dispute-review write RPC exists. This is a fail-closed temporary loss of admin write capability, not an authorization bypass. The final branch state includes the reference-aware RPC.
+- `scripts/test_admin_driver_protection.mjs` explicitly asserts that direct DML is revoked before the later RPC exists, and that the later RPC requires an active TIMOVO session, admin identity and AAL2; it also checks the required payout reference and conditional state update. The next paid-closure guard migration disables `resolved_driver_paid` until a verified payout record exists.
+- The branch split therefore changes the intermediate migration boundary, but preserves the final security posture and makes the intermediate state more restrictive than an immediately available dispute-review RPC. This review does not claim a test was executed on the latest branch head; CI remains pending.
+
+### Decision
+
+Retain the branch split and its explicit fail-closed test contract. Keep the ordered sequence `20261223025500` → `20261223030000` → `20261223030500` together. Do not reintroduce the earlier payment-dispute write RPC in the first migration merely to match the historical boundary, and do not allow driver-paid closure without a verified payout record. No production change was made.
