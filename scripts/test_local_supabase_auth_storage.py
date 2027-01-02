@@ -420,8 +420,7 @@ def main():
             "status": "approved",
             "note": "Synthetic CI fixture only; not a real-world approval.",
             "evidence_id": evidence_ids[key],
-            **({"valid_until": "2099-12-31"}
-               if key in ("insurance_liability", "vehicle_roadworthiness") else {})
+            "valid_until": "2099-12-31"
         }
         for key in compliance_keys
     }
