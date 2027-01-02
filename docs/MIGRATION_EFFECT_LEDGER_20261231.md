@@ -276,3 +276,11 @@ A coverage check compared the 67 older unmatched filenames in `docs/MIGRATION_BR
 ### Historical ledger coverage correction
 
 The earlier Batch A sentence saying the other 63 unmatched files remained unclassified described the ledger at that point in its staged review; it was superseded by the later batches and this final three-file comparison. The current inventory/ledger cross-check now accounts for all **67 older unmatched branch filenames**: each has an explicit effect disposition in this ledger. The nine 1 January 2027 unmatched migrations are separately classified in `docs/MIGRATION_HISTORY_RECONCILIATION_20270101.md`. This is classification only; it does not mean every migration should be replayed.
+
+## Ekiti riding-permit migration baseline compatibility — 2 January 2027
+
+The expanded disposable schema replay exposed a baseline-compatibility issue in 20261231270000_require_ekiti_motorcycle_riding_permit.sql: its optional availability-error wording patch expected one of two historical message strings, while the current production-schema snapshot contains a different wording. The replay stopped at that optional text patch; the failure did not indicate that the permit document predicate or review controls were incorrect.
+
+The migration is now tolerant of this baseline variation. It still replaces the shared driver-document helper so an approved Ekiti motorcycle requires a current, approved ekiti_riding_permit, and still applies the administrator document-review protections. If the current availability RPC contains neither known legacy wording, the migration leaves that optional message unchanged rather than aborting. The functional helper remains the enforcement boundary. Added assertions in scripts/test_driver_supply_readiness.mjs to cover the permit predicate and prevent reintroduction of the brittle failure.
+
+The previous replay attempt failed at this step (run 53246012205); the subsequent branch revision is queued for a fresh disposable replay. The corrected revision must pass before this issue can be marked validated. This remains branch-only; no production schema or data was changed.
