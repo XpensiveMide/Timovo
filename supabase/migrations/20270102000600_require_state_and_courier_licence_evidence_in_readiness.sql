@@ -22,7 +22,7 @@ BEGIN
       'state_transport_operator_approval','nipost_courier_license'
     );
   END IF;
-  IF v_text !~ '^\\d{4}-\\d{2}-\\d{2}$' THEN
+  IF v_text !~ '^\d{4}-\d{2}-\d{2}$' THEN
     RETURN false;
   END IF;
   BEGIN
@@ -67,7 +67,7 @@ BEGIN
     AND e.service_mode=p_service_mode
     AND e.check_key=p_key
     AND e.review_status='verified'
-    AND (e.valid_until IS NULL OR e.valid_until >= (now() at time zone 'Africa/Lagos')::date;
+    AND (e.valid_until IS NULL OR e.valid_until >= (now() at time zone 'Africa/Lagos')::date);
   IF NOT FOUND THEN
     RETURN false;
   END IF;
