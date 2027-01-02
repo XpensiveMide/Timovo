@@ -317,3 +317,11 @@ The previous replay attempt failed at this step (run 53246012205); the subsequen
 - Updated all eight synthetic compliance check entries to carry the same future `2099-12-31` validity date as their corresponding synthetic evidence records. This changes test data only; it does not change compliance enforcement or real service approvals.
 - Correction commit: `c3a95480`. The currently running replay belongs to the prior fixture revision; the corrected revision's replay must be allowed to run and complete before acceptance is declared.
 - No hosted database, storage, compliance records or deployment changed.
+
+
+## Synthetic evidence cleanup foreign-key correction — 2 January 2027
+
+- The prior disposable Auth/Storage acceptance run passed the driver fare-offer/compliance path and reached cleanup. It then failed when deleting synthetic Auth users because the newly added `service_area_compliance_evidence` rows intentionally retain uploader/reviewer foreign keys.
+- Updated the test cleanup to delete only the current run's eight synthetic compliance evidence rows first, then their matching synthetic `storage.objects` rows, before deleting the synthetic users. No production/audit retention policy was weakened.
+- Cleanup correction commit: `f2b02897`. The current full replay was run on the prior test revision; require a new run of this cleanup revision and verify complete cleanup and successful exit.
+- No hosted database, Storage, compliance records or deployment changed.
