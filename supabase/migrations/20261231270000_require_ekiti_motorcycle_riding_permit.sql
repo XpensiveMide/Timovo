@@ -35,7 +35,8 @@ as $function$
     ) as required
   )
   select
-    coalesce((
+    private.timovo_session_is_active()
+    and coalesce((
       select l.review_status = 'approved'
         and (l.valid_until is null
              or l.valid_until >= ((now() at time zone 'Africa/Lagos')::date))
