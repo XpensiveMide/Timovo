@@ -69,3 +69,31 @@ The connected production project must not be used for synthetic passenger/driver
 - Keep passenger booking and motorcycle parcel dispatch disabled in any city/service mode without documented approvals.
 - Keep the new booking-creation trigger branch-only until CI and isolated staging verification pass and production deployment is explicitly approved.
 - Do not merge PR #136 or deploy branch migrations to production without explicit approval.
+
+
+## 7. Administrator SECURITY DEFINER and payout-access review
+
+A second read-only review inspected the live definitions, execution grants and access predicates for administrator SECURITY DEFINER functions. It returned:
+
+| Measure | Live result |
+|---|---:|
+| Public administrator SECURITY DEFINER functions | 30 |
+| Executable by authenticated API role | 29 |
+| Authenticated-executable functions with active-session, MFA and admin-membership checks | 29 |
+| Executable by anonymous API role | 0 |
+| Not executable by either anon or authenticated API roles | 1 |
+
+The one function not executable by API users is `admin_set_driver_verification`; it is not an authenticated/anonymous RPC path. The review also inspected the payout preparation and transfer-claim definitions. Both ordinary trip-earnings payout preparation and cancellation-compensation payout preparation require an active TIMOVO session, administrator membership and MFA. Transfer claiming repeats those checks. Payout preparation additionally binds the transfer to the completed trip, accepted driver-submitted fare, consumed FairFare quote, exactly one successful Paystack payment, no refund, and active NGN recipient. The transfer claim revalidates the payout snapshot and original recipient identity.
+
+The session helper checks that the JWT session ID belongs to the authenticated user in `auth.sessions`; malformed or missing session IDs fail closed. The internal current-driver-licence helper is not executable by anon or authenticated API roles.
+
+These are catalogue/definition/grant checks, not authenticated adversarial penetration tests. No live transfer, refund, payout, identity record or admin action was created or changed.
+
+A static regression extension was added to `scripts/check-driver-payout-safety.py` to keep compensation preparation and admin transfer-claim protections covered by CI. Its CI result is pending.
+
+## 8. Current branch verification checkpoint
+
+- Latest feature-branch commit: `e2047193e548bb030b1e10c7317609db883fe278`.
+- PR #136 remains open, draft and unmerged.
+- Cloudflare Pages checks were still running for this latest commit at the time this note was written; the broader regression and Android/iOS compatibility checks were queued.
+- Production migration history remains unchanged at `20261223065554`; no migration, deployment, merge or production data mutation was performed.
