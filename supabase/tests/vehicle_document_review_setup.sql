@@ -336,3 +336,8 @@ $function$;
 create trigger guard_driver_document_expiry_trigger
 before insert or update on public.driver_verification_documents
 for each row execute function public.guard_driver_document_expiry();
+
+
+-- Apply the exact forward migration under test after both document tables exist.
+create schema if not exists private;
+\ir ../migrations/20270102000200_require_reasons_for_verification_document_rejection.sql
