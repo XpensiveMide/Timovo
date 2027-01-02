@@ -801,7 +801,7 @@ Official source:
 - Channels Television, 22 January 2024, Taraba Government ban on motorcycles in Jalingo and tricycle hours: https://www.channelstv.com/2024/01/22/taraba-govt-bans-motorcycle-in-jalingo-restricts-use-of-tricycle/
 - The Guardian, 23 January 2024, Jalingo metropolis security restrictions and task force: https://guardian.ng/news/taraba-implements-new-measures-to-combat-rising-crime-in-jalingo-metropolis/
 - Taraba State Government, official contact and MDA focal directory: https://www.tarabastate.gov.ng/contact
-- Taraba State Government, YOROTA assets/projects listing: https://yobestate.gov.ng/projects/
+
 - NIPOST CLRD official licence categories: https://clrd.nipost.gov.ng/license-categories
 
 
