@@ -464,3 +464,29 @@ Official source:
 - Federal Ministry of Information, report that Benue Assembly was considering traffic-management authority legislation at second reading: https://fmino.gov.ng/benue-assembly-passes-revenue-harmonization-bill-considers-traffic-management-legislation/ (10 March 2026).
 - Federal Ministry of Information, Benue business-premises permit portal description: https://fmino.gov.ng/pebec-drives-business-growth-in-benue-state-attracts-investors/.
 - 2026 opinion article on proposed rider identification practices (not binding law): https://www.thevoicenewspapers.com.ng/need-to-identify-okada-in-benue/th90_single_ajax/ (9 June 2026).
+
+
+## Ebonyi State — motorcycle night restriction, urban high-powered-bike limits and rider licensing
+
+**Evidence level:** The State Government's official portal identifies the Ministry of Transport and its location in Abakaliki. The motorcycle restrictions are supported by dated statements reported by Radio Nigeria/NAN and other outlets; the signed Executive Order and current 2027 enforcement circular have not been located.
+
+- Ebonyi Government announced in November 2020 that high-speed motorcycles were prohibited for private and commercial use in Abakaliki and other urban centres, and that motorcycles were not to operate anywhere in the State between 7:00pm and 6:00am. The report attributed the announcement to the Commissioner for Information following a State Executive Council decision.
+- On 31 October 2022, Radio Nigeria reported that Governor David Umahi again announced a 7:00pm–6:00am motorcycle restriction statewide at a stakeholders' summit. Other contemporaneous reporting said the Governor directed the Attorney-General to prepare an Executive Order. The actual signed order, commencement, exceptions and any later amendment/repeal were not found; do not treat a press report as the complete legal instrument.
+- In July 2021, the FRSC Sector Commander in Ebonyi reportedly directed commercial motorcycle and tricycle operators to obtain Class A driver's licences. Confirm the current FRSC procedure and whether any state rider permit or additional badge is required.
+- The official Ebonyi State Ministry of Transport portal lists the Ministry in Abakaliki and a contact page at Block A, Government House, Abakaliki; it does not currently publish a specific e-hailing, motorcycle courier, permit-fee or renewal checklist in the material located.
+- No primary-source evidence was located confirming whether parcel-only delivery is exempt from the curfew or urban restrictions, whether logistics bikes have a separate authorisation, or the current road/area map for restricted motorcycles.
+
+**TIMOVO launch controls**
+1. Keep motorcycle passenger rides and parcel delivery OFF throughout Ebonyi until the Ministry of Transport and Police confirm the current signed order, the 7pm–6am restriction and any logistics/essential-service exemption in writing.
+2. Obtain the actual 2020/2022 Executive Order and all amendments or repeal notices. Confirm whether the high-powered motorcycle restriction applies to all motorcycles or only specified engine classes and urban locations.
+3. If the night restriction remains, implement a hard dispatch block from 7pm to 6am, unless a written exemption expressly covers TIMOVO's exact courier or passenger service. Do not infer that parcel delivery qualifies as essential service.
+4. Confirm the current Class A rider licence requirement, state registration/ID, motorcycle inspection/roadworthiness, commercial insurance, approved routes, fees and renewals.
+5. Obtain a separate written classification for car ride-hailing, including any commercial registration, operator/hackney permit, inspection and vehicle marking requirements.
+6. Do not treat historic reported fees or enforcement figures as current charges; pay only against a verified official schedule and payment channel.
+
+**Sources**
+- Ebonyi State Government, Ministry of Transport official portal: https://www.ebonyistate.gov.ng/ministries/ministry-of-transport/MIN-4GE0YWFY
+- Ebonyi State Government, Ministry of Transport contact page: https://ebonyistate.gov.ng/ministry/ministry-of-transport/contact-us-2
+- Radio Nigeria South East, report of Governor's 31 October 2022 statewide motorcycle restriction: https://radionigeriaenugu.gov.ng/2022/10/gov-umahi-announces-partial-ban-of-motorcycle/.
+- NAN report of 2020 high-powered motorcycle urban restrictions and statewide night curfew: https://theeagleonline.com.ng/ebonyi-bans-high-speed-motorcycles/ (7 November 2020).
+- FRSC Sector Commander instruction on Class A licences for commercial motorcycle/tricycle operators: https://theeagleonline.com.ng/ebonyi-frsc-directs-tricycle-okada-operators-to-obtain-licences/ (21 July 2021).
