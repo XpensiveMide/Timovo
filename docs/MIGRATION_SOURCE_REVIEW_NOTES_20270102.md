@@ -93,3 +93,25 @@ Do not overwrite either historical migration and do not delete either town. Reco
 ### Decision
 
 Classify as object-name drift with no identified runtime/schema-rule difference. Keep the production names as they are. Any future clean historical reconstruction may use the historically appropriate source, while current-baseline replay must continue to exclude this baseline-present migration. No corrective production migration is justified by this naming difference alone.
+
+
+## Review 5 — automatic booking-expiry transaction wrapper
+
+**Production registry version:** `20261214062504_add_automatic_expiry_for_unassigned_bookings`  
+**Branch migration:** `20261214180000_add_automatic_expiry_for_unassigned_bookings.sql`  
+**Related production migration:** `20261214062600_schedule_automatic_pending_booking_expiry`  
+**Review status:** FUNCTION AND INDEX BODY MATCH; TRANSACTION-BOUNDARY DIFFERENCE DOCUMENTED  
+**Production mutation:** none
+
+### Findings
+
+- Compared the branch SQL with the exact archived production registry SQL for `20261214062504`.
+- The extension, two partial indexes, expiry function body, row-selection order, `FOR UPDATE SKIP LOCKED`, 200-row batch limit, cancellation fields/reasons, pending-offer rejection, function revokes and postgres execute grant are the same in substance.
+- The branch wraps the migration's DDL/function/grants in explicit `BEGIN` and `COMMIT`; the archived production source does not contain those wrapper statements.
+- The production history schedules the expiry function in a separate following migration (`20261214062600`), which first unschedules all existing jobs with the same name and then schedules one canonical per-minute job. The branch source contains only a commented scheduling example; this review must not conflate the function-definition migration with the separate scheduling migration.
+- The wrapper difference is not a function-body or access-control difference. Whether it changes atomicity depends on how the migration runner executes each file; this source comparison alone does not establish the runner's transaction policy or prove that partial application was possible in production.
+- The migration is baseline-present in the current production schema and must not be replayed against that current baseline.
+
+### Decision
+
+Classify the difference as transaction-wrapper-only at the source level, with runner-dependent atomicity impact not yet independently established. Preserve the historical source and current production state. Do not replay or add a corrective migration solely to remove/add wrapper statements. If historical reconstruction is needed, apply the expiry-definition and separate scheduling migrations in their recorded order and verify the final cron job count/name. No production migration is authorised by this note.
