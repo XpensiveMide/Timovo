@@ -19,7 +19,8 @@ GRANT USAGE ON SCHEMA auth,private,storage TO authenticated;
 CREATE TEMP TABLE evidence_test_ids(id uuid primary key);
 CREATE TEMP TABLE evidence_test_other_city(id uuid primary key);
 CREATE TEMP TABLE evidence_test_other_service(id uuid primary key);
-GRANT SELECT,INSERT ON evidence_test_ids,evidence_test_other_city,evidence_test_other_service TO authenticated;
+CREATE TEMP TABLE evidence_test_wrong_key(id uuid primary key);
+GRANT SELECT,INSERT ON evidence_test_ids,evidence_test_other_city,evidence_test_other_service,evidence_test_wrong_key TO authenticated;
 GRANT EXECUTE ON FUNCTION auth.uid(),auth.jwt(),private.timovo_session_is_active() TO authenticated;
 CREATE TABLE public.admin_users(user_id uuid primary key);
 -- The storage RLS policy checks administrator membership as authenticated.
@@ -397,5 +398,76 @@ DO $wrong_service_link$ DECLARE v_id uuid; v_checks jsonb; BEGIN
   IF SQLERRM NOT LIKE 'Evidence for legal_authority must be verified, current and linked to this city and service%' THEN RAISE; END IF;
  END;
 END $wrong_service_link$;
+
+RESET ROLE;
+
+-- Verified evidence must also match the exact compliance check key.
+SELECT set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',true);
+SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
+SELECT set_config('timovo.session_active','true',true);
+SET LOCAL ROLE authenticated;
+DO $upload_wrong_key$
+DECLARE v_result jsonb; v_name text;
+BEGIN
+ INSERT INTO storage.objects(bucket_id,name,owner,metadata)
+ VALUES('service-area-compliance-evidence','ado-ekiti/car-ride/local-permits/permit-letter.pdf',
+  '20000000-0000-4000-8000-000000000001','{"mimetype":"application/pdf"}')
+ RETURNING name INTO v_name;
+ v_result:=public.admin_register_service_area_compliance_evidence(
+  '10000000-0000-4000-8000-000000000001','car_ride','local_permits',v_name,
+  'Local permit letter','Relevant local authority','PERMIT-KEY-001',current_date,null
+ );
+ INSERT INTO evidence_test_wrong_key VALUES((v_result->>'evidence_id')::uuid);
+END $upload_wrong_key$;
+RESET ROLE;
+
+SELECT set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000001',true);
+SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
+SELECT set_config('timovo.session_active','true',true);
+SET LOCAL ROLE authenticated;
+DO $wrong_key_link$
+DECLARE v_id uuid; v_checks jsonb;
+BEGIN
+ SELECT id INTO v_id FROM evidence_test_wrong_key;
+ PERFORM public.admin_review_service_area_compliance_evidence(v_id,'verified','Issuer and permit category independently checked');
+ v_checks:=jsonb_build_object(
+  'legal_authority',jsonb_build_object('status','approved','note','Wrong check-key evidence must fail','evidence_id',v_id),
+  'local_permits',jsonb_build_object('status','pending','note','','evidence_id',null),
+  'insurance_liability',jsonb_build_object('status','pending','note','','evidence_id',null),
+  'driver_verification',jsonb_build_object('status','pending','note','','evidence_id',null),
+  'vehicle_roadworthiness',jsonb_build_object('status','pending','note','','evidence_id',null),
+  'safety_plan',jsonb_build_object('status','pending','note','','evidence_id',null),
+  'emergency_response',jsonb_build_object('status','pending','note','','evidence_id',null),
+  'customer_support',jsonb_build_object('status','pending','note','','evidence_id',null)
+ );
+ BEGIN
+  PERFORM public.admin_upsert_service_area_compliance(
+   '10000000-0000-4000-8000-000000000001','car_ride',v_checks,'Wrong check-key evidence must fail'
+  );
+  RAISE EXCEPTION 'Evidence linked to another check key must be rejected';
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM NOT LIKE 'Evidence for legal_authority must be verified, current and linked to this city and service%' THEN RAISE; END IF;
+ END;
+END $wrong_key_link$;
+RESET ROLE;
+
+-- A document that expires after independent verification must stop the live
+-- readiness snapshot even if the saved compliance row still says approved.
+DO $post_verification_expiry$
+DECLARE v_id uuid; v_snapshot jsonb;
+BEGIN
+ SELECT id INTO v_id FROM evidence_test_ids;
+ UPDATE public.service_area_compliance_evidence
+ SET valid_until=(now() at time zone 'Africa/Lagos')::date-1
+ WHERE id=v_id;
+ v_snapshot:=private.timovo_service_area_compliance_snapshot(
+  '10000000-0000-4000-8000-000000000001','car_ride'
+ );
+ IF (v_snapshot->>'ready')::boolean IS DISTINCT FROM false
+    OR NOT (v_snapshot->'missing_checks' ? 'legal_authority') THEN
+  RAISE EXCEPTION 'Evidence expiry after verification must immediately block readiness';
+ END IF;
+END $post_verification_expiry$;
+
 RESET ROLE;
 ROLLBACK;
