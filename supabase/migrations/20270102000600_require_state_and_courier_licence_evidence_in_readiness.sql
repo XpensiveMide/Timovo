@@ -71,7 +71,7 @@ BEGIN
   IF NOT FOUND THEN
     RETURN false;
   END IF;
-  IF p_key IN (
+  IF p_entry->>'status'='approved' AND p_key IN (
     'insurance_liability','vehicle_roadworthiness',
     'state_transport_operator_approval','nipost_courier_license'
   ) AND v_evidence.valid_until IS NULL THEN
