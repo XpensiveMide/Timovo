@@ -121,6 +121,7 @@ assert.match(motorcycleParcelMigration,/insert into public\.booking_parcel_recip
 const expandedMarkets=fs.readFileSync(new URL("supabase/migrations/20270102000400_expand_first_wave_to_six_yoruba_states_and_fct.sql",root),"utf8");
 const expandedCities=fs.readFileSync(new URL("supabase/migrations/20270102000500_add_yoruba_first_wave_city_directory_entries.sql",root),"utf8");
 const licenceEvidence=fs.readFileSync(new URL("supabase/migrations/20270102000600_require_state_and_courier_licence_evidence_in_readiness.sql",root),"utf8");
+const tenChecks=fs.readFileSync(new URL("supabase/migrations/20270102000700_require_all_ten_service_area_compliance_checks.sql",root),"utf8");
 const firstWave=fs.readFileSync(new URL("docs/FIRST_WAVE_MARKET_ACTIVATION_CHECKLIST.md",root),"utf8");
 for(const [state,city] of [["Ekiti","Ado-Ekiti"],["Lagos","Lagos"],["Ogun","Abeokuta"],["Ondo","Akure"],["Osun","Osogbo"],["Oyo","Ibadan"],["Federal Capital Territory","Abuja"]]) {
   assert.ok(expandedMarkets.includes("('"+state+"'::text,'"+city+"'::text)"),"missing first-wave market "+state);
@@ -134,6 +135,12 @@ assert.match(licenceEvidence,/state_transport_operator_approval/);
 assert.match(licenceEvidence,/nipost_courier_license/);
 assert.match(licenceEvidence,/p_service_mode='motorcycle_parcel'/);
 assert.match(licenceEvidence,/REVOKE ALL ON FUNCTION private\.timovo_service_area_compliance_snapshot/);
+assert.match(tenChecks,/All ten compliance checks are required/);
+assert.match(tenChecks,/state_transport_operator_approval/);
+assert.match(tenChecks,/nipost_courier_license/);
+assert.match(tenChecks,/v_key NOT IN \('legal_authority','local_permits'\)/);
+assert.match(html,/state transport operator \/ e-hailing approval/);
+assert.match(html,/NIPOST CLRD courier \/ logistics operator licence/);
 for(const state of ["Ekiti","Lagos","Ogun","Ondo","Osun","Oyo","Abuja FCT"]) assert.ok(firstWave.includes(state),"first-wave checklist missing "+state);
 assert.match(firstWave,/No city or service mode is activated by inclusion in the first-wave scope/);
 assert.match(firstWave,/Regional licence as permission to operate within one geopolitical zone/);
