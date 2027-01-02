@@ -56,3 +56,14 @@ Source: https://von.gov.ng/fcta-reaffirms-traffic-enforcement-warns-illegal-oper
 - Obtain the full Osun 2026 Law and official enrolment/levy rules, including treatment of app-based and non-park operators.
 - Obtain current FCTA/AIITIS permit categories and official requirements for digital platforms and courier riders.
 - Continue the same primary-source verification for the remaining states; this addendum does not close the nationwide research programme.
+
+
+## Osun — clarification from the current official enrolment notice
+
+The current Osun State Government notice explicitly lists **ride-hailing and other digital transport operators** among the covered commercial transport categories, alongside taxis/cars, motorcycles, tricycles and goods vehicles. It says operators and vehicles must enrol through approved online or physical channels; it publishes separate driver and vehicle portals; and it refers to a statutory transitional period before sanctions for operating without permits. A separate December 9 government statement reported that the daily operational levy applies only to days of verified commercial operation, and that vehicles classified as non-operating or exempt under approved rules are not charged for those days. The December 24 directive says electronic payment follows completion of enrolment. This clarifies that the earlier open question about whether app-based services are covered is answered at category level: ride-hailing/digital transport is expressly included.
+
+**TIMOVO control update:** treat Osun ride-hailing cars and motorcycle parcel/logistics operations as within the enrolment scope unless the Ministry confirms a specific exemption. Add operator and vehicle enrolment evidence to the Osun launch gate. Do not calculate or collect daily levy automatically until the government publishes the applicable levy schedule, operational-day verification rule and approved payment method for TIMOVO's model. Confirm the transitional-period dates, documentation checklist and treatment of parcel courier operators with the Ministry.
+
+Official notice: https://www.osunstate.gov.ng/news/  
+December 24 directive: https://www.osunstate.gov.ng/2026/12/governor-adeleke-directs-immediate-commencement-of-electronic-enrolment-of-commercial-transport-operators-and-vehicles-across-osun-state/  
+December 9 coverage of the official statement and verified-operation-day levy rule: https://punchng.com/adeleke-orders-compulsory-registration-of-commercial-transport-operators-warns-troublemakers/
