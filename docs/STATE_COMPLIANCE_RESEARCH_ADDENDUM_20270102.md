@@ -186,3 +186,35 @@ Sources:
 - Federal Ministry of Information and National Orientation, 24 June 2026, Abia government briefing on motorcycle restrictions and courier conditions: https://fmino.gov.ng/abia-strengthens-security-architecture-with-okada-restrictions-citizens-engagement-centre-and-statewide-digital-connectivity-drive/
 - Abia State Government Services Portal, Vehicle & Transport services and permit classifications: https://services.abiastate.gov.ng/services/transport
 - Abia State Ministry of Transportation, official core business process document: https://abiastate.gov.ng/wp-content/uploads/2024/12/Abia-State-Ministry-Of-Transportation-%E2%80%93-Core-Business-Process-.pdf
+
+
+## Bayelsa — Ministry-issued delivery motorcycle permits and MOT security numbers
+
+The Bayelsa State Ministry of Transportation's Department of Land Transport states that it issues motorcycle permits and MOT security numbers and specifically describes its motorcycle-permit function as regulating delivery motorcycle operations, ensuring rider training and compliance with safety regulations. The department also oversees a driving academy working with FRSC and VIO. This is direct evidence that delivery motorcycles are a regulated category in Bayelsa and that the Ministry is the primary contact for the permit process.
+
+The Ministry's official contact page identifies its office at the Government Secretariat, Yenagoa, telephone +234 806 873 4449 and email info@mot.bayelsastate.gov.ng. A separate October 2024 Ministry directive designates Ekeki Park for intra-state/intra-city commercial transport and Igbogene terminal for inter-state commercial transport. The park/terminal directive is relevant to conventional commercial transport operations but does not by itself prove that app-based door-to-door rides or parcel pickups must use a park.
+
+**Evidence status:** motorcycle permits for delivery operations and MOT security numbers are expressly listed on the current Ministry website (last updated 27 October 2026). The published page does not specify the application form, fee, validity period, exact rider training, vehicle conditions, delivery route limits or whether a separate company permit is required. The park/terminal allocation is an official directive for commercial transporters; its applicability to TIMOVO's digital booking and courier model needs written confirmation.
+
+**TIMOVO control:** motorcycle parcel delivery in Bayelsa remains OFF until each rider/vehicle has the current Ministry motorcycle permit and MOT security number and the Ministry confirms the required training and safety evidence. Capture permit number, MOT number, issuing office, rider/vehicle linkage, issue/expiry dates and verification result. Obtain written confirmation whether TIMOVO itself needs an operator permit and whether door-to-door app-based rides/deliveries are subject to the Ekeki/Igbogene park allocation. Do not invent fees or require park loading unless the Ministry confirms it applies.
+
+Sources:
+- Bayelsa State Ministry of Transport, Department of Land Transport (updated 27 October 2026): https://mot.bayelsastate.gov.ng/land-transport-2/
+- Bayelsa State Ministry of Transport contact: https://mot.bayelsastate.gov.ng/contact/
+- Bayelsa Ministry directive on Ekeki and Igbogene commercial transport terminals (11 October 2024): https://mot.bayelsastate.gov.ng/2024/10/11/the-impact-of-technology-on-delivery-services/
+
+
+## Kogi — Bunu District motorcycle ban is a defined corridor restriction
+
+The Kogi State Government's official 13 June 2026 notice confirms an immediate ban on commercial motorcycles in designated hinterland corridors of Bunu District, Kabba/Bunu LGA. It names the Idoyi Bunu–Illah Bunu–Iluke Bunu–Kiri corridor; the Iluke Bunu–Odai Bunu–Igbo Bunu–Ilogun Bunu–Olle Bunu–Ayede Bunu–Oke-Ofin Bunu–Edumo Bunu axis; the Ayede Bunu–Aherin–Eshi–Ighun Bunu corridor; and other routes within the Bunu hinterlands. The notice also directs a clampdown on unregistered vehicles and motorcycles. The state subsequently reiterated the Bunu restriction in its 2 July 2026 security protocol.
+
+This is a location-specific security restriction, not evidence of a statewide commercial motorcycle ban. The notice does not expressly distinguish passenger-carrying motorcycles from parcel-only courier motorcycles, so TIMOVO must not assume that a delivery-only purpose creates an exemption.
+
+**Evidence status:** restriction geography and state clampdown on unregistered vehicles are confirmed by the Kogi State Government. The duration is stated as continuing until further notice in the July security protocol. The treatment of non-passenger courier delivery within the affected corridors remains unconfirmed.
+
+**TIMOVO control:** geofence commercial motorcycle passenger rides and motorcycle parcel delivery OFF across the named Bunu hinterland corridors until the state confirms any permitted exception in writing. Do not disable all Kogi motorcycle operations by default. Require current vehicle/rider registration evidence throughout Kogi and confirm the state-specific commercial permit process before activation. Cars remain subject to ordinary road/security controls and must not be treated as automatically prohibited by the motorcycle order.
+
+Sources:
+- Kogi State Government, 13 June 2026: https://kogistate.gov.ng/kogi-government-bans-okada-operations-in-bunu-hinterlands-restricts-night-travel-and-fuel-sales-to-combat-insecurity/
+- Kogi State Ministry of Information and Communications, 2 July 2026 security protocol: https://kogistate.gov.ng/kogi-state-security-protocol/
+- Federal Ministry of Information and National Orientation report of the state announcement: https://fmino.gov.ng/kogi-government-bans-okada-operations-in-bunu-hinterlands-bans-night-travel-on-state-roads-after-7pm-shuts-markets-and-restricts-fuel-sales-to-cut-off-bandits-supply-network/
