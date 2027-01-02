@@ -355,3 +355,30 @@ Official source:
 - Kaduna State Traffic Law Enforcement Authority official website: https://kastlea.kdsg.gov.ng/
 - KASTLEA Law, 2017 official state PDF: https://kdsg.gov.ng/wp-content/uploads/wpfd/preview_files/Law-to-Establish-The-kaduna-State-Traffic-Laws-Enforcement-Authority-KASTLEA-2017-NO-7-2017%285ab120054eaa6aa30c427d0d195dfcd5%29.pdf
 - Kaduna State Transport Regulatory Authority Law, 2017: https://kdsg.gov.ng/download/2941/laws/21671/2017_lawviii_transport-regulatory-authority-kadstra
+
+
+## Imo State — Owerri motorcycle restrictions, vehicle services and transport permits
+
+**Evidence level:** official state laws and government service documents, with the latest 2025 Owerri restriction notice reported by local media; current route schedule and app-based service scope require Ministry confirmation.
+
+- Imo State's 2025 government notice renewed enforcement of the existing commercial Okada ban within Owerri Municipal City and specifically named restricted corridors including Douglas Road, Wetheral Road, Bank Road, IMSU Junction, Orji Flyover, Amakohia Market, Akwakuma Roundabout and Alaba Market Junction to Naze Polytechnic Roundabout. Reported enforcement included impoundment and prosecution. This is a defined Owerri restriction, not proof of a statewide motorcycle ban. Treat the named roads and Owerri Municipal City as prohibited for motorcycle passenger rides and parcel delivery until the Ministry confirms whether parcel-only/app dispatch has an exemption.
+- Imo State's official Ministry of Transport service document describes a motor-park operational permit under the Environmental Transformation Commission Law No. 3 of 2008, with application to the Commissioner for Transport and separate published fees for luxury bus parks and car parks. This is a permit for operating a motor park; do not misapply it as a blanket licence for a digital ride-hailing platform or ordinary door-to-door pickup.
+- The Ministry also publishes a service document concerning advance communication of changes in fees for permits including unpainted taxi companies/services, drivers' licences, motor-park operational licences and truck waivers. It identifies the Ministry of Transport at the State Secretariat, Port Harcourt Road, Owerri and a customer-care contact. Obtain the current fee notice and confirm whether app-based ride-hailing cars fall within the unpainted taxi category.
+- The official Imo State Internal Revenue Service motor-vehicle portal provides vehicle registration, renewal, verification, driver's licence information and number-plate services. The Imo State Traffic Management Law, 2011 establishes the state traffic management authority.
+- A 2023 state budget document records government plans for biometric registration of motorcycles and tricycles; this is not sufficient proof that the programme is currently operational or that every LGA uses the same procedure.
+
+**TIMOVO launch controls**
+1. Geofence motorcycle passenger rides and parcel delivery out of Owerri Municipal City and the named restricted corridors until a current written Ministry/Police determination expressly permits a relevant service.
+2. Do not apply the Owerri restriction statewide. Obtain a current state/LGA map and written motorcycle/courier rules for every proposed service area outside Owerri.
+3. For car rides, obtain a written determination on app-based ride-hailing versus unpainted taxi permit classification, vehicle appearance/marking, commercial registration and any operator/platform approval.
+4. Use the official IIRS channels for vehicle registration, renewal and verification; confirm the appropriate inspection and roadworthiness certificate process and renewal intervals with the responsible authority.
+5. Obtain a motor-park permit only if TIMOVO actually operates a physical motor park; do not require one merely because a driver accepts app bookings.
+6. Verify current official fees and payment channels before collecting or paying any state levy. Do not hardcode historical amounts.
+
+**Sources**
+- Imo State Government Ministry of Transport, motor-park operational permit procedure: https://www.investinimo.com/downloads/mda_services/MINISTRY%20OF%20TRANSPORT%20Motor%20Park%20operational%20permit.pdf
+- Imo State Government, advance communication of Ministry of Transport fee changes: https://investinimo.com/Mandatory%20Advance%20communication%20of%20changes%20in%20fees%20for%20processes%20under%20Ministry%20of%20Transport.pdf
+- Imo State Internal Revenue Service, motor-vehicle services: https://iirs.im.gov.ng/moto-vehicle
+- Imo State Traffic Management Law, 2011: https://isipa.im.gov.ng/IMSG_Law_14%282011%29-Traffic_Management_Law.pdf
+- Reported 12 November 2025 Imo Government renewed enforcement notice and named Owerri restrictions: https://www.watchdogng.com/2025/11/imo-govt-began-renewed-enforcement-of-ban-on-okada-operations-commercial-buses-illegal-parking-street-trading-in-capital-city/
+- Imo State 2023 budget document describing planned biometric registration: https://axxpoint.imostate.gov.ng/pdf/IMSG_2023_Consolidated_Budget_Draft.pdf?ver=001
