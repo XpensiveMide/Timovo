@@ -23,7 +23,7 @@ Do not rewrite the historical migration or copy the archived production SQL over
 
 ## Remaining source review
 
-After documenting Reviews 1–3, 19 token-different pairs remain unreviewed for manual semantic/dependency review. Review 3 is documented but its product-intent decision remains open, so it is not counted as a resolved source pair. The 79 token-equivalent pairs are not thereby certified as semantically identical by PostgreSQL; the comparison is lexical normalization, not a PostgreSQL semantic parser. The 119 recovered historical SQL sources and 31 duplicate-version files remain baseline-present and excluded from individual forward replay.
+After documenting Reviews 1–9, 12 token-different pairs remain unreviewed for manual semantic/dependency review. Review 3 is documented but its product-intent decision remains open, so it is not counted as a resolved source pair. The 79 token-equivalent pairs are not thereby certified as semantically identical by PostgreSQL; the comparison is lexical normalization, not a PostgreSQL semantic parser. The 119 recovered historical SQL sources and 31 duplicate-version files remain baseline-present and excluded from individual forward replay.
 
 ## Current replay boundary
 
@@ -173,3 +173,24 @@ Keep the malformed historical branch file out of all executable replay sets. Do 
 ### Decision
 
 Retain the one-successful-charge guard as a deliberate conservative payout-safety control; do not relax it by counting only unrefunded attempts without a separately approved duplicate-charge/refund policy and tests. Keep the redundant commission predicate as harmless defense-in-depth, while recognizing the quote table's constraints are the primary invariant. Ensure the admin payout workflow can identify and manually reconcile held bookings so legitimate replacement-payment cases are not silently lost. Preserve baseline-present exclusion; do not replay this migration against current production. No production mutation or payout action was performed.
+
+
+## Review 9 — legacy driver-offer notification trigger superseded by transactional event trigger
+
+**Production registry version:** `20261214075301`  
+**Branch migration:** `20261215170000_notify_driver_offer_negotiation_changes.sql`  
+**Branch replacement:** `20261215170000_add_transactional_dispatch_offer_notifications.sql`  
+**Review status:** HISTORICAL TRIGGER REPLACEMENT; FINAL EVENT TRIGGER IS THE ACTIVE SEQUENCE TARGET  
+**Production mutation:** none
+
+### Findings
+
+- The archived production source for registry version `20261214075301` creates `public.notify_driver_offer_changes()` and trigger `trg_notify_driver_offer_changes`. It emits generic driver-offer and negotiation notifications, and uses `auth.uid() = new.driver_id` to distinguish one accepted-offer path.
+- The branch file at the matching timestamp does not preserve that old trigger. It redefines the legacy function, explicitly drops `trg_notify_driver_offer_changes`, and states that the transactional dispatch notification trigger is the single source of truth.
+- The branch sibling migration creates `public.notify_dispatch_offer_events()` and `trg_notify_dispatch_offer_events`, with notifications based on the newer event model and actor identity. It is therefore not a simple rename of the old trigger: notification types, text, event conditions and accepted-offer actor classification differ.
+- The production archive also contains a later registry source, `20261214075604_notify_driver_when_passenger_declines_revised_fare`, which defines the newer `notify_dispatch_offer_events` function. The current production trigger name was independently recorded in the prior source review as `trg_notify_dispatch_offer_events`.
+- The branch's drop of the legacy trigger must be interpreted together with the sibling/newer event-trigger migration and subsequent sequence, not as a standalone removal of all driver-offer notifications. Replaying only the legacy source or only the drop migration would produce the wrong notification architecture.
+
+### Decision
+
+Treat the legacy trigger as superseded. Preserve the branch sequence that removes `trg_notify_driver_offer_changes` and installs/maintains the transactional `trg_notify_dispatch_offer_events` path. Do not recreate the legacy trigger, replay either duplicate-prefix historical file independently, or infer that the two notification functions are behaviorally identical. Current-baseline replay must continue to exclude the baseline-present migration. No production change is justified by this source comparison alone.
