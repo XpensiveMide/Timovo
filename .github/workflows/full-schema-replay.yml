@@ -789,6 +789,10 @@ jobs:
           $check$;
           SQL
 
+      - name: Test seven-market state and NIPOST regulatory readiness gates
+        if: steps.source.outputs.available == 'true'
+        run: psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/first_wave_regulatory_gates_test.sql
+
       - name: Validate held financial direct-read migration in rollback-only schema replay
         if: steps.source.outputs.available == 'true'
         shell: bash
