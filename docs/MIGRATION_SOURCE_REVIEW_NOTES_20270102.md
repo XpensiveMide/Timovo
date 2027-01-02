@@ -23,7 +23,7 @@ Do not rewrite the historical migration or copy the archived production SQL over
 
 ## Remaining source review
 
-After documenting Reviews 1–13, 8 token-different pairs remain not yet examined for manual semantic/dependency review. Review 3 is a documented discrepancy but its product-intent decision remains open; counting that unresolved decision, 9 of the 21 differing pairs still need a final disposition. The 79 token-equivalent pairs are not thereby certified as semantically identical by PostgreSQL; the comparison is lexical normalization, not a PostgreSQL semantic parser. The 119 recovered historical SQL sources and 31 duplicate-version files remain baseline-present and excluded from individual forward replay.
+After documenting Reviews 1–14, 7 token-different pairs remain not yet examined for manual semantic/dependency review. Review 3 is a documented discrepancy but its product-intent decision remains open; counting that unresolved decision, 8 of the 21 differing pairs still need a final disposition. The 79 token-equivalent pairs are not thereby certified as semantically identical by PostgreSQL; the comparison is lexical normalization, not a PostgreSQL semantic parser. The 119 recovered historical SQL sources and 31 duplicate-version files remain baseline-present and excluded from individual forward replay.
 
 ## Current replay boundary
 
@@ -278,3 +278,24 @@ Retain the branch correction and its generated-column regression test. Do not re
 ### Decision
 
 Retain the explicit `42501` authorization SQLSTATE. No client compatibility change is required based on the inspected caller. The migration is baseline-present and must not be replayed independently over current production. No production change was made.
+
+
+## Review 14 — temporary direct-write privilege expansion in driver-protection ledger
+
+**Production registry version:** `20261223014423`  
+**Branch migration:** `20261223023000_driver_cancellation_protection_review_ledger.sql`  
+**Follow-on hardening:** `20261223025500_admin_mfa_driver_protection_review_workflow.sql`, `20261223032000_require_admin_mfa_for_driver_protection_reviews.sql`, and `20261231230000_reconcile_driver_cancellation_mfa_and_actor_role.sql`  
+**Review status:** INTERMEDIATE PRIVILEGE EXPANSION; FINAL SEQUENCE RESTORES MFA/ACTIVE-SESSION CONTROL  
+**Production mutation:** none
+
+### Findings
+
+- The exact archived production source grants authenticated users `SELECT` on `public.driver_cancellation_reviews`; it does not grant direct `INSERT`, `UPDATE` or `DELETE`. It creates an `admin_manage_cancellation_reviews` permissive `FOR ALL` policy scoped to rows whose admin identity exists in `public.admin_users`, but that policy alone cannot confer table privileges that the role does not hold.
+- The matching branch migration instead grants authenticated users `SELECT, INSERT, UPDATE, DELETE` and creates the same admin `FOR ALL` policy without an active-session or AAL2 condition. During this intermediate migration state, an authenticated admin can therefore write directly through the policy without the later MFA/session-gated RPC workflow. This is a real privilege expansion relative to the archived production source, not just a statement-grouping difference.
+- The next branch migration `20261223025500` revokes authenticated `INSERT, UPDATE, DELETE`, drops the direct admin-write policies, and installs cancellation-review list/review RPCs that require an active TIMOVO session, an admin row and AAL2. It deliberately does not yet install the payment-dispute review RPC; that arrives in `20261223030000`. The accompanying `scripts/test_admin_driver_protection.mjs` asserts this intermediate no-direct-write gap for payment disputes and the MFA-gated replacement.
+- Later migration `20261223032000` restores admin row policies with AAL2 checks; the later uniquely versioned reconciliation `20261231230000` replaces them with policies requiring active session, admin identity and AAL2 in both `USING` and `WITH CHECK`. The latter also reconciles the actor-role column and constraint. The final branch policy is therefore more restrictive than the intermediate version and includes the active-session check.
+- The branch's test contract checks that authenticated direct DML remains revoked, admin write paths use MFA RPCs, and the later policies include both active-session and AAL2 predicates. The test is source-contract coverage; it does not by itself prove every migration boundary was atomically applied in production.
+
+### Decision
+
+Retain the final branch architecture: no authenticated direct DML on either driver-protection table; administrator review through active-session/AAL2-gated RPCs and policies. Treat `20261223023000` only as an intermediate historical step in its complete ordered sequence. Do not apply it alone, cherry-pick it without `20261223025500`, or replay the archived production version over the current baseline. Before any future deployment, keep the sequence and regression test together and verify the migration runner's transaction/failure behavior so a partially applied sequence cannot leave the temporary direct-write grant exposed. No production change was made.
