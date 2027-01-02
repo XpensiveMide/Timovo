@@ -411,3 +411,27 @@ Official source:
 - Enugu courier operator licensing/branding/waybill directive, 1 November 2023: https://www.thecable.ng/enugu-to-ban-unregistered-logistics-providers-by-december-1/
 - Ministry-attributed metropolitan motorcycle restriction and authorised logistics exception, 9 April 2026 (secondary publication; obtain signed primary circular): https://refmediagist.com/2026/04/09/enugu-metro-reaffirms-motorcycle-ban-urges-riders-to-comply-for-safer-roads/
 - Commissioner confirmation of 2012 prohibition in Enugu North, Enugu South and Enugu East, 19 October 2023: https://www.pulse.ng/story/ban-on-motorcycles-in-enugu-still-effective-commissioner-2024072619161454523
+
+
+## Bauchi State — commercial motorcycle restriction and 2026 operating-hours report
+
+**Evidence level:** BAROTA's 2021 public statement and a 2026 Bauchi Radio Corporation programme report are available through secondary publications. The signed state instruments and current Ministry/BAROTA implementation circular have not yet been located. FRSC's approved-centre directory independently lists a vehicle-inspection centre at BIR Office, Jos Road, Bauchi.
+
+- In May 2021, reporting on a BAROTA chairman briefing stated that commercial motorcycle operations remained banned statewide under a state measure introduced in 2020. This is an important historical lead, but it does not prove the ban remained unchanged after subsequent policy decisions.
+- A 16 April 2026 report attributed to a Bauchi Radio Corporation special programme says a state committee announced commercial motorcycle operating hours of 6:00am–8:00pm, effective 17 April 2026. The same report describes NIN-based rider registration, one guarantor per rider, a body code and reflective jacket, with registration through BAROTA and zonal VIO offices. This appears inconsistent with the 2021 blanket-ban reporting and may represent a policy change or a geographically limited relaxation; the signed directive and exact coverage remain unverified.
+- A September 2025 report on rider protests records enforcement disputes over missing registration plates, body numbers and valid rider licences. It is corroborative context only, not a substitute for the applicable law or official checklist.
+- FRSC's official National Vehicle Inspection Service approved-centre directory lists Bauchi at BIR Office, Jos Road, Bauchi. This confirms a designated inspection location, not the precise inspection interval, commercial permit category or fee for TIMOVO vehicles.
+- No reliable primary-source determination was found for app-based car ride-hailing classification, hackney permits, motorcycle parcel-only courier exemptions, operator licensing, or current fees/renewal cycles.
+
+**TIMOVO launch controls**
+1. Keep motorcycle passenger rides and parcel delivery OFF in Bauchi until BAROTA/Ministry supplies the current signed legal instrument and confirms whether the 2026 time window superseded or amended the 2020 ban.
+2. If the 2026 directive is confirmed, implement the exact permitted operating hours and obtain written clarification whether parcel-only delivery is covered, whether it has a separate permit, and whether the same route/geographic limits apply.
+3. Confirm and document the rider/vehicle registration process, NIN, guarantor, body-code and reflective-jacket requirements, vehicle inspection interval, commercial insurance and official fee/renewal schedule.
+4. Obtain a separate written classification for TIMOVO car rides (app-based e-hailing versus taxi/hackney/operator rules); do not infer motorcycle restrictions govern cars.
+5. Record BAROTA as the traffic-enforcement contact lead, but verify its current name, mandate, office and application channel directly before submitting documents or paying fees.
+
+**Sources**
+- BAROTA 2021 statement reporting statewide commercial motorcycle ban: https://guardian.ng/news/bauchi-traffic-agency-commences-ban-on-okada/ (secondary report, 12 May 2021).
+- 2026 report of the 6am–8pm commercial motorcycle hours and registration measures: https://fombinafmyola.com.ng/commercial-motor-cycle-riders-in-bauchi-are-to-operate-between-600am-800pm-now/ (secondary report, 16 April 2026; signed directive not located).
+- 2025 rider protest report mentioning enforcement over registration plates, body numbers and rider licences: https://tribuneonlineng.com/commercial-motorcyclists-protest-seizure-over-licensing-issues-in-bauchi/ (secondary report, 20 September 2025).
+- FRSC National Vehicle Inspection Service approved-centre directory: https://nvis.frsc.gov.ng/Home/approvecenter (lists BIR Office, Jos Road, Bauchi).
