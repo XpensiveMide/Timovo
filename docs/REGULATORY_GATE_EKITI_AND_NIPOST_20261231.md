@@ -8,11 +8,11 @@ NIPOST's Courier & Logistics Regulatory Department (CLRD) states that individual
 
 **Important distinction for TIMOVO:** the CLRD describes the Special SME category as limited to businesses delivering their *own customers' goods* using no more than five motorcycles. It explicitly says this category does not authorize courier/logistics services to third parties for a fee. TIMOVO's proposed marketplace parcel service would connect customers with delivery riders for third-party deliveries. We must not assume the ₦250,000 Special SME licence is appropriate.
 
-Because the proposed first markets (Ekiti and Ondo, and potentially Lagos) are within the South-West geopolitical zone, the CLRD's published Regional category may be the relevant category if TIMOVO is itself considered the courier/logistics operator. The CLRD currently publishes a ₦2,000,000 Regional licence fee; its published National category is ₦3,000,000. However, TIMOVO's platform/intermediary model and independent rider arrangements need a written CLRD determination before selecting or paying for a category.
+The current first-wave scope is Ekiti, Lagos, Ogun, Ondo, Osun and Oyo (all in the South-West), plus Abuja FCT (North-Central). The CLRD's published Regional category is geographically aligned to the six South-West states, subject to written confirmation of TIMOVO's marketplace model. Abuja is outside that zone; the published National category covers all states and requires offices/infrastructure in at least six states, one in each geopolitical zone. Do not assume two Regional licences can replace National or that a State/Special SME licence covers third-party deliveries for a fee. CLRD must confirm the correct category and total requirements in writing before any payment.
 
 **Required pre-application action (no fee paid):**
 1. Obtain the final CAC certificate and ensure the company's objects expressly cover courier/logistics if TIMOVO will operate the parcel service. CAC registration is a stated CLRD prerequisite.
-2. Send CLRD a written description of the TIMOVO marketplace model: TIMOVO matches third-party senders/recipients with independent verified motorcycle riders, controls booking/payment/tracking/support, and initially intends to operate in Ekiti and Ondo (with Lagos potentially later).
+2. Send CLRD a written description of the TIMOVO marketplace model: TIMOVO matches third-party senders/recipients with independent verified motorcycle riders, controls booking/payment/tracking/support, and initially intends to operate in Ekiti, Lagos, Ogun, Ondo, Osun and Oyo, plus Abuja FCT.
 3. Ask CLRD to confirm in writing whether TIMOVO is the licensed operator, which category applies, whether the Regional category covers the intended states, and what licence/insurance/office/capital requirements apply to this exact model.
 4. Do not activate motorcycle parcel bookings or collect parcel-delivery payments until the required licence is issued and all state, rider, insurance and operational gates are verified.
 
@@ -130,9 +130,13 @@ The upload form requires a future expiry date and refuses this Ekiti-specific do
 Migration: `20261231280000_require_ekiti_vehicle_inspection_certificate.sql`. PostgreSQL regression scenarios cover missing/pending/current/expired evidence, non-Ekiti exemption, and administrator rejection. This is development-branch code only and has not been applied to production. Confirm the current Ekiti VIO certificate process, renewal period, issuing authority and acceptable evidence before approving any real applicant.
 
 
+## Scope update — 2 January 2027
+
+TIMOVO's initial rollout planning now covers all six Yoruba-majority South-West states — Ekiti, Lagos, Ogun, Ondo, Osun and Oyo — plus Abuja FCT. The older Ekiti/Ondo/Lagos examples below are retained as historical research context; the new first-wave checklist and nationwide register govern the current seven-market scope. No city or service is activated by this scope update.
+
 ## 10. Motorcycle-parcel market approval cannot waive legal authority or local permits
 
-The development branch now hard-blocks a privileged administrator from marking either legal_authority or local_permits as not_required for the motorcycle_parcel service mode. These two checks must be explicitly approved with a documented basis before the service-area record can be saved as compliant. The existing requirements for all eight checks, current insurance/roadworthiness expiry, active administrator session, AAL2 and audit history remain in force.
+The development branch now hard-blocks a privileged administrator from marking either legal_authority or local_permits as not_required for the motorcycle_parcel service mode. These two checks must be explicitly approved with a documented basis before the service-area record can be saved as compliant. The current requirements for all ten checks, verified source documents, current insurance/roadworthiness and licence expiry, active administrator session, AAL2 and audit history remain in force.
 
 This is a software safeguard, not a licence or regulatory determination. TIMOVO still needs written CLRD classification for its marketplace model and confirmation of the applicable state permits. The workflow cannot mark a city ready merely because a reviewer has written a note; genuine source evidence and authorized human review are still required.
 
