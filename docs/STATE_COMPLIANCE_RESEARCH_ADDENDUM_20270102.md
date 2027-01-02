@@ -896,3 +896,29 @@ Official source:
 **Sources**
 - Daily Post, July 8, 2026, quoting Taraba Police Command that the Jalingo ban remains in force: https://dailypost.ng/2026/07/08/fresh-security-concerns-as-armed-robbery-surges-in-taraba-capital/
 - Channels Television, January 22, 2024, State Government motorcycle ban in Jalingo and tricycle operating hours: https://www.channelstv.com/2024/01/22/taraba-govt-bans-motorcycle-in-jalingo-restricts-use-of-tricycle/
+
+
+## NIPOST CLRD — licence category decision for TIMOVO's phased geography
+
+**Current published CLRD schedule reviewed 2 January 2027:** CLRD's official SLA currently lists a new National courier/logistics licence at ₦3,000,000 and annual renewal at ₦627,500; a Regional licence at ₦2,000,000 and annual renewal at ₦440,000; and a State/Special SME licence at ₦250,000 and annual renewal at ₦102,500. The official application procedure separately lists a non-refundable ₦20,000 application fee paid through TSA Remita. CLRD says complete applications are processed within 30 days, subject to inspection and review. These are the published figures at the time of review, not a payment instruction; obtain a written invoice/confirmation before budgeting or paying.
+
+- **Special SME is not the safe default for TIMOVO:** CLRD's current category page says this is for a business whose primary trade is not courier/logistics and which delivers its own goods to its own customers with no more than five motorcycles, in one state only. It expressly does not authorise third-party courier/logistics services for a fee. TIMOVO's intended customer-to-rider third-party parcel service should not be put under this category merely because the first fleet is small.
+- **South-West initial markets:** Ekiti, Lagos and Ondo are all in the South-West geopolitical zone. If TIMOVO's first parcel-delivery launch is genuinely restricted to those states, the published Regional licence is a plausible category to ask CLRD to confirm in writing. The current published Regional fee is ₦2,000,000 plus the separately listed ₦20,000 application fee; annual renewal is listed as ₦440,000. A Regional licence is restricted to its geopolitical zone and requires a verifiable operational office within that zone.
+- **FCT/Abuja expansion:** FCT is in the North-Central geopolitical zone, outside the South-West. The CLRD category page describes a Regional licence as restricted to one geopolitical zone. It does not explain whether two separate Regional licences can be held together by one platform or whether cross-zone operations require a National licence. Do not assume either answer. Obtain CLRD's written decision before including FCT in the same paid courier launch scope.
+- **National licence:** CLRD publishes ₦3,000,000 new and ₦627,500 annual renewal. Its category page says National operators must maintain operational offices, secured infrastructure and warehouses in at least six states, with at least one in each of the six geopolitical zones. This is not simply a fee upgrade; it is a substantial infrastructure and evidence requirement.
+- **Application readiness:** The official application procedure lists Form A, CAC incorporation certificate with relevant courier/logistics business object, verifiable office/warehouse leasehold, business plan, goods-in-transit insurance, minimum share capital or acceptable bond, sample waybills/receipts/labels/packaging, directors' non-conviction affidavits and other conditional company records. CLRD schedules a mandatory premises inspection before grant. Confirm conditional documents and minimum capital/bond directly with CLRD for a newly incorporated company.
+- **CAC dependency:** Do not submit a licence application as though TIMOVO is already incorporated until CAC has approved the queried company application and issued the certificate. Ensure the final approved company objects expressly cover courier/logistics before paying a non-refundable application fee.
+- **No payment now:** Given TIMOVO's constrained launch budget, keep paid third-party parcel dispatch disabled until CAC status, the correct CLRD category, regional scope, required premises/infrastructure, insurance and fees are confirmed. Do not pay the National fee just because TIMOVO's long-term ambition is nationwide; a phased regional licence may be more proportionate if CLRD confirms the model and the launch geography.
+
+**Official written clarification to request from CLRD**
+1. Does TIMOVO's platform model—connecting independent senders with independent riders and charging/collecting for third-party parcel delivery—require TIMOVO itself to hold the Regional licence, or must each contracted delivery operator hold a licence as well?
+2. Can TIMOVO operate under separate Regional licences in South-West and North-Central, or does operation across two zones require a National licence?
+3. What is the minimum office/warehouse, goods-in-transit insurance, share-capital/bond and inspection requirement for the confirmed category?
+4. Does the current approved CAC object wording satisfy the CLRD courier/logistics requirement?
+5. What are the current official payment references, fee schedule, renewal dates and written scope conditions?
+
+**Sources**
+- NIPOST CLRD, official service-level agreement and published category fees: https://clrd.nipost.gov.ng/sla
+- NIPOST CLRD, official licence categories, scope, office requirements and Special SME limitation: https://clrd.nipost.gov.ng/license-categories
+- NIPOST CLRD, official application procedure, ₦20,000 application fee, documents and inspection process: https://clrd.nipost.gov.ng/license-application
+- NIPOST Courier and Logistics Services (Operations) Regulations 2020: https://nipost.gov.ng/wp-content/uploads/2025/08/CLRD-REGULATION-2020.pdf
