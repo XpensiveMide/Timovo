@@ -125,3 +125,19 @@ Confirmed controls:
 No identity files, licence numbers, plate numbers, names or other personal document contents were retrieved. No driver, vehicle, document or storage record was changed.
 
 This was a catalogue/definition/RLS review, not an authenticated adversarial test of signed URL expiry, upload MIME spoofing, file-content validation or cross-account access. Those runtime checks remain part of isolated staging acceptance. No new production security gap was confirmed in the inspected driver identity/vehicle document access controls.
+
+
+## 11. Verification-document rejection reason enforcement
+
+The driver and vehicle review UI already asks administrators for a 5–500 character rejection reason. The live database review showed that the document-review RPC/trigger boundary did not consistently enforce that requirement itself; a caller bypassing the UI could attempt a rejection with an empty note.
+
+The feature branch now adds:
+
+- `supabase/migrations/20270102000200_require_reasons_for_verification_document_rejection.sql`
+- The migration installs a private trigger guard on both driver and vehicle verification-document tables.
+- A rejection transition fails closed unless the trimmed reason contains 5–500 characters. The guard applies to direct table updates as well as the review RPC path.
+- `supabase/tests/vehicle_document_review_setup.sql` applies the exact migration in the PostgreSQL fixture.
+- `supabase/tests/vehicle_document_review_test.sql` checks missing and too-short rejection reasons are rejected for both driver and vehicle documents, while a valid reason succeeds.
+- The vehicle-document review workflow path filter and the feature-branch custom schema replay now include the new migration.
+
+The change is branch-only. The PostgreSQL fixture, custom schema replay and broader PR checks are queued/pending on the current code head; no production migration or data change was made.
