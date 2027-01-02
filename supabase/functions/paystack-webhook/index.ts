@@ -77,7 +77,7 @@ Deno.serve(async (req) => {
     p_event_name: eventName,
     p_resource_reference: resourceReference,
     p_payload_sha256: payloadSha256,
-    p_lease_seconds: 120,
+    p_lease_seconds: 300,
   });
   if (claimError) return new Response("Webhook receipt could not be claimed", { status: 503 });
   const claim = Array.isArray(claimRows) ? claimRows[0] : claimRows;
