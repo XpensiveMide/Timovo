@@ -301,3 +301,11 @@ The previous replay attempt failed at this step (run 53246012205); the subsequen
 - The subsequent real local Auth/Storage end-to-end script reached driver fare-offer submission but its synthetic Ekiti car fixture was missing the current approved `ekiti_vehicle_inspection` document required by `vehicle_has_current_documents` for Ekiti-operated vehicles.
 - Updated only the disposable acceptance-test fixture to seed an approved Ekiti VIO certificate with a future expiry, alongside registration and insurance. Production requirements and policy remain unchanged.
 - Correction commit: `7a85b810`. Re-run the full custom schema replay and local Auth/Storage acceptance workflow before considering the test complete. No production changes.
+
+
+## Synthetic service-area evidence fixture — 2 January 2027
+
+- The full-schema replay now includes the final verified-evidence enforcement introduced by `20261231330000`. The local Auth/Storage acceptance fixture previously marked its synthetic Igbara-Odo car-ride checks approved using notes alone, which is no longer sufficient.
+- Extended only the disposable CI fixture to create synthetic private Storage object metadata and eight distinct verified evidence records, linked by evidence IDs to the synthetic city/service compliance checks. The evidence uses a synthetic issuing authority and reviewer and is explicitly labelled as CI-only, not real-world approval.
+- Fixture commits: `4c60794b` and `da21083d`. The full replay rerun is queued behind the earlier disposable replay attempt; do not mark acceptance passed until it completes.
+- No production storage objects, compliance rows, database settings or deployments were changed.
