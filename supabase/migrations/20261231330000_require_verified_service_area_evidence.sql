@@ -68,6 +68,20 @@ create index if not exists service_area_compliance_evidence_lookup_idx
 on public.service_area_compliance_evidence(service_city_id,service_mode,check_key,review_status,valid_until);
 
 alter table public.service_area_compliance_evidence enable row level security;
+
+-- This table is created after the original single-session migration. Add the
+-- restrictive guard here as well so newly created RLS tables cannot bypass
+-- the one-active-session rule on a from-baseline forward replay.
+drop policy if exists timovo_require_active_auth_session
+  on public.service_area_compliance_evidence;
+create policy timovo_require_active_auth_session
+  on public.service_area_compliance_evidence
+  as restrictive
+  for all
+  to authenticated
+  using ((select private.timovo_session_is_active()))
+  with check ((select private.timovo_session_is_active()));
+
 revoke all on public.service_area_compliance_evidence from public,anon,authenticated;
 
 create or replace function public.admin_register_service_area_compliance_evidence(
