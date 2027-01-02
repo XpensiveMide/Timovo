@@ -1,13 +1,11 @@
 \set ON_ERROR_STOP on
 
--- CREATE ROLE cannot run inside a transaction block, so prepare the two
--- Supabase-like API roles before beginning the rollback-only test fixture.
-do $roles$
-begin
-  if not exists(select 1 from pg_roles where rolname='anon') then create role anon nologin; end if;
-  if not exists(select 1 from pg_roles where rolname='authenticated') then create role authenticated nologin; end if;
-end;
-$roles$;
+-- CREATE ROLE cannot run inside a transaction block (including DO),
+-- so use psql's \gexec to create missing Supabase-like API roles first.
+select 'create role anon nologin'
+where not exists (select 1 from pg_roles where rolname='anon')\gexec
+select 'create role authenticated nologin'
+where not exists (select 1 from pg_roles where rolname='authenticated')\gexec
 
 begin;
 create schema if not exists private;
