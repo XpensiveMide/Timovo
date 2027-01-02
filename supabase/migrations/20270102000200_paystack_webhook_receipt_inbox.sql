@@ -1,5 +1,6 @@
 -- Durable, service-role-only Paystack webhook receipt inbox.
 begin;
+create schema if not exists private;
 create table if not exists private.paystack_webhook_events (
  id uuid primary key default gen_random_uuid(),
  idempotency_key text not null unique check(length(idempotency_key) between 16 and 512),
