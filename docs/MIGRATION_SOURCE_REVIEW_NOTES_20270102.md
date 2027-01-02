@@ -51,3 +51,23 @@ The other 20 token-different pairs remain open for manual semantic/dependency re
 ### Decision
 
 Keep the function parameter name aligned with the production registry source. Do not drop/recreate the production function or alter the production database to accommodate the drift. Add a replay assertion for this function signature/parameter name if the existing curated replay does not already execute this migration against the production schema baseline.
+
+
+## Review 3 — Osun selectable service-town source drift
+
+**Production registry version:** `20261210124950_add_osun_towns`  
+**Branch migration:** `202612100007_add_osun_towns.sql`  
+**Review status:** DATA-VALUE DIFFERENCE IDENTIFIED; ADDITIVE RECONCILIATION REQUIRED  
+**Production mutation:** none
+
+### Findings
+
+- The production registry source inserts `Ikire` and `Ile-Ife` as inactive Osun service-city rows.
+- The branch source inserts `Ikirun` and `Ile-Ife` as inactive Osun service-city rows.
+- The only data difference is `Ikire` versus `Ikirun`; both migrations use `ON CONFLICT (city, state, country) DO NOTHING`.
+- This is not a harmless formatting difference. It changes which town is made selectable when the migration is applied to a clean schema.
+- The archived production source is evidence that `Ikire` was the town in the production migration. It does not establish whether the later branch substitution to `Ikirun` was an intentional product decision or a correction to the original town list.
+
+### Decision
+
+Do not overwrite either historical migration and do not delete either town. Reconcile additively in a new forward-only migration after confirming the intended Osun service-town list: preserve the production `Ikire` row, add `Ikirun` as a separate inactive row if it is intended, and retain `Ile-Ife`. All remain inactive until service-area coverage, support and regulatory readiness are approved. This migration is not yet created because the exact product intent for the Ikire/Ikirun distinction has not been confirmed.
