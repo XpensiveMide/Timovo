@@ -16,5 +16,5 @@ assert.match(app,/bookingErrorText\.includes\("TIMOVO is not accepting this serv
 assert.match(app,/Your request was not created\. Please choose an approved service area/);
 assert.match(app,/Refresh My bookings before trying again to avoid creating a duplicate request/);
 assert.ok(fixture.indexOf("do $roles$") < fixture.indexOf("begin;"),"Supabase-like roles must be created before the rollback transaction");
-assert.match(fixture,/\\\\ir \.\.\/migrations\/20270102000100_block_booking_creation_without_service_compliance\.sql/);
+assert.match(fixture,/\\ir \.\.\/migrations\/20270102000100_block_booking_creation_without_service_compliance\.sql/);
 console.log("TIMOVO booking creation service-area compliance contract passed.");
