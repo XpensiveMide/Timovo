@@ -279,3 +279,29 @@ Official source:
 - Gombe State compliance report (September 2025) identifying the five-working-day inspection SLA: https://www.mof.gm.gov.ng/wp-content/uploads/2025/09/GOMBE-STATE-Complaince-Report_September-2025.pdf
 - Secondary reporting on the Police Command's night-time restriction: https://tribuneonlineng.com/police-ban-display-of-dangerous-weapons-restrict-motorcycle-use-in-gombe/
 - Secondary reporting on the Governor's 10 December 2026 warning: https://punchng.com/gombe-threatens-to-ban-commercial-motorcycles-over-reckless-riding/
+
+
+## Delta State — commercial motorcycle law, registration and reported route/time restrictions
+
+**Evidence level:** statutory text reproduced from the Delta State e-Laws portal, plus Ministry statements reported by established media; obtain the current Gazette/official Ministry circular before coding route geofences or relying on fee amounts.
+
+- The Delta State Motorcycle Commercial Uses and Protective Helmets Law (1997), as amended in 2012, recognises commercial motorcycle use subject to the Road Traffic Law. The principal law requires a current motorcycle licence, current motorcycle insurance, registration under the law, a registered rider, official reflective vest and identity card; the 2012 amendment additionally specifies a valid driver's licence for the rider and two protective helmets for rider/passenger. The amendment also makes operations on routes/hours restricted under the Road Traffic Law an offence. The online reproduced text should be checked against the official Gazette and current amendments before treating every procedural detail or historical fee as current.
+- A 1 June 2024 local report describes the Road Traffic (Amendment) Regulations 2024 as imposing a 7 p.m.–6 a.m. commercial motorcycle operating restriction and prohibitions in the Delta State Capital Territory and specified local areas. The report's list of locations is embedded in an image and was not independently verified against the Gazette. Do not invent or manually approximate the restricted-area geofence from this report.
+- The Delta Ministry of Transport was reported in April 2025 to say that profiling/revalidation of commercial motorcycle and tricycle operators is for security, with an apron, ID card and barcode sticker issued to operators; a reported total cost of ₦7,500 is a dated press figure, not a verified current fee schedule.
+- In January 2024, the Commissioner for Transport was reported to identify COMTOA as the only state-recognised body for organising commercial motorcycle/tricycle operators and collecting daily road tax. The report quoted ₦200/day for motorcycles. Treat the association/fee position as dated and seek a current written schedule and official payment channels; do not pay unofficial collectors.
+- The Federal Ministry of Transportation stakeholder directory identifies the Delta State Ministry of Transport, Asaba, as the state transport counterpart.
+
+**TIMOVO launch controls**
+1. Keep motorcycle passenger rides and parcel delivery OFF until the Ministry supplies the current Gazette/certified Road Traffic (Amendment) Regulations, exact restricted roads/LGAs, operating hours and written clarification that app-based parcel-only delivery is permitted under the same or a distinct category.
+2. Require current motorcycle licence/registration, valid insurance, verified rider licence, state-issued registration/ID and reflective vest, and approved helmets for any authorised passenger service. Confirm whether the current profiling/barcode process applies to platform riders and how to verify it.
+3. Do not treat a daily road tax or COMTOA membership as a substitute for state vehicle/rider registration, insurance, roadworthiness or any NIPOST courier licence.
+4. Confirm current official fees, collection channel, renewal period, association role and exemptions directly with the Ministry. No historical fee is hardcoded into TIMOVO.
+5. Obtain written confirmation of the separate state requirements, if any, for app-based car ride-hailing and commercial passenger vehicles; the motorcycle statute does not prove car e-hailing approval.
+
+**Sources**
+- Delta State Motorcycle Commercial Uses and Protective Helmets Law (reproduced text): https://ordinis.ng/law/motorcycle-commercial-uses-and-protective-helmets-law
+- Delta State Motorcycle Commercial Uses and Protective Helmets (Amendment) Law 2012 (reproduced text): https://ordinis.ng/law/motorcycle-commercial-uses-and-protective-helmets-amendment-law-2012
+- Delta Ministry of Transport profiling statement (reported 4 Apr 2025): https://tribuneonlineng.com/delta-govt-condemns-extortion-of-transport-operators/
+- Delta recognised COMTOA / daily road-tax statement (reported 17 Jan 2024): https://tribuneonlineng.com/delta-frowns-on-proliferation-of-motorcycle-tricycle-associations/
+- Reported 2024 restricted hours/areas: https://www.asabametro.com/okada-areas-where-delta-state-government-restricted-operations-of-commercial-motorcycles/
+- Federal Ministry of Transportation stakeholder directory: https://transportation.gov.ng/stakeholders/
