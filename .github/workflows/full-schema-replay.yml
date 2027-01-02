@@ -209,10 +209,12 @@ jobs:
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270102000300_require_reasons_for_verification_document_rejection.sql
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270102000400_expand_first_wave_to_six_yoruba_states_and_fct.sql
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270102000500_add_yoruba_first_wave_city_directory_entries.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270102000600_require_state_and_courier_licence_evidence_in_readiness.sql
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
           DO $first_wave$
           DECLARE
             v_definition text := pg_get_functiondef('public.admin_get_launch_readiness()'::regprocedure);
+            v_compliance_definition text := pg_get_functiondef('private.timovo_service_area_compliance_snapshot(uuid,text)'::regprocedure);
             v_city_count integer;
           BEGIN
             IF position('Ado-Ekiti' in v_definition)=0
@@ -223,6 +225,10 @@ jobs:
                OR position('Osogbo' in v_definition)=0
                OR position('Ibadan' in v_definition)=0 THEN
               RAISE EXCEPTION 'Admin launch readiness does not include all six Yoruba states and Abuja FCT';
+            END IF;
+            IF position('state_transport_operator_approval' in v_compliance_definition)=0
+               OR position('nipost_courier_license' in v_compliance_definition)=0 THEN
+              RAISE EXCEPTION 'Service readiness snapshot is missing state transport or NIPOST licence evidence gates';
             END IF;
             SELECT count(*) INTO v_city_count
             FROM public.service_cities
