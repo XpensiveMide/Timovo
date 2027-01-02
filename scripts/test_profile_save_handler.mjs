@@ -6,7 +6,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const marker = 'document.getElementById("saveProfile").addEventListener("click",async()=>{';
+const marker = 'document.getElementById("saveProfile")?.addEventListener("click",async()=>{';
 const endMarker = '\n});\n\nasync function sendPasswordReset()';
 const start = html.indexOf(marker);
 assert.notEqual(start, -1, "profile-save listener exists");
