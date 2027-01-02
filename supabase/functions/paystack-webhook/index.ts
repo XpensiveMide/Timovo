@@ -60,7 +60,9 @@ Deno.serve(async (req) => {
 
   const eventName = String(event?.event ?? "");
   const data = event?.data ?? {};
-  const digestBytes = new Uint8Array(await crypto.subtle.digest("SHA-256", raw));
+  const digestInput = new ArrayBuffer(raw.byteLength);
+  new Uint8Array(digestInput).set(raw);
+  const digestBytes = new Uint8Array(await crypto.subtle.digest("SHA-256", digestInput));
   const payloadSha256 = Array.from(digestBytes, (b) => b.toString(16).padStart(2, "0")).join("");
   const environment = secretKey.startsWith("sk_live_") ? "live" : "test";
   const identity = buildPaystackWebhookIdentity(environment, eventName, data, payloadSha256);
