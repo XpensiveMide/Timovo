@@ -301,4 +301,4 @@ Deno.serve(async (req) => {
     return new Response("Webhook failure could not be recorded; retry delivery", { status: 503 });
   }
   return response;
-});\n
+});
