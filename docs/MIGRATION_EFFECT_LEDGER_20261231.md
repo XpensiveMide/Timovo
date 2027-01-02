@@ -309,3 +309,11 @@ The previous replay attempt failed at this step (run 53246012205); the subsequen
 - Extended only the disposable CI fixture to create synthetic private Storage object metadata and eight distinct verified evidence records, linked by evidence IDs to the synthetic city/service compliance checks. The evidence uses a synthetic issuing authority and reviewer and is explicitly labelled as CI-only, not real-world approval.
 - Fixture commits: `4c60794b` and `da21083d`. The full replay rerun is queued behind the earlier disposable replay attempt; do not mark acceptance passed until it completes.
 - No production storage objects, compliance rows, database settings or deployments were changed.
+
+
+## Compliance evidence expiry fixture alignment — 2 January 2027
+
+- The local Auth/Storage replay reached the fare-offer path but dispatch remained paused because the synthetic compliance evidence fixture used an evidence expiry while six corresponding compliance check records omitted their own `valid_until` value. The compliance snapshot compares both dates; the fixture must represent matching current evidence.
+- Updated all eight synthetic compliance check entries to carry the same future `2099-12-31` validity date as their corresponding synthetic evidence records. This changes test data only; it does not change compliance enforcement or real service approvals.
+- Correction commit: `c3a95480`. The currently running replay belongs to the prior fixture revision; the corrected revision's replay must be allowed to run and complete before acceptance is declared.
+- No hosted database, storage, compliance records or deployment changed.
