@@ -216,6 +216,7 @@ jobs:
           DECLARE
             v_definition text := pg_get_functiondef('public.admin_get_launch_readiness()'::regprocedure);
             v_compliance_definition text := pg_get_functiondef('private.timovo_service_area_compliance_snapshot(uuid,text)'::regprocedure);
+            v_evidence_expiry_definition text := pg_get_functiondef('private.timovo_compliance_evidence_current(text,jsonb)'::regprocedure);
             v_upsert_definition text := pg_get_functiondef('public.admin_upsert_service_area_compliance(uuid,text,jsonb,text)'::regprocedure);
             v_evidence_register_definition text := pg_get_functiondef('public.admin_register_service_area_compliance_evidence(uuid,text,text,text,text,text,text,date,date)'::regprocedure);
             v_evidence_constraint text;
@@ -230,12 +231,20 @@ jobs:
                OR position('Ibadan' in v_definition)=0 THEN
               RAISE EXCEPTION 'Admin launch readiness does not include all six Yoruba states and Abuja FCT';
             END IF;
+            IF position('state_transport_operator_approval' in v_evidence_expiry_definition)=0
+               OR position('nipost_courier_license' in v_evidence_expiry_definition)=0 THEN
+              RAISE EXCEPTION 'Evidence expiry evaluator is missing state or NIPOST licence categories';
+            END IF;
             IF position('state_transport_operator_approval' in v_compliance_definition)=0
-               OR position('nipost_courier_license' in v_compliance_definition)=0 THEN
+               OR position('nipost_courier_license' in v_compliance_definition)=0
+               OR position('private.timovo_compliance_evidence_current' in v_compliance_definition)=0
+               OR position('ARRAY[''nipost_courier_license'']' in v_compliance_definition)=0 THEN
               RAISE EXCEPTION 'Service readiness snapshot is missing state transport or NIPOST licence evidence gates';
             END IF;
             IF position('nipost_courier_license' in v_upsert_definition)=0
                OR position('state_transport_operator_approval' in v_upsert_definition)=0
+               OR position('v_key=''nipost_courier_license'' AND p_service_mode=''car_ride''' in v_upsert_definition)=0
+               OR position('Verified documentary evidence is required' in v_upsert_definition)=0
                OR position('All ten compliance checks are required' in v_upsert_definition)=0
                OR position('cannot be waived' in v_upsert_definition)=0
                OR position('Verified documentary evidence is required' in v_upsert_definition)=0
