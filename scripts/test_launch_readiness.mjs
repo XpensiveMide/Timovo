@@ -138,7 +138,14 @@ assert.match(licenceEvidence,/REVOKE ALL ON FUNCTION private\.timovo_service_are
 assert.match(tenChecks,/All ten compliance checks are required/);
 assert.match(tenChecks,/state_transport_operator_approval/);
 assert.match(tenChecks,/nipost_courier_license/);
-assert.match(tenChecks,/v_key NOT IN \('legal_authority','local_permits'\)/);
+assert.match(tenChecks,/v_key='nipost_courier_license' AND p_service_mode='car_ride'/);
+assert.match(tenChecks,/Compliance category % cannot be waived for this service/);
+assert.match(tenChecks,/Verified documentary evidence is required/);
+assert.match(tenChecks,/review_status='verified'/);
+assert.match(licenceEvidence,/private\.timovo_compliance_evidence_current\(r\.key,c\.checks->r\.key\)/);
+assert.match(licenceEvidence,/state_transport_operator_approval','nipost_courier_license/);
+assert.match(html,/key==="nipost_courier_license"&&modeSelect\.value==="car_ride"/);
+assert.match(html,/const syncWaiver=\(\)=>/);
 assert.match(tenChecks,/admin_register_service_area_compliance_evidence/);
 assert.match(tenChecks,/service_area_compliance_evidence_check_key_check/);
 assert.match(tenChecks,/p_check_key not in/);
