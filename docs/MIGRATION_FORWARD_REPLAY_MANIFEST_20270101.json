@@ -4341,12 +4341,13 @@
       "branch_filename": "20261231330000_require_verified_service_area_evidence.sql",
       "version_prefix": "20261231330000",
       "normalized_name": "require_verified_service_area_evidence",
-      "github_git_blob_sha1": "fa1e60645eb1beb5dce4f40f18658845bffe2898",
+      "github_git_blob_sha1": "5ef70124add53c530ce61e964b102a1a8303754f",
       "production_registry_match": "no",
       "production_registry_version": "",
       "duplicate_version_group": "no",
-      "source_sha256": "177cd22df7ce9974c46e8af390c1d52831a315b4250ffbb2219d2d48be99497f",
-      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED"
+      "source_sha256": "6661c84be49f9443bcbce75c78873d380075e09e4d1b1000083e45d4ebc6c8f3",
+      "replay_disposition": "SEE_MIGRATION_EFFECT_LEDGER_HOLD_UNTIL_APPROVED",
+      "initial_inventory_git_blob_sha1": "177cd22df7ce9974c46e8af390c1d52831a315b4250ffbb2219d2d48be99497f"
     },
     {
       "branch_filename": "20270101000100_enforce_aal2_for_admin_driver_updates.sql",
