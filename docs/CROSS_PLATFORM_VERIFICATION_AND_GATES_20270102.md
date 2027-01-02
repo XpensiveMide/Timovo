@@ -13,9 +13,9 @@ Do not fork business rules by platform. The native apps must use the same backen
 ## Automated CI coverage now configured
 
 ### Browser matrix
-`.github/workflows/responsive-browser-compatibility.yml` runs Playwright on Chromium, Firefox and WebKit. Each engine checks 1440×900 desktop, 1280×800 laptop, 820×1180 tablet, 390×844 iPhone-sized and 360×800 compact Android-sized viewports. It checks horizontal overflow, responsive viewport metadata, a main content landmark and uncaught page errors.
+`.github/workflows/responsive-browser-compatibility.yml` runs Playwright on Chromium, Firefox and WebKit. Each engine checks the public homepage, privacy notice and terms of service at 1440×900 desktop, 1280×800 laptop, 820×1180 tablet, 390×844 iPhone-sized and 360×800 compact Android-sized viewports. Across all three routes it checks HTTP success, horizontal overflow, responsive viewport metadata, a main content landmark, a document title and uncaught page errors.
 
-This is browser-engine and viewport coverage. It is not proof of compatibility on every physical device, OEM browser, assistive technology or network condition.
+This is public-route browser-engine and viewport smoke coverage. It does not yet automate authenticated passenger/driver/admin journeys, maps, uploads, payment flows or every form. It is not proof of compatibility on every physical device, OEM browser, assistive technology or network condition.
 
 ### Android
 `.github/workflows/native-app-build.yml` installs Capacitor, prepares the branch web bundle and native location service, runs security/configuration assertions, builds a debug APK, validates the APK artifact, then installs and launches it in a hosted Android emulator. The emulator smoke test is now part of the regular workflow rather than an optional manual-only job.
