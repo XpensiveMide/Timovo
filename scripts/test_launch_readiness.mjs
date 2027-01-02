@@ -139,7 +139,7 @@ assert.match(tenChecks,/All ten compliance checks are required/);
 assert.match(tenChecks,/state_transport_operator_approval/);
 assert.match(tenChecks,/nipost_courier_license/);
 assert.match(tenChecks,/v_key NOT IN \('legal_authority','local_permits'\)/);
-assert.match(html,/state transport operator \/ e-hailing approval/);
+assert.match(html,/State transport operator \/ e-hailing approval/);
 assert.match(html,/NIPOST CLRD courier \/ logistics operator licence/);
 for(const state of ["Ekiti","Lagos","Ogun","Ondo","Osun","Oyo","Abuja FCT"]) assert.ok(firstWave.includes(state),"first-wave checklist missing "+state);
 assert.match(firstWave,/No city or service mode is activated by inclusion in the first-wave scope/);
