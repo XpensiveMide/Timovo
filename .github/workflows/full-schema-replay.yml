@@ -237,7 +237,10 @@ jobs:
             IF position('nipost_courier_license' in v_upsert_definition)=0
                OR position('state_transport_operator_approval' in v_upsert_definition)=0
                OR position('All ten compliance checks are required' in v_upsert_definition)=0
-               OR position('cannot be waived' in v_upsert_definition)=0 THEN
+               OR position('cannot be waived' in v_upsert_definition)=0
+               OR position('Verified documentary evidence is required' in v_upsert_definition)=0
+               OR position('review_status=''verified''' in v_upsert_definition)=0
+               OR position('valid_until' in v_upsert_definition)=0 THEN
               RAISE EXCEPTION 'Admin compliance upsert is missing the ten-check non-waivable validation';
             END IF;
             IF position('state_transport_operator_approval' in v_evidence_register_definition)=0
