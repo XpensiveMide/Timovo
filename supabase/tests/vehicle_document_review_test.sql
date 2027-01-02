@@ -230,3 +230,42 @@ begin
   );
 end $$;
 commit;
+
+
+-- After the active trip is completed, the driver identity/licence review path
+-- also rejects direct status changes that omit a useful explanation.
+update public.bookings set status='completed'
+where id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',true);
+select set_config('request.jwt.claims','{"aal":"aal2"}',true);
+do $$
+begin
+  begin
+    update public.driver_verification_documents
+    set review_status='rejected', review_note=null, reviewed_by=auth.uid(), reviewed_at=now()
+    where id='12121212-1212-4212-8212-121212121212';
+    raise exception 'driver document rejection without reason unexpectedly succeeded';
+  exception when others then
+    if sqlerrm='driver document rejection without reason unexpectedly succeeded' then raise; end if;
+    if sqlerrm not like 'A rejection reason of 5 to 500 characters is required%' then raise; end if;
+  end;
+  begin
+    update public.driver_verification_documents
+    set review_status='rejected', review_note='bad', reviewed_by=auth.uid(), reviewed_at=now()
+    where id='12121212-1212-4212-8212-121212121212';
+    raise exception 'short driver document rejection reason unexpectedly succeeded';
+  exception when others then
+    if sqlerrm='short driver document rejection reason unexpectedly succeeded' then raise; end if;
+    if sqlerrm not like 'A rejection reason of 5 to 500 characters is required%' then raise; end if;
+  end;
+  update public.driver_verification_documents
+  set review_status='rejected',
+      review_note='Upload a clearer, valid replacement document.',
+      reviewed_by=auth.uid(), reviewed_at=now()
+  where id='12121212-1212-4212-8212-121212121212';
+end $$;
+commit;
+
+select 'mandatory rejection-reason checks passed for driver and vehicle documents' as result;
