@@ -5,12 +5,8 @@ INSERT INTO public.service_cities(city,state,country,is_active)
 SELECT v.city,v.state,'Nigeria',false
 FROM (VALUES
   ('Ibadan','Oyo'),
-  ('Ogbomoso','Oyo'),
   ('Abeokuta','Ogun'),
-  ('Sagamu','Ogun'),
-  ('Ijebu-Ode','Ogun'),
-  ('Osogbo','Osun'),
-  ('Ile-Ife','Osun')
+  ('Osogbo','Osun')
 ) AS v(city,state)
 WHERE NOT EXISTS (
   SELECT 1
