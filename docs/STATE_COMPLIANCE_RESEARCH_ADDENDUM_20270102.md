@@ -435,3 +435,32 @@ Official source:
 - 2026 report of the 6am–8pm commercial motorcycle hours and registration measures: https://fombinafmyola.com.ng/commercial-motor-cycle-riders-in-bauchi-are-to-operate-between-600am-800pm-now/ (secondary report, 16 April 2026; signed directive not located).
 - 2025 rider protest report mentioning enforcement over registration plates, body numbers and rider licences: https://tribuneonlineng.com/commercial-motorcyclists-protest-seizure-over-licensing-issues-in-bauchi/ (secondary report, 20 September 2025).
 - FRSC National Vehicle Inspection Service approved-centre directory: https://nvis.frsc.gov.ng/Home/approvecenter (lists BIR Office, Jos Road, Bauchi).
+
+
+## Benue State — commercial motorcycle hours, Sankera restriction and transport authority
+
+**Evidence level:** The Benue Government ministry directory identifies the Ministry of Works as responsible for regulation of transport services. The available motorcycle restrictions and their partial reversal are documented through dated reporting of State Security Council decisions and a 2023 court-related government announcement; the current signed instruments and 2027 operating position have not yet been obtained.
+
+- Benue Government's official ministry directory lists the Ministry of Works and states that its responsibilities include regulation of transport services in the State. This is the first authority contact for written clarification of app-based passenger transport and commercial motorcycle rules.
+- On 3 August 2022, reports of the State Security Council decision said commercial motorcycles were restricted to 6:00am–8:00pm across Benue and that the earlier Sankera-axis ban remained in force. The restriction was described as a security measure. The signed order, exact commencement/expiry wording and subsequent amendments have not been located.
+- On 7 March 2023, reporting said Governor Samuel Ortom lifted the Sankera-axis motorcycle ban in compliance with a Gboko High Court judgment. That report concerns the Sankera prohibition; it does not establish that the separate 6:00am–8:00pm statewide operating restriction was also lifted.
+- A June 2026 opinion article called for stronger rider identification, reflective jackets and scan-coded IDs. It is not a government directive and must not be treated as a binding permit requirement.
+- On 10 March 2026, Federal Ministry of Information reporting said the Benue Assembly was considering a bill to establish a State Traffic Management Authority and regulate traffic/vehicle inspection; the report describes the bill at second reading. Do not assume the authority was enacted or operational without checking the final gazette and commencement.
+- The Ministry of Trade and Investment's business-premises portal is described by the Federal Ministry of Information as a way to obtain a business-premises certificate. This may matter if TIMOVO establishes a physical office in Benue, but it is not evidence of a ride-hailing or courier operating licence.
+- No current primary source located in this review resolves the treatment of app-based e-hailing cars, courier-only motorcycles, motorcycle permits, rider biometric registration, vehicle inspection intervals, current fees, route approvals or renewal cycles.
+
+**TIMOVO launch controls**
+1. Keep motorcycle passenger rides and parcel delivery OFF in Benue until the Ministry of Works and relevant security authorities confirm in writing the current operating hours and local restrictions, including whether the 2022 6am–8pm restriction remains effective.
+2. Obtain the certified 2022 State Security Council order and the 2023 Gboko High Court judgment/order or official implementation notice. Confirm the exact Sankera LGA/route scope and whether any later security directives changed it.
+3. Obtain separate written decisions for motorcycle passenger service and parcel-only courier service; do not assume that a passenger-transport permission also authorises delivery, or vice versa.
+4. Confirm rider/vehicle registration, identification markings, commercial insurance, driver's/rider's licence, inspection, approved routes/parks, fees and renewal intervals before enabling any driver.
+5. Confirm whether the proposed Benue State Traffic Management Authority bill was passed, assented to, gazetted and commenced. Until then, do not present the proposed authority as an existing regulator.
+6. For car rides, ask the Ministry of Works and relevant vehicle-inspection/traffic authorities to classify app-based ride-hailing separately from taxi/hackney and inter-state fleet operations. Confirm business-premises requirements only if TIMOVO maintains a physical office.
+
+**Sources**
+- Benue State Government, official ministries directory (Ministry of Works responsibilities): https://mio.benuestate.gov.ng/about-benue/ministries
+- 2022 State Security Council motorcycle restriction, 6am–8pm and Sankera restriction (secondary reporting): https://www.icirnigeria.org/insecurity-benue-govt-restricts-commercial-motorcyclists/ (3 August 2022).
+- 2023 report on Governor's lifting of Sankera ban following Gboko High Court judgment (secondary reporting): https://punchng.com/ortom-lifts-ban-on-motorcycles/ (7 March 2023).
+- Federal Ministry of Information, report that Benue Assembly was considering traffic-management authority legislation at second reading: https://fmino.gov.ng/benue-assembly-passes-revenue-harmonization-bill-considers-traffic-management-legislation/ (10 March 2026).
+- Federal Ministry of Information, Benue business-premises permit portal description: https://fmino.gov.ng/pebec-drives-business-growth-in-benue-state-attracts-investors/.
+- 2026 opinion article on proposed rider identification practices (not binding law): https://www.thevoicenewspapers.com.ng/need-to-identify-okada-in-benue/th90_single_ajax/ (9 June 2026).
