@@ -67,3 +67,14 @@ The current Osun State Government notice explicitly lists **ride-hailing and oth
 Official notice: https://www.osunstate.gov.ng/news/  
 December 24 directive: https://www.osunstate.gov.ng/2026/12/governor-adeleke-directs-immediate-commencement-of-electronic-enrolment-of-commercial-transport-operators-and-vehicles-across-osun-state/  
 December 9 coverage of the official statement and verified-operation-day levy rule: https://punchng.com/adeleke-orders-compulsory-registration-of-commercial-transport-operators-warns-troublemakers/
+
+
+## Lagos — express courier-motorcycle conditions in the state law
+
+The Lagos State Government's own Traffic Management Solutions portal hosts an excerpt of the Transport Sector Reform Law, 2018. The law's motorcycle provision distinguishes courier/mail-distribution motorcycles from passenger motorcycles. It specifies a minimum 200cc engine capacity, prescribed registration/identification, a properly fixed mail cabin on the pillion, and no passenger; it also requires written Ministry permission before using a motorcycle for mail-distribution/courier services. The Lagos State Road Traffic Law material separately describes courier motorcycles as eligible for a route-restriction exemption only where the Ministry has granted the exemption. These are cumulative controls, not a blanket permission to ride anywhere in Lagos.
+
+**TIMOVO control:** Lagos motorcycle parcel delivery remains blocked unless the operator has (1) the applicable NIPOST courier/logistics licence for the service, (2) written Lagos Ministry permission/exemption for the courier motorcycle, (3) a compliant motorcycle of at least 200cc with prescribed plate/identification and fixed mail cabin, (4) comprehensive insurance and required protective equipment, and (5) an authority-confirmed permitted route/area profile. Do not carry passengers on a courier-configured motorcycle. Confirm the current form, issuing office, route scope and whether later orders have amended these provisions before activation.
+
+Official Lagos government excerpt: https://tms.lagosstate.gov.ng/docs/TrafficLawsupdated.pdf  
+Official Lagos State resource page listing the law excerpt: https://lagosstate.gov.ng/resources/  
+Lagos State Road Traffic Law source: https://lagosstatemoj.org/wp-content/uploads/2020/12/Lagos-State-Road-Traffic-Law.pdf
