@@ -84,11 +84,10 @@ Do not overwrite either historical migration and do not delete either town. Reco
 
 - Compared the complete branch migration with the exact archived production registry SQL.
 - Both define `private.fairfare_quotes` with the same columns, types, defaults, nullability, foreign keys, check expressions, RLS enablement, revokes and service-role grant.
-- The only identified differences are the check-constraint name and index name:
-  - Branch: `fairfare_quote_expiry_after_creation`; production archive: `airfare_quote_expiry_after_creation`.
-  - Branch: `fairfare_quotes_driver_booking_expiry_idx`; production archive: `airfare_quotes_driver_booking_expiry_idx`.
-- The names do not change the logical constraint expression or indexed columns. However, PostgreSQL's `CREATE INDEX IF NOT EXISTS` checks the object name, not whether an equivalent index already exists. Applying the branch SQL to a baseline containing the production-named index could therefore create a redundant second index.
-- The current replay manifest classifies this migration as baseline-present and excludes it from current-baseline forward replay. Preserve that exclusion; do not rename live production objects or replay this migration merely to align names.
+- The only identified difference is the check-constraint name: branch uses `fairfare_quote_expiry_after_creation`; the archived production source uses `airfare_quote_expiry_after_creation`.
+- The index name is identical in both sources: `fairfare_quotes_driver_booking_expiry_idx`. The earlier draft of this review incorrectly described the index name as different; that statement is corrected here.
+- The check expressions and indexed columns are equivalent. No duplicate-index concern arises from the index name because the name matches exactly.
+- The current replay manifest classifies this migration as baseline-present and excludes it from current-baseline forward replay. Preserve that exclusion; do not rename live production objects or replay this migration merely to align the constraint name.
 
 ### Decision
 
@@ -154,3 +153,23 @@ Keep the current provider-key index as observed in production. Exclude this dupl
 ### Decision
 
 Keep the malformed historical branch file out of all executable replay sets. Do not edit already-recorded historical migration text merely to make it parse. For a clean historical reconstruction, use the verified canonical registry source and subsequent migrations in dependency order; add a forward-only repair only if the final production catalog is independently shown to need one. No production change is authorised by this review.
+
+
+## Review 8 — payout-candidate eligibility filters
+
+**Production registry version:** `20261223033622`  
+**Branch migration:** `20261223064000_admin_trip_earnings_payout_candidates.sql`  
+**Review status:** CONSERVATIVE DUPLICATE-SUCCESS PAYMENT GUARD; COMMISSION FILTER REDUNDANT UNDER QUOTE CONSTRAINTS  
+**Production mutation:** none
+
+### Findings
+
+- Compared the full branch migration with the exact archived production registry SQL. Both define the same MFA-protected, active-session administrator payout-candidate RPC, the same completed-trip / driver / vehicle / NGN / consumed-FairFare-quote checks, the same exact Paystack payment match, active payout-recipient check, transfer/ledger exclusion and ordering/limit.
+- Branch adds a FairFare commission-rate check requiring a non-null rate between 0 and 0.25. The archived FairFare quote table definition already declares `commission_rate NOT NULL CHECK (commission_rate >= 0 AND commission_rate <= 0.25)`; therefore this extra predicate is logically redundant under the declared schema constraints. It is harmless defense-in-depth if data is only admitted through constraint-respecting writes.
+- Branch also requires exactly one successful Paystack payment attempt for the booking and customer. This is a meaningful eligibility restriction absent from the archived function. It prevents a payout candidate from being surfaced when the booking has multiple successful charge records, avoiding ambiguous duplicate-charge settlement.
+- The predicate counts all `status='succeeded'` Paystack attempts for that booking/customer, including a succeeded attempt whose `amount_refunded` is non-zero. Thus a fully refunded successful attempt plus a later valid successful charge is also blocked. This is conservative and avoids automatic payout while a duplicate/refund history exists, but it can hold a legitimate replacement-payment case for manual reconciliation.
+- The existing `supabase/tests/trip_earnings_payout_ledger_idempotency_test.sql` exercises one valid successful charge, duplicate successful charges, a refunded success plus a second successful charge, commission above 25%, and rejection of a passenger counteroffer as a driver-set payout. The test explicitly expects the refunded-success-plus-valid-success case to remain excluded. This is useful coverage of the chosen conservative policy, not evidence that manual resolution exists for every such case.
+
+### Decision
+
+Retain the one-successful-charge guard as a deliberate conservative payout-safety control; do not relax it by counting only unrefunded attempts without a separately approved duplicate-charge/refund policy and tests. Keep the redundant commission predicate as harmless defense-in-depth, while recognizing the quote table's constraints are the primary invariant. Ensure the admin payout workflow can identify and manually reconcile held bookings so legitimate replacement-payment cases are not silently lost. Preserve baseline-present exclusion; do not replay this migration against current production. No production mutation or payout action was performed.
