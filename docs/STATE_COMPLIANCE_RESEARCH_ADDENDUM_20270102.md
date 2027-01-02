@@ -1,0 +1,58 @@
+# TIMOVO State Compliance Research Addendum — 2 January 2027
+
+This addendum supplements `NATIONWIDE_STATE_COMPLIANCE_READINESS_20270102.md`. It records newly checked leads and translates them into conservative product controls. It is research, not legal advice or an authority approval. No jurisdiction is activated by this document.
+
+## Newly checked state-specific findings
+
+### Ekiti — motorcycle/tricycle biometric registration
+The Ekiti State Ministry of Information reported on 1 July 2026 that private and commercial motorcycle riders and tricycle operators were directed to register and undergo biometric capture; the Ministry of Transportation was to screen operators and issue riding permits. The bulletin said registration would be conducted through Board of Internal Revenue offices in all 16 LGAs and warned of sanctions for non-registration. This is a dated directive, not proof that TIMOVO's individual riders are currently registered or that the same procedure remains unchanged in 2027.
+
+**TIMOVO control:** keep motorcycle dispatch in Ekiti blocked for a rider until the current riding permit and registration evidence are verified. Ask the Ministry/Board for the current 2027 procedure, fee, accepted proof and delivery-specific applicability. Do not treat a passenger-car driver as subject to the motorcycle permit merely because they are a driver.
+
+Source: https://www.eksginfo.ng/2026/07/01/ekiti-directs-okada-tricycle-operators-to-register-undergo-biometric-data-capture-latest-by-july-18/
+
+### Ondo — 2027 commercial-motorist documents
+A 22 December 2026 report of the Ondo Ministry of Transport's launch identifies four 2027 documents: Drivers' and Conductors' Badge, Colour Exceptional Permit, Roof-Rack Permit, and Trailer/Truck Permit (TTP). The report says the scheme primarily targets commercial motorists, that the Ministry of Transport supervises sales with ODIRS support, and that the Vehicle Inspection Service monitors authenticity. It does not establish that every TIMOVO driver, private vehicle, motorcycle courier or app-based ride-hailing operator must obtain every document.
+
+**TIMOVO control:** add these document types to Ondo's evidence catalogue as conditional requirements, not universal mandatory fields. Obtain the Ministry's vehicle/service-class matrix, exact fees, expiry/renewal, approved issuer list and whether motorcycle delivery riders need a badge or colour permit. Reject unauthorised consultant receipts; require an official endorsement/verifiable record.
+
+Source: https://www.thehopenewspaper.com/ondo-launches-2027-vehicle-permits-for-commercial-motorists/
+
+### Lagos — commercial motorcycles on restricted routes
+A 21 June 2026 report quoting the Lagos State Environmental and Special Offences Unit says commercial motorcycles remain prohibited on highways and other restricted routes under the Lagos State Transport Sector Reform Law, 2018, with enforcement continuing in named locations. This does not establish a blanket statewide ban on every road, nor does it itself grant any courier exemption.
+
+**TIMOVO control:** motorcycle parcel dispatch in Lagos must use an authority-confirmed permitted-area map and route policy. Do not route through highways/restricted roads. The exact current list, boundaries, exceptions and delivery applicability must be obtained from the relevant Lagos authority before activation. Do not infer permission from a rider's registration alone.
+
+Source: https://punchng.com/lagos-task-force-impounds-278-motorcycles-on-restricted-routes/
+
+### Osun — compulsory electronic enrolment and park/garage process
+The Osun State Government's 24 December 2026 directive says electronic enrolment of commercial transport operators and vehicles has commenced across motor parks, garages and designated loading points under the Osun State Integrated Transport, Traffic and Park Management System Law, 2026. It directs operators to enrol through the government-approved platform and says prescribed daily operational levies will be enforced after enrolment is completed. The directive also limits park-management functions to duly appointed Park Management Executives.
+
+**TIMOVO control:** do not assume a digital ride-hailing or door-to-door parcel driver is exempt simply because they do not routinely load at a park. Obtain a written Ministry interpretation for platform-booked cars and motorcycle couriers, including whether enrolment applies outside parks/designated loading points, how to enrol, the transition period, levy basis, exemptions and official payment channel. Never collect or route payment to an unauthorised park agent.
+
+Source: https://www.osunstate.gov.ng/2026/12/governor-adeleke-directs-immediate-commencement-of-electronic-enrolment-of-commercial-transport-operators-and-vehicles-across-osun-state/
+
+### FCT — operator licensing and enforcement
+A Voice of Nigeria report dated 6 August 2026 quotes the FCTA Transportation Secretariat as affirming FCTA authority over transport regulation and enforcement under the FCT Road Transport Regulations 2023, including licensing for operators using designated terminals and enforcement against unregistered operators and illegal parks. This is an enforcement lead, not a complete ride-hailing/courier permit checklist.
+
+**TIMOVO control:** obtain the current FCTA/AIITIS classification and written checklist for app-based passenger rides, commercial vehicles, motorcycles and parcel delivery. Confirm whether terminal licensing applies to TIMOVO's operating model, as opposed to operators loading at designated terminals. Do not infer that AIITIS registration alone authorises every TIMOVO service.
+
+Source: https://von.gov.ng/fcta-reaffirms-traffic-enforcement-warns-illegal-operators/
+
+## Product and evidence-model implications
+
+1. Store compliance requirements by **jurisdiction + LGA/zone + service + vehicle class + operator role + effective dates**. A single state-level boolean is insufficient for Lagos restricted roads, Edo's metropolitan restriction, or any future local exception.
+2. Treat document applicability as one of: `REQUIRED`, `CONDITIONAL`, `EXEMPT_CONFIRMED`, `NOT_APPLICABLE`, or `UNCONFIRMED`. `UNCONFIRMED` must fail closed for the affected service.
+3. Each requirement must carry an authority/source URL, source date, last-verified date, effective-from/to dates, issuing authority, document issuer, verification method, renewal interval and reviewer. Keep fee values separate from legal requirements and mark them `PUBLISHED_UNCONFIRMED` until verified with the authority.
+4. Do not treat a permit for one vehicle class/service as authorisation for another: car ride-hailing, motorcycle passenger carriage, motorcycle parcel delivery, and heavy-goods transport are separate scopes.
+5. Use map-based geofences and route checks where a restriction is geographic. A service-area approval alone is not enough if individual roads or corridors are restricted.
+6. Never enable a service merely because the state appears in the nationwide register. Activation still requires current primary-source confirmation, operator approval, service-area evidence, verified driver/vehicle records, insurance and explicit launch review.
+
+## Next primary-source work queue
+
+- Obtain the signed Ondo 2027 notice/document matrix and official fee/issuer circular.
+- Obtain current Ekiti rider permit and biometric enrolment procedure and verify whether the 2026 deadline was extended or replaced.
+- Obtain Lagos' current official restricted-road schedule/map and written treatment of motorcycle courier delivery.
+- Obtain the full Osun 2026 Law and official enrolment/levy rules, including treatment of app-based and non-park operators.
+- Obtain current FCTA/AIITIS permit categories and official requirements for digital platforms and courier riders.
+- Continue the same primary-source verification for the remaining states; this addendum does not close the nationwide research programme.
