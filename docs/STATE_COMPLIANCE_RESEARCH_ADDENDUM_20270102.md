@@ -254,3 +254,28 @@ Enugu State operates an official Ministry of Transport portal describing a Smart
 
 Official source:
 - Enugu State Ministry of Transport official portal: https://etransport.enugustate.gov.ng/
+
+
+## Gombe State — Achaba time restriction and inspection pathway
+
+**Evidence level:** mixed official and secondary; written confirmation from the State Ministry is still required.
+
+- Gombe State's official Ministry of Finance and Economic Development fee/procedure portal lists a Ministry of Housing and Transport procedure for obtaining a Vehicle Inspection Certificate (roadworthiness), updated 18 March 2026. The State's published compliance report records an official service timeframe of five working days for a vehicle inspection certificate. This establishes a state inspection pathway, not a ride-hailing or courier operating licence.
+- Public reporting of a June 2025 Police Command directive says motorcycle use was restricted between 7:00 p.m. and 6:00 a.m.; October 2026 reporting continues to describe the 6:00 a.m.–7:00 p.m. window in Gombe metropolis and environs. These are secondary reports of a security directive, not a located gazetted transport regulation. Do not represent the restriction as a confirmed statewide transport law.
+- On 10 December 2026 the Governor publicly warned that commercial motorcycle operations could be reconsidered or banned if reckless riding continued. This was a warning, not evidence that a statewide ban had been enacted. Treat it as a material regulatory-change risk and obtain confirmation of the current position before enabling motorcycle services.
+- The Federal Ministry of Transportation's stakeholder directory identifies the Gombe Ministry of Works and Transport as the state counterpart. Gombe State's official portal publishes info@gombestate.gov.ng as a government contact; use it to route a written request to the responsible Ministry rather than treating the generic inbox as the permit authority.
+
+**TIMOVO launch controls**
+1. Keep Gombe motorcycle passenger rides and parcel delivery OFF until the Ministry confirms the current operating hours, applicable geography, rider/vehicle registration and any security profiling requirements in writing.
+2. Do not assume that the reported 6 a.m.–7 p.m. Achaba window applies to parcel-only delivery, app-based dispatch, or all LGAs. Ask the Ministry and Police Command separately to clarify.
+3. Obtain the current vehicle inspection certificate through the State's published VIO/Ministry process; record the certificate number, issue/expiry dates and inspection authority.
+4. Obtain the current official permit/fee schedule and identify whether commercial ride-hailing cars need any separate state operator, hackney, park or route approval.
+5. No activation based solely on a CAC certificate, FRSC driver's licence, vehicle roadworthiness certificate or NIPOST courier licence.
+
+**Official and supporting sources**
+- Gombe Ministry of Finance and Economic Development, official fees/procedures (includes updated 18 March 2026 roadworthiness procedure): https://www.mof.gm.gov.ng/official-fees/
+- Gombe State official contact portal: https://www.gombestate.gov.ng/pages/contact.php
+- Federal Ministry of Transportation stakeholder directory: https://transportation.gov.ng/stakeholders/
+- Gombe State compliance report (September 2025) identifying the five-working-day inspection SLA: https://www.mof.gm.gov.ng/wp-content/uploads/2025/09/GOMBE-STATE-Complaince-Report_September-2025.pdf
+- Secondary reporting on the Police Command's night-time restriction: https://tribuneonlineng.com/police-ban-display-of-dangerous-weapons-restrict-motorcycle-use-in-gombe/
+- Secondary reporting on the Governor's 10 December 2026 warning: https://punchng.com/gombe-threatens-to-ban-commercial-motorcycles-over-reckless-riding/
