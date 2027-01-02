@@ -15,11 +15,11 @@ checks = {
     "duplicate applications recover by refreshing the driver workspace": 'if(error.code==="23505")' in source and "await loadDriverDashboard();" in source,
     "successful submission refreshes account and driver state": bool(re.search(r'await refreshAccount\(\);\s*if\(!isApplicantContextCurrent\(\)\)return;\s*await loadDriverDashboard\(\);', source)),
     "applicant context is checked after asynchronous boundaries": "const isApplicantContextCurrent=()=>!!applicantId" in source,
-    "public driver CTA opens account creation for new applicants": bool(re.search(r'getElementById\("publicApplyDriver"\)\.addEventListener\("click",async\(\)=>\{[\s\S]*?if\(!currentUser\)\{[\s\S]*?sessionStorage\.setItem\("timovo_driver_application_intent","1"\)[\s\S]*?setAuthMode\("signup"\)', source)),
+    "public driver CTA opens account creation for new applicants": bool(re.search(r'getElementById\("publicApplyDriver"\)\?\.addEventListener\("click",async\(\)=>\{[\s\S]*?if\(!currentUser\)\{[\s\S]*?sessionStorage\.setItem\("timovo_driver_application_intent","1"\)[\s\S]*?setAuthMode\("signup"\)', source)),
     "public driver CTA resumes the separate application after signup": 'resumeDriverApplication=role==="passenger"&&sessionStorage.getItem("timovo_driver_application_intent")==="1"' in source,
     "public driver CTA does not route applicants into the AI guide": (
         bool(re.search(r'getElementById\("publicApplyDriver"\)\.addEventListener\("click",async\(\)=>\{[\s\S]*?\}\);', source))
-        and "openAi" not in source[source.find('getElementById("publicApplyDriver").addEventListener'):source.find('getElementById("publicApplyDriver").addEventListener')+2200]
+        and "openAi" not in source[source.find('getElementById("publicApplyDriver")?.addEventListener'):source.find('getElementById("publicApplyDriver")?.addEventListener')+2200]
     ),
 }
 failed = [name for name, ok in checks.items() if not ok]
