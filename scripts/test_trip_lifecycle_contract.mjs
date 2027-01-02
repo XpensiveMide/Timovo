@@ -77,7 +77,7 @@ assert.match(complianceMigration, /before update of driver_id,vehicle_id,status 
 
 // Passenger booking submission must fail closed on role, area and input checks.
 // The form is not allowed to create a booking for a driver/admin or inactive city.
-const bookingStart = html.indexOf('document.getElementById("bookingForm").addEventListener("submit"');
+const bookingStart = html.indexOf('document.getElementById("bookingForm")?.addEventListener("submit"');
 assert.notEqual(bookingStart, -1, "Passenger booking form submit handler exists");
 const bookingEnd = html.indexOf('let latestNotificationsLoad', bookingStart);
 assert.ok(bookingEnd > bookingStart, "Passenger booking handler has a bounded source section");
