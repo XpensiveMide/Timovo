@@ -11,6 +11,22 @@ The Ekiti State Ministry of Information reported on 1 July 2026 that private and
 
 Source: https://www.eksginfo.ng/2026/07/01/ekiti-directs-okada-tricycle-operators-to-register-undergo-biometric-data-capture-latest-by-july-18/
 
+
+### Ekiti — 2026 revenue-law schedule: Hackney permits and current fee caution
+The Ekiti State Revenue Administration Law of 2025, published in the State Gazette on 8 January 2026, lists Hackney Permit Charges for taxi cabs, passenger-capacity vehicles, commercial goods vehicles, Okada and tricycles. The displayed charge for each listed class is “Per JRB” (Joint Revenue Board), rather than a numeric naira amount in the Gazette schedule. The same law's road-tax schedule lists motorcycle commercial and private vehicle licences, motorcycle registration/number plates, and roadworthiness inspection categories, with rates also shown as “Per JRB”. This means older fixed amounts in the 2020 revenue-law schedule should not be reused as current 2027 prices without confirmation.
+
+**TIMOVO control:** ask Ekiti Ministry of Transportation and EKIRS, in writing, whether a driver using a car through a digital ride-hailing platform requires a taxi-cab Hackney Permit, whether TIMOVO as platform/operator has a separate permit, and how the Okada Hackney Permit category applies to motorcycle passenger trips versus courier-only parcel delivery. Obtain the current JRB rate, payment channel, validity, vehicle/rider eligibility and any separate operator/route requirements. Do not invent a fee or assume a parcel motorcycle is automatically covered by a passenger Okada permit.
+
+### Ekiti — business premises and vehicle inspection gates
+The Ekiti State Government's application-guidelines page lists both a Business Premises Permit and Vehicle Inspection Certificate as separate application categories. The published business-premises guideline says premises in urban and rural areas are subject to registration and yearly renewal. The 2026 Revenue Administration Law also harmonises Business Premises into an annual Economic Development Levy, with the amount to be determined by the State Government on Joint Revenue Board advice; the law does not provide a single flat TIMOVO fee in the cited passage.
+
+**TIMOVO control:** if TIMOVO establishes or occupies a physical office, hub or warehouse in Ekiti, confirm the current business-premises/Economic Development Levy category and amount with EKIRS and the Ministry of Trade, Industry, Investment and Cooperatives before opening. Separately obtain the current Vehicle Inspection Service checklist, fee and validity for each relevant vehicle class; do not rely on the old tariff PDF as a current quote.
+
+**Sources**
+- Ekiti State Official Gazette, Ekiti State Revenue Administration Law of 2025, published 8 January 2026 (road taxes, Hackney Permit Charges and vehicle roadworthiness schedules): https://ekitistaterevenue.com/files/ekirs_law.pdf
+- Ekiti State Government application guidelines (Business Premises Permit and Vehicle Inspection Certificate): https://www.ekitistate.gov.ng/application-guidelines
+- Ekiti State Government business-premises permit procedure: https://www.ekitistate.gov.ng/wp-content/uploads/saber/New/Application%20Process%20and%20Guildelines%20for%20Business%20premises%20Permit%20in%20Ekiti%20State%20%28updated%29.pdf
+
 ### Ondo — 2027 commercial-motorist documents
 A 22 December 2026 report of the Ondo Ministry of Transport's launch identifies four 2027 documents: Drivers' and Conductors' Badge, Colour Exceptional Permit, Roof-Rack Permit, and Trailer/Truck Permit (TTP). The report says the scheme primarily targets commercial motorists, that the Ministry of Transport supervises sales with ODIRS support, and that the Vehicle Inspection Service monitors authenticity. It does not establish that every TIMOVO driver, private vehicle, motorcycle courier or app-based ride-hailing operator must obtain every document.
 
