@@ -9,9 +9,9 @@ TIMOVO's first-wave geography now includes all six Yoruba-majority South-West st
 
 1. Ekiti State — Ado-Ekiti controlled pilot candidate.
 2. Ondo State — Akure.
-3. Ogun State — Abeokuta, with Sagamu and Ijebu-Ode in the location directory.
-4. Osun State — Osogbo, with Ile-Ife in the location directory.
-5. Oyo State — Ibadan, with Ogbomoso in the location directory.
+3. Ogun State — Abeokuta.
+4. Osun State — Osogbo.
+5. Oyo State — Ibadan.
 6. Lagos State — bounded operating area; exact cities/coverage to be confirmed.
 7. Abuja FCT — additional first-wave market outside the South-West.
 
