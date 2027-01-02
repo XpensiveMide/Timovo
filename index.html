@@ -13933,7 +13933,7 @@ document.querySelector("main.wrap").insertAdjacentHTML("beforeend", `
   <p class="muted">Confidential reports are visible only to the reporter and authorised administrators.</p>
   <div id="adminSafetyReports"></div>
   <h3 style="margin-top:24px">Launch readiness · Go / No-Go</h3>
-  <p class="muted">Live, evidence-based snapshot of the first four markets. This separates the location directory from actual legal, driver, vehicle, fuel, payment and operating readiness. A NO-GO means the platform must not accept real trips in that pilot market yet.</p>
+  <p class="muted">Live, evidence-based snapshot of the seven first-wave markets. This separates the location directory from actual legal, driver, vehicle, fuel, payment and operating readiness. A NO-GO means the platform must not accept real trips in that pilot market yet.</p>
   <div id="adminLaunchReadiness"></div>
   <h3 style="margin-top:24px">Legal & safety launch approvals</h3>
   <p class="muted">Track each city's legal, insurance, driver, vehicle, safety, emergency and support checks separately for car rides and motorcycle parcels. An approval requires evidence or a written reason. This register does not itself grant a government permit or switch services on.</p>
@@ -14538,7 +14538,7 @@ async function loadAdminLaunchReadiness(messageBox){
   metricGrid.appendChild(tile);
  });
  const marketTitle=document.createElement("strong");
- marketTitle.textContent="First four markets · separate service approvals";
+ marketTitle.textContent="Seven first-wave markets · separate city/service approvals";
  const marketList=document.createElement("div");
  marketList.style.cssText="display:grid;gap:8px";
  (Array.isArray(data.markets)?data.markets:[]).forEach(market=>{
