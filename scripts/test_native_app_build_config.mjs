@@ -51,6 +51,8 @@ assert.ok(app.includes("driverPresenceWriteBusy=false;\n  const status=document.
 assert.ok(app.includes('timovoStartNativeDriverPresence(ownerUserId)'));
 assert.ok(app.includes('await plugin.start({supabaseUrl:SUPABASE_URL'));
 assert.ok(app.includes('await nativePlugin.stop()'));
+assert.ok(app.includes('window.Capacitor?.getPlatform?.()==="ios"'));
+assert.ok(app.includes('iPhone location sharing uses foreground GPS for now'));
 assert.ok(app.includes('persistent notice while TIMOVO shares your location'));
 const privacy=fs.readFileSync('privacy.html','utf8');
 assert.ok(privacy.includes('Android driver live-location sharing'));
