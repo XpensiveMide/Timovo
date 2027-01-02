@@ -37,7 +37,13 @@ AS $$
   ), evaluated AS (
     SELECT r.key,
       coalesce(
-        (c.checks->r.key->>'status') IN ('approved','not_required')
+        (
+          (c.checks->r.key->>'status')='approved'
+          OR (
+            r.key IN ('legal_authority','local_permits')
+            AND (c.checks->r.key->>'status')='not_required'
+          )
+        )
         AND char_length(btrim(coalesce(c.checks->r.key->>'note',''))) >= 10,
         false
       ) AS complete
