@@ -23,7 +23,7 @@ Do not rewrite the historical migration or copy the archived production SQL over
 
 ## Remaining source review
 
-After documenting Reviews 1–17, 4 token-different pairs remain not yet examined for manual semantic/dependency review. Review 3 is a documented discrepancy but its product-intent decision remains open; counting that unresolved decision, 5 of the 21 differing pairs still need a final disposition. The 79 token-equivalent pairs are not thereby certified as semantically identical by PostgreSQL; the comparison is lexical normalization, not a PostgreSQL semantic parser. The 119 recovered historical SQL sources and 31 duplicate-version files remain baseline-present and excluded from individual forward replay.
+After documenting Reviews 1–18, 2 token-different pairs remain not yet examined for manual semantic/dependency review. Review 3 is a documented discrepancy but its product-intent decision remains open; counting that unresolved decision, 3 of the 21 differing pairs still need a final disposition. The 79 token-equivalent pairs are not thereby certified as semantically identical by PostgreSQL; the comparison is lexical normalization, not a PostgreSQL semantic parser. The 119 recovered historical SQL sources and 31 duplicate-version files remain baseline-present and excluded from individual forward replay.
 
 ## Current replay boundary
 
@@ -359,3 +359,24 @@ Retain the branch's resolved-regclass guard. It preserves the intended policy be
 ### Decision
 
 Retain the branch split and its explicit fail-closed test contract. Keep the ordered sequence `20261223025500` → `20261223030000` → `20261223030500` together. Do not reintroduce the earlier payment-dispute write RPC in the first migration merely to match the historical boundary, and do not allow driver-paid closure without a verified payout record. No production change was made.
+
+
+## Review 18 — duplicate-prefix assigned-driver cancellation capture migrations
+
+**Production registry versions:** `20261223020018` and `20261223014753`  
+**Branch migrations:** `20261223031000_capture_assigned_driver_cancellation_when_assignment_cleared.sql` and `20261223031000_classify_assigned_trip_cancellation_actor.sql`  
+**Related final actor-classification sequence:** `20261223031500_classify_driver_cancellation_actor.sql` and `20261223032000_normalize_driver_cancellation_actor_classification.sql`  
+**Review status:** DUPLICATE-PREFIX BRANCH FILES CONTAIN THE SAME MERGED CANCELLATION CAPTURE; HISTORICAL STEPS MUST NOT BE REPLAYED INDIVIDUALLY  
+**Production mutation:** none
+
+### Findings
+
+- The two branch files with the same `20261223031000` version prefix are byte-identical and have the same Git blob SHA. Each makes `cancelled_by` nullable, adds the nullable `cancelled_by_role` column with the interim three-value check, and replaces `record_driver_cancellation_review()` with the same merged function. Running both files would therefore execute the same DDL/function replacement twice; the duplicate prefix is not two distinct implementation steps.
+- The archived production version `20261223020018` only made `cancelled_by` nullable and captured a cancellation when the old row had an assigned driver. It did not classify the actor.
+- The archived production version `20261223014753` added the interim actor-role column and classified passenger/driver/unknown, but its function additionally required `new.driver_id IS NOT NULL`. That condition can suppress the audit row when a cancellation clears the assigned driver in the same update.
+- The merged branch function correctly keys capture to `old.driver_id IS NOT NULL`, classifies `new.cancelled_by` against the old customer and driver IDs, and does not require the new row to retain the driver assignment. It retains `ON CONFLICT (booking_id) DO NOTHING` and the fallback reason text. The function remains non-callable directly by public/anon/authenticated roles; it is intended for its trigger path.
+- `scripts/test_admin_driver_protection.mjs` asserts the old-driver condition, absence of the new-driver condition, actor source, nullable cancellation actor, and the later final actor classification/normalization sequence. The later `20261223031500` and `20261223032000` migrations establish the final actor categories including `admin_or_system` and normalize the column constraint. This review does not claim that CI for the latest branch head has passed.
+
+### Decision
+
+Retain one canonical merged cancellation-capture implementation and the existing regression assertions. Treat both same-prefix files as duplicate-version artifacts, not independent forward steps; do not replay either historical source or both duplicate branch files over the current production baseline. Preserve the later actor-classification and normalization migrations in order. Before any release, ensure the migration manifest/replay workflow chooses a single canonical source for this duplicate prefix and validates the final trigger path. No production SQL or data was changed.
