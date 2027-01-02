@@ -23,7 +23,7 @@ Do not rewrite the historical migration or copy the archived production SQL over
 
 ## Remaining source review
 
-After documenting Reviews 1–18, 2 token-different pairs remain not yet examined for manual semantic/dependency review. Review 3 is a documented discrepancy but its product-intent decision remains open; counting that unresolved decision, 3 of the 21 differing pairs still need a final disposition. The 79 token-equivalent pairs are not thereby certified as semantically identical by PostgreSQL; the comparison is lexical normalization, not a PostgreSQL semantic parser. The 119 recovered historical SQL sources and 31 duplicate-version files remain baseline-present and excluded from individual forward replay.
+After documenting Reviews 1–19, 1 token-different pair remains not yet examined for manual semantic/dependency review. Review 3 is a documented discrepancy but its product-intent decision remains open; counting that unresolved decision, 2 of the 21 differing pairs still need a final disposition. The 79 token-equivalent pairs are not thereby certified as semantically identical by PostgreSQL; the comparison is lexical normalization, not a PostgreSQL semantic parser. The 119 recovered historical SQL sources and 31 duplicate-version files remain baseline-present and excluded from individual forward replay.
 
 ## Current replay boundary
 
@@ -380,3 +380,22 @@ Retain the branch split and its explicit fail-closed test contract. Keep the ord
 ### Decision
 
 Retain one canonical merged cancellation-capture implementation and the existing regression assertions. Treat both same-prefix files as duplicate-version artifacts, not independent forward steps; do not replay either historical source or both duplicate branch files over the current production baseline. Preserve the later actor-classification and normalization migrations in order. Before any release, ensure the migration manifest/replay workflow chooses a single canonical source for this duplicate prefix and validates the final trigger path. No production SQL or data was changed.
+
+
+## Review 19 — unused local variable in safety and service-area compliance migration
+
+**Production registry version:** `20261223042642`  
+**Branch migration:** `20261223090000_safety_rate_limits_and_area_compliance_register.sql`  
+**Review status:** UNUSED LOCAL DECLARATION REMOVAL ONLY  
+**Production mutation:** none
+
+### Findings
+
+- Compared the complete branch migration with the archived production registry source, including the trip-safety reporting RPC, its one-hour/five-report limit, participant ownership checks, service-area compliance and audit tables, restrictive grants/RLS setup, and the administrator list/upsert RPCs.
+- The only substantive source difference identified is that the archived source declares `v_existing jsonb` in `admin_upsert_service_area_compliance`, but never reads, assigns, or otherwise uses that variable. The branch removes that unused declaration.
+- The eight required compliance keys, allowed status values, evidence-note minimum, note length limit, active-session/AAL2 administrator checks, upsert behavior, audit insert, and return payload are unchanged.
+- No policy, grant, function signature, validation predicate, data mutation, or authorization behavior was changed by removing the unused variable.
+
+### Decision
+
+Retain the branch cleanup. No corrective SQL, compatibility shim, or production change is required. This source-only review does not certify the migration for independent replay over the current production baseline; the curated forward replay rules still apply.
