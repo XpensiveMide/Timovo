@@ -1,3 +1,34 @@
+CREATE OR REPLACE FUNCTION private.timovo_compliance_evidence_current(
+  p_key text,
+  p_entry jsonb
+) RETURNS boolean
+LANGUAGE plpgsql
+STABLE
+SET search_path=''
+AS $$
+DECLARE
+  v_expiry date;
+  v_text text := p_entry->>'valid_until';
+BEGIN
+  IF p_entry->>'status'<>'approved' THEN RETURN true; END IF;
+  IF v_text IS NULL OR btrim(v_text)='' THEN
+    RETURN p_key NOT IN (
+      'insurance_liability','vehicle_roadworthiness',
+      'state_transport_operator_approval','nipost_courier_license'
+    );
+  END IF;
+  IF v_text !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN RETURN false; END IF;
+  BEGIN
+    v_expiry:=v_text::date;
+  EXCEPTION WHEN datetime_field_overflow OR invalid_datetime_format THEN
+    RETURN false;
+  END;
+  RETURN v_expiry >= (now() at time zone 'Africa/Lagos')::date;
+END;
+$$;
+REVOKE ALL ON FUNCTION private.timovo_compliance_evidence_current(text,jsonb)
+FROM public,anon,authenticated;
+
 -- Make the launch-readiness snapshot require explicit state transport authority
 -- evidence in every market, and NIPOST CLRD licence evidence for third-party
 -- motorcycle parcel delivery. This is a gate, not an approval or activation.
@@ -45,7 +76,8 @@ AS $$
             AND (c.checks->r.key->>'status')='not_required'
           )
         )
-        AND char_length(btrim(coalesce(c.checks->r.key->>'note',''))) >= 10,
+        AND char_length(btrim(coalesce(c.checks->r.key->>'note',''))) >= 10
+        AND private.timovo_compliance_evidence_current(r.key,c.checks->r.key),
         false
       ) AS complete
     FROM required r
