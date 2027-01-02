@@ -284,3 +284,12 @@ The expanded disposable schema replay exposed a baseline-compatibility issue in 
 The migration is now tolerant of this baseline variation. It still replaces the shared driver-document helper so an approved Ekiti motorcycle requires a current, approved ekiti_riding_permit, and still applies the administrator document-review protections. If the current availability RPC contains neither known legacy wording, the migration leaves that optional message unchanged rather than aborting. The functional helper remains the enforcement boundary. Added assertions in scripts/test_driver_supply_readiness.mjs to cover the permit predicate and prevent reintroduction of the brittle failure.
 
 The previous replay attempt failed at this step (run 53246012205); the subsequent branch revision is queued for a fresh disposable replay. The corrected revision must pass before this issue can be marked validated. This remains branch-only; no production schema or data was changed.
+
+
+## Compliance evidence table active-session policy — 2 January 2027
+
+- The isolated schema replay restored the read-only production schema baseline and applied the curated forward migration sequence successfully, then failed the single-session catalog assertion.
+- The improved diagnostic identified the exact gap: `public.service_area_compliance_evidence` is created by `20261231330000_require_verified_service_area_evidence.sql` after the original active-session RLS migration, so the new table did not inherit its restrictive policy.
+- Added the same restrictive `timovo_require_active_auth_session` policy directly to the evidence-table creation migration. Existing no-direct-table-grant and admin RPC MFA/session protections remain unchanged.
+- Refreshed the forward replay manifest's exact source SHA-256 and Git blob identity for the edited migration. Latest correction commit: `c73ca94d`; manifest refresh commit: `dbd82b30`.
+- Re-run the full curated disposable schema replay and single-session integration assertions before treating this correction as verified. No production schema, data, storage, or deployment was changed.
