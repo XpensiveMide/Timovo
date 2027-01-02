@@ -155,7 +155,7 @@ assert.match(tenChecks,/Verified documentary evidence is required/);
 assert.match(tenChecks,/review_status='verified'/);
 assert.match(tenChecks,/v_status IN \('approved','not_required'\)/);
 assert.match(tenChecks,/Evidence for % must be verified, current and linked to this city and service/);
-assert.match(tenChecks,/v_key IN \('insurance_liability','vehicle_roadworthiness','state_transport_operator_approval','nipost_courier_license'\)/);
+assert.match(tenChecks,/v_key IN \\(\\s*'insurance_liability','vehicle_roadworthiness',\\s*'state_transport_operator_approval','nipost_courier_license'\\s*\\)/);
 assert.match(tenChecks,/Compliance expiry cannot extend beyond the uploaded evidence expiry/);
 assert.match(tenChecks,/e\.service_city_id=p_city_id AND e\.service_mode=p_service_mode/);
 assert.match(html,/NIPOST is not applicable to car rides/);
