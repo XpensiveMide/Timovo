@@ -293,3 +293,11 @@ The previous replay attempt failed at this step (run 53246012205); the subsequen
 - Added the same restrictive `timovo_require_active_auth_session` policy directly to the evidence-table creation migration. Existing no-direct-table-grant and admin RPC MFA/session protections remain unchanged.
 - Refreshed the forward replay manifest's exact source SHA-256 and Git blob identity for the edited migration. Latest correction commit: `c73ca94d`; manifest refresh commit: `dbd82b30`.
 - Re-run the full curated disposable schema replay and single-session integration assertions before treating this correction as verified. No production schema, data, storage, or deployment was changed.
+
+
+## Ekiti VIO acceptance-fixture correction — 2 January 2027
+
+- The curated disposable schema replay restored the production schema-only baseline, applied the curated forward migration sequence and passed full-schema active-session security validation.
+- The subsequent real local Auth/Storage end-to-end script reached driver fare-offer submission but its synthetic Ekiti car fixture was missing the current approved `ekiti_vehicle_inspection` document required by `vehicle_has_current_documents` for Ekiti-operated vehicles.
+- Updated only the disposable acceptance-test fixture to seed an approved Ekiti VIO certificate with a future expiry, alongside registration and insurance. Production requirements and policy remain unchanged.
+- Correction commit: `7a85b810`. Re-run the full custom schema replay and local Auth/Storage acceptance workflow before considering the test complete. No production changes.
