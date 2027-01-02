@@ -106,3 +106,22 @@ The live production policy catalogue shows the driver-owned payout-recipient SEL
 The feature branch already contains `supabase/migrations/20261231004000_require_active_sessions_for_financial_direct_reads.sql`. It replaces the direct-read policies for payout ledger, transfers, payout recipients, driver payment disputes, cancellation compensation and passenger refund requests with active-session checks; admin branches additionally require admin membership and MFA. The existing PostgreSQL RLS integration fixture includes this migration and explicitly attempts reads with revoked driver/admin sessions. A new static payout-safety assertion now checks that the forward migration covers all six financial tables and retains the session predicate.
 
 **Release implication:** this branch migration is a required security correction, not a claim about current production. Do not treat production payout-recipient reads as session-revocation protected until the migration is separately validated and an approved production release applies it. Production remains read-only during this work.
+
+
+## 10. Driver identity, vehicle-document and storage-access review
+
+A further read-only production review inspected the live RLS policies, storage policies/buckets, constraints and review functions for driver identity documents, vehicle documents, driver records and registered vehicles.
+
+Confirmed controls:
+
+- Both `driver-documents` and `vehicle-documents` storage buckets are private, with a 10 MiB object limit and an allowlist of PDF/JPEG/PNG/HEIC/HEIF MIME types.
+- The driver-document and vehicle-document tables have restrictive active-session policies. The `drivers`, `vehicles` and `storage.objects` resources also have restrictive active-session policies; these are not merely permissive policies that can be bypassed by another permissive grant.
+- Driver document storage reads are limited to the owning driver's folder or an administrator with MFA and an active session. Vehicle-document reads use the same owner/admin-MFA boundary. Upload and deletion rules restrict drivers to their own registered records and prevent deleting a document already recorded for review.
+- Document object paths are constrained to the owning driver; vehicle document paths are constrained to both the owning driver and vehicle. The metadata rows use unique object paths and foreign keys that prevent deleting the owning driver/vehicle while verification records remain.
+- Driver identity and licence review is serialized with row locks, only the latest submitted document can be approved, and expiry is checked using the Africa/Lagos date. Driver approval requires the latest identity document and a current approved licence.
+- Vehicle-document review is serialized and tied to the driver's own vehicle. Insurance and roadworthiness approval require a future expiry date; expired or missing private objects cannot be approved. Rejection of critical vehicle documents prevents an active-trip interruption and withdraws availability/vehicle approval as appropriate.
+- Driver application, driver-document and vehicle-document admin RPCs require an active session, administrator membership and MFA. They are not executable by anon.
+
+No identity files, licence numbers, plate numbers, names or other personal document contents were retrieved. No driver, vehicle, document or storage record was changed.
+
+This was a catalogue/definition/RLS review, not an authenticated adversarial test of signed URL expiry, upload MIME spoofing, file-content validation or cross-account access. Those runtime checks remain part of isolated staging acceptance. No new production security gap was confirmed in the inspected driver identity/vehicle document access controls.
