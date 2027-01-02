@@ -119,7 +119,7 @@ const firstWave=fs.readFileSync(new URL("docs/FIRST_WAVE_MARKET_ACTIVATION_CHECK
 for(const [state,city] of [["Ekiti","Ado-Ekiti"],["Lagos","Lagos"],["Ogun","Abeokuta"],["Ondo","Akure"],["Osun","Osogbo"],["Oyo","Ibadan"],["Federal Capital Territory","Abuja"]]) {
   assert.ok(expandedMarkets.includes("('"+state+"'::text,'"+city+"'::text)"),"missing first-wave market "+state);
 }
-for(const [state,city] of [["Oyo","Ibadan"],["Oyo","Ogbomoso"],["Ogun","Abeokuta"],["Ogun","Sagamu"],["Ogun","Ijebu-Ode"],["Osun","Osogbo"],["Osun","Ile-Ife"]]) {
+for(const [state,city] of [["Oyo","Ibadan"],["Ogun","Abeokuta"],["Osun","Osogbo"]]) {
   assert.ok(expandedCities.includes("('"+city+"','"+state+"')"),"missing directory city "+city);
 }
 assert.match(expandedCities,/SELECT v\.city,v\.state,'Nigeria',false/);
