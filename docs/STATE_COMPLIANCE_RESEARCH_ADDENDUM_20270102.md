@@ -854,3 +854,45 @@ Official source:
 - Imo State Internal Revenue Service vehicle registration services: https://iirs.imo.gov.ng/
 - Imo State Government / Ministry of Transport, 2025 notice on Owerri Municipal commercial motorcycle restrictions: https://imo.gov.ng/ (obtain the specific signed circular and current road schedule from the Ministry before relying on the online notice)
 - NIPOST CLRD official licence categories: https://clrd.nipost.gov.ng/license-categories
+
+
+## Federal Capital Territory — separate AIITIS e-hailing and courier/logistics operator licences
+
+**Evidence level:** The official FCTA AIITIS portal publishes a dedicated **E-Hailing Passenger Operator Licence** for individuals or companies operating app-based passenger transport within the FCT. A separate **Goods and Services Transport Operator Licence** includes a specific **Courier/Logistics Services** category. The passenger transport portal lists intra-city, inter-city and paratransit categories. Both operator licensing pages identify application, licensing and annual fees, and say trip fees may apply in some cases. The portal provides operator registration and sidenumber services. This establishes that TIMOVO must seek an FCT platform/operator classification; it does not by itself establish the full vehicle, driver or motorcycle permit requirements or the exact fees.
+
+- **Passenger rides / e-hailing:** Apply for a written AIITIS/FCTA determination and E-Hailing Passenger Operator Licence for TIMOVO's app-based passenger service. Confirm whether the category applies to TIMOVO as platform, each fleet partner, or both; identify the responsible licensed operator of record. Confirm whether the intra-city or inter-city category is appropriate for each service area and whether paratransit rules are irrelevant to car rides.
+- **Courier and logistics:** The separate Goods and Services Transport Operator Licence expressly includes Courier/Logistics Services. Obtain the operator licence before offering TIMOVO Express/Logistics third-party parcel carriage in the FCT. Confirm whether courier licence is separate from or additional to NIPOST CLRD; current NIPOST guidance says federal CLRD licensing applies to courier/logistics operations regardless of other government permits, so treat both as cumulative pending formal written clarification.
+- **Fees:** AIITIS lists application, licensing and annual fees for each service and says trip fees may apply. The public pages reviewed do not expose a reliable, complete 2027 numerical fee schedule in the extracted content. Do not budget or charge from screenshots, old third-party reports or unverified agent quotations. Request the current official schedule, payment channels, tax/levy basis and renewal calendar directly from AIITIS.
+- **Drivers and vehicles:** Obtain the complete checklist for driver registration/certification, vehicle or hybrid licence, commercial insurance, roadworthiness/inspection, vehicle class, sidenumber, branding, fleet registration and any driver badge. Confirm whether each partner vehicle must be registered under TIMOVO's operator licence or a separate licensed fleet operator.
+- **Motorcycle parcel delivery:** The AIITIS goods/services licence identifies courier/logistics as an operator category, but the pages reviewed do not prove that every motorcycle or route is permitted. Obtain specific written motorcycle dispatch rules: vehicle and rider registration, approved routes/zones/hours, safety gear, insurance, tracking, proof of delivery and any special-operator approval. Apply geofencing only from authoritative written route schedules.
+- **Physical parks:** AIITIS separately lists a designated motor-park operator service for tricycle parks, taxi ranks and bus terminals. This should not be conflated with a virtual pickup/drop-off model. Ask whether TIMOVO requires park authorisation only if it operates a physical terminal or designated rank.
+- **Authority contact:** AIITIS lists its head office at No. 1 Kapital Street, Area 11, Transportation Secretariat FCTA Traffic Management Department; email aiitisinfo@fcta.gov.ng and aiitissupport@fcta.gov.ng; telephone +234 812 996 0331, +234 811 576 3761 and +234 906 670 9703; stated working hours 8am–4pm Monday–Friday. Confirm contacts before sending sensitive company documents.
+- **Federal courier licence:** NIPOST's current CLRD page says any individual or company operating courier, express delivery or logistics services in Nigeria requires a valid CLRD licence, regardless of mode of transport, and that other permits do not replace it. The CLRD regulations list National, Regional and Special SME (State/FCT) licence categories; eligibility and current fees must be confirmed directly. Do not assume TIMOVO qualifies for the SME exception if its primary business includes third-party logistics.
+
+**TIMOVO launch controls**
+1. Keep FCT car ride-hailing OFF until the AIITIS E-Hailing Passenger Operator Licence and all driver/vehicle approvals are evidenced.
+2. Keep FCT third-party parcel/logistics services OFF until both applicable FCTA AIITIS courier/logistics approval and NIPOST CLRD licensing are evidenced.
+3. Maintain separate compliance records for passenger transport and courier/logistics, even where the same vehicle or driver is used.
+4. Do not activate motorcycle delivery based only on a general courier operator licence; require the specific rider, vehicle, route, safety and insurance approvals.
+5. Do not operate a physical park/rank without confirming the AIITIS designated motor-park operator requirements.
+6. Store approval reference, issuing authority, permitted service, geography, validity, renewal date and evidence document for each licence.
+
+**Sources**
+- FCTA AIITIS, Passenger Service Transport licensing categories and fees: https://www.aiitis.fcta.gov.ng/passenger_service_transport.php
+- FCTA AIITIS, E-Hailing Passenger Operator Licence: https://aiitis.org/MOD/e_hailing_passenger_service.php
+- FCTA AIITIS, Goods and Services Transport / Courier and Logistics operator licence: https://www.aiitis.fcta.gov.ng/goods_and_services_details.php
+- FCTA AIITIS, official contact details: https://www.aiitis.fcta.gov.ng/contact-us.php
+- FCTA AIITIS, designated Motor Park Operator: https://aiitis.fcta.gov.ng/motor_park_operator_details.php
+- NIPOST CLRD, who needs a courier/logistics licence and legal basis: https://clrd.nipost.gov.ng/courier-license
+- NIPOST Courier and Logistics Services (Operations) Regulations 2020: https://nipost.gov.ng/wp-content/uploads/2025/08/CLRD-REGULATION-2020.pdf
+
+
+## Taraba State — July 2026 police reaffirmation of Jalingo motorcycle ban
+
+**Evidence update:** A July 8, 2026 report quotes the Taraba Police Command spokesperson confirming that the Jalingo motorcycle ban remains in place. The report describes the 2012 State House of Assembly law and the January 2024 State Government reaffirmation/task force. This is stronger current enforcement evidence than the January 2024 report alone, although TIMOVO should still obtain a certified copy of the law, the 2024 directive and an authoritative boundary map before encoding a geofence.
+
+**TIMOVO control:** Keep motorcycle passenger rides and parcel delivery OFF within Jalingo metropolis. Do not treat the use of motorcycles by Taraba Marshal for official security operations as a commercial courier exemption. Obtain written Ministry of Transport/Police confirmation for motorcycle operations outside Jalingo, and separately classify app-based car ride-hailing.
+
+**Sources**
+- Daily Post, July 8, 2026, quoting Taraba Police Command that the Jalingo ban remains in force: https://dailypost.ng/2026/07/08/fresh-security-concerns-as-armed-robbery-surges-in-taraba-capital/
+- Channels Television, January 22, 2024, State Government motorcycle ban in Jalingo and tricycle operating hours: https://www.channelstv.com/2024/01/22/taraba-govt-bans-motorcycle-in-jalingo-restricts-use-of-tricycle/
