@@ -165,3 +165,10 @@ The branch contains forward fixes:
 The live offer and first-assignment service-area guards are already present; this review does not classify those two enforcement points as absent. The branch changes add defence in depth and close the earlier online/discovery/notification gap.
 
 **Release implication:** do not activate driver online status, nearby-driver discovery or dispatch notifications for any uncleared city/service mode in production. The forward migrations remain branch-only pending full isolated replay, regression acceptance and explicit production-release approval. The production database and site were not changed. This was a catalogue/definition review, not an authenticated adversarial dispatch test.
+## 13. Driver live-presence write integrity
+
+The live driver_presence table has RLS enabled. Its authenticated write policy requires the row's driver_id to equal auth.uid(), and requires the corresponding driver account to be approved and is_available=true. A separate restrictive policy requires an active TIMOVO auth session for every operation.
+
+The live trigger set_driver_presence_updated_at() overwrites updated_at with the database clock on every write, preventing a client from making stale coordinates appear newly refreshed by supplying an old or future timestamp. Table constraints bound latitude to -90..90, longitude to -180..180, accuracy to 0..10,000 metres and heading to [0,360). The primary key allows only one current presence row per driver.
+
+No presence rows were read or changed. These controls reduce client-side timestamp and ownership spoofing, but they do not prove that a device's reported GPS coordinates reflect its physical location; location-integrity and device-level anti-spoofing remain runtime/staging concerns.
