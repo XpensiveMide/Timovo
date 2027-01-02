@@ -630,3 +630,31 @@ Official source:
 - Katsina State Government, Motor Vehicle Registration Guideline (KTIRS): https://katsinastate.gov.ng/wp-content/uploads/2024/01/REGISTRATION-OF-MOTOR-VEHICLES-GUIDELINE.pdf
 - Katsina State Government, Business Premises Registration Guideline: https://katsinastate.gov.ng/wp-content/uploads/2024/01/Business-Registration-GUIDELINES-1.pdf
 - NIPOST Courier and Logistics Services (Operations) Regulations 2020: https://nipost.gov.ng/wp-content/uploads/2025/08/CLRD-REGULATION-2020.pdf
+
+
+## Kebbi State — Transport Authority Law, Road Traffic Department and fleet roadworthiness
+
+**Evidence level:** The state identifies a Ministry of Transport and Renewable Energy and a State Directorate of Road Traffic. A 2025 report says the Governor assented to the Kebbi Transport Authority Law after passage by the House of Assembly, but the certified law, commencement notice and implementing regulations were not located in this review. The state's official ease-of-doing-business portal lists an updated roadworthiness procedure for individuals and businesses/fleets, submitted on 3 March 2026. The document is available from the state portal, but its PDF text was not reliably extractable in this review; no fees or detailed checklist are inferred here.
+
+- **Responsible authority and contact:** The Ministry of Transport and Renewable Energy's March 2026 public contact notice identifies its Road Traffic Department at Haliru Abdu Secretariat Complex, Birnin Kebbi, 8am–4pm weekdays; email ministryoftransportgrm@gmail.com; telephone +234 703 807 3787. The state's SABER contact directory independently lists the Ministry of Transport contact. Obtain written answers from the Ministry/Road Traffic Department and State Directorate of Road Traffic; confirm whether the assented Transport Authority Law has commenced and which body now issues operator permits.
+- **Transport Authority Law:** A 17 April 2025 report says the Governor had assented to a Kebbi Transport Authority Law after passage by the Assembly and that the Ministry was preparing for its take-off. This is a useful legal lead, not enough to establish the exact commencement date, statutory powers, licence categories, fees or current operational status. Obtain the certified law and commencement/gazette notice before relying on it.
+- **Roadworthiness:** The official state portal published an “Updated Procedure for Obtaining a Vehicle Inspection Certificate (Road Worthiness) for Individual and Businesses/Fleet” on 3 March 2026. TIMOVO should obtain and retain the actual PDF/checklist and confirm the inspection authority, vehicle classes (including motorcycles), test interval, fees, required fleet documents, validity and renewal. Do not invent amounts or infer that a roadworthiness certificate alone authorises commercial passenger or courier operations.
+- **Commercial driver training:** The 2025 report describes traffic-rule training for government and public transport drivers in connection with the Transport Authority Law. It does not establish that every app-based driver must complete that exact programme. Confirm driver induction, testing, badge/permit and renewal requirements in writing.
+- **Motorcycles and security restrictions:** No reliable current official source confirming a statewide motorcycle ban or current commercial motorcycle time/route restrictions was located in this review. Absence of a located ban is not permission to operate. Obtain the current security orders and written service-specific confirmation for passenger Okada and courier/dispatch motorcycles, including any LGA, route, curfew, rider profiling or union requirements.
+- **Car ride-hailing:** Obtain the Ministry's written classification of TIMOVO's driver-set-fare app-based car rides, including platform/operator registration, commercial vehicle category, driver licence/badge, roadworthiness, insurance, routes/parks, inspection and fee schedule. Do not assume ordinary private vehicle registration is enough.
+- **Courier/delivery:** No state courier/dispatch permit schedule was located. Confirm any state operator/rider/vehicle registration, dispatch branding, approved routes, training, insurance and operating hours. Federal NIPOST CLRD licensing remains separate for third-party courier/logistics services for a fee; the special SME category does not authorise third-party deliveries.
+
+**TIMOVO launch controls**
+1. Do not activate car ride-hailing until the Transport Authority Law's commencement and the platform/vehicle/driver permit categories are confirmed in writing.
+2. Keep motorcycle passenger rides and parcel delivery OFF until the Ministry confirms current security orders, route/time permissions, rider/vehicle registration and service-specific operator permits.
+3. Obtain the March 2026 roadworthiness procedure and apply its verified requirements to every relevant fleet vehicle; do not use guessed fees or test intervals.
+4. Require valid vehicle registration, appropriate driver/rider licence, insurance and any current inspection/training evidence before onboarding.
+5. Obtain NIPOST CLRD approval before offering third-party courier/logistics services for a fee.
+
+**Sources**
+- Kebbi State Government, Ministry of Transport and Renewable Energy / Road Traffic Department contact (March 2026): https://kebbistate.gov.ng/file/2559/download?token=vnJZAqcx
+- Kebbi State Government, dedicated MDA contacts: https://www.kebbistate.gov.ng/dedicated-phone-number-kebbi-state-business-enabling-environment-mdas-saber
+- Kebbi State Government, updated roadworthiness procedure listing (3 March 2026): https://kebbistate.gov.ng/node/1170
+- Kebbi State Government, Ease of Doing Business documents index: https://www.kebbistate.gov.ng/ease-doing-business
+- Blueprint, 17 April 2025, report on Transport Authority Law assent and driver training: https://blueprint.ng/kebbi-conducts-training-on-traffic-rules-for-800-drivers/
+- NIPOST official courier licence categories and validity/renewal: https://clrd.nipost.gov.ng/license-categories
