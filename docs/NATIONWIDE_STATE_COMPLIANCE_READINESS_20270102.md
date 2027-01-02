@@ -3,7 +3,7 @@
 **Scope:** All 36 Nigerian states and the Federal Capital Territory (FCT). This register is for nationwide preparation; a state is not authorised for live operations merely because it appears here.
 
 **Last reviewed:** 2 January 2027  
-**Status convention:** `RESEARCH_REQUIRED` means the relevant authority, current law, exact applicability, documents, fees and renewal cycle still need primary-source confirmation. Do not treat an unverified item as a legal requirement or a fee quote.
+**Status convention:** `RESEARCH_REQUIRED` means no sufficiently grounded state-specific research lead has yet been recorded. `PARTIALLY VERIFIED` means one or more relevant laws, agency procedures or credible enforcement notices have been identified, but current primary-source confirmation, service-specific applicability, exact geography, fees or approval documents remain outstanding. `DOCUMENTATION_READY`, `OPERATOR_APPROVED`, `SERVICE_AREA_APPROVED` and `LIVE` require documentary evidence and explicit approval; no jurisdiction is live merely because it is listed. Do not treat a research lead as a legal clearance or fee quote.
 
 ## 1. Nationwide legal baseline
 
@@ -37,7 +37,7 @@ Collect and verify, as applicable to the vehicle/service and jurisdiction:
 
 ## 2. State-by-state register
 
-The shared baseline above is not a substitute for local approval. The entries below identify initial research leads and what must be confirmed. Unless explicitly marked otherwise, local requirements remain `RESEARCH_REQUIRED`.
+The shared baseline above is not a substitute for local approval. The entries below identify initial research leads and what must be confirmed. Most jurisdictions are currently `PARTIALLY VERIFIED`; that status records a research lead, not legal permission to operate. Any unresolved service-specific condition remains gated until written authority confirmation.
 
 | Jurisdiction | Initial finding / research lead | Required next verification | Status |
 |---|---|---|---|
