@@ -186,6 +186,16 @@ jobs:
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261221000200_guard_security_definer_rpcs_by_live_session.sql
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261230130000_restrict_scheduled_booking_reminder_function_execute.sql
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261230140000_require_active_session_for_route_quota.sql
+          # Apply the Ekiti rider/VIO and city-service evidence bundle in
+          # timestamp order against the disposable production-schema snapshot.
+          # These migrations remain branch-only; no hosted database is changed.
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261231270000_require_ekiti_motorcycle_riding_permit.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261231280000_require_ekiti_vehicle_inspection_certificate.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261231290000_allow_ekiti_vehicle_inspection_document_type.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261231300000_enforce_ekiti_vehicle_inspection_write_guards.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261231310000_enforce_ekiti_riding_permit_write_guards.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261231320000_require_explicit_parcel_compliance_approvals.sql
+          psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261231330000_require_verified_service_area_evidence.sql
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270101000100_enforce_aal2_for_admin_driver_updates.sql
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270101000200_enforce_financial_read_restrictions.sql
           psql "$LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270101000300_prevent_duplicate_active_driver_payment_disputes.sql
