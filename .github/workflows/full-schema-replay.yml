@@ -217,6 +217,8 @@ jobs:
             v_definition text := pg_get_functiondef('public.admin_get_launch_readiness()'::regprocedure);
             v_compliance_definition text := pg_get_functiondef('private.timovo_service_area_compliance_snapshot(uuid,text)'::regprocedure);
             v_upsert_definition text := pg_get_functiondef('public.admin_upsert_service_area_compliance(uuid,text,jsonb,text)'::regprocedure);
+            v_evidence_register_definition text := pg_get_functiondef('public.admin_register_service_area_compliance_evidence(uuid,text,text,text,text,text,text,date,date)'::regprocedure);
+            v_evidence_constraint text;
             v_city_count integer;
           BEGIN
             IF position('Ado-Ekiti' in v_definition)=0
@@ -237,6 +239,19 @@ jobs:
                OR position('All ten compliance checks are required' in v_upsert_definition)=0
                OR position('cannot be waived' in v_upsert_definition)=0 THEN
               RAISE EXCEPTION 'Admin compliance upsert is missing the ten-check non-waivable validation';
+            END IF;
+            IF position('state_transport_operator_approval' in v_evidence_register_definition)=0
+               OR position('nipost_courier_license' in v_evidence_register_definition)=0 THEN
+              RAISE EXCEPTION 'Private compliance evidence registration does not accept the two new licence categories';
+            END IF;
+            SELECT pg_get_constraintdef(oid) INTO v_evidence_constraint
+            FROM pg_constraint
+            WHERE conrelid='public.service_area_compliance_evidence'::regclass
+              AND conname='service_area_compliance_evidence_check_key_check';
+            IF v_evidence_constraint IS NULL
+               OR position('state_transport_operator_approval' in v_evidence_constraint)=0
+               OR position('nipost_courier_license' in v_evidence_constraint)=0 THEN
+              RAISE EXCEPTION 'Private compliance evidence table constraint is missing the new categories';
             END IF;
             SELECT count(*) INTO v_city_count
             FROM public.service_cities
