@@ -11,4 +11,7 @@ assert.match(migration,/v_mode := 'motorcycle_parcel'/);
 assert.match(migration,/revoke all on function private\.timovo_guard_booking_creation_service_area\(\)[\s\S]*?from public, anon, authenticated/i);
 assert.match(app,/customer_create_motorcycle_parcel_booking/);
 assert.match(app,/db\.from\("bookings"\)\.insert\(booking\)/);
+assert.match(app,/bookingErrorText\.includes\("TIMOVO is not accepting this service in this city yet"\)/);
+assert.match(app,/Your request was not created\. Please choose an approved service area/);
+assert.match(app,/Refresh My bookings before trying again to avoid creating a duplicate request/);
 console.log("TIMOVO booking creation service-area compliance contract passed.");
