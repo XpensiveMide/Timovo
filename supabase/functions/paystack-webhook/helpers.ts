@@ -319,3 +319,46 @@ export function matchUniqueRefundRequest(
   );
   return matches.length === 1 ? matches[0] : null;
 }
+
+
+export type PaystackWebhookIdentity = {
+  idempotencyKey: string;
+  resourceReference: string;
+};
+
+export function buildPaystackWebhookIdentity(
+  environment: "test" | "live",
+  eventName: string,
+  data: Record<string, unknown>,
+  payloadSha256: string,
+): PaystackWebhookIdentity | null {
+  const supported = new Set([
+    "charge.success",
+    "transfer.success", "transfer.failed", "transfer.reversed",
+    "refund.pending", "refund.processing", "refund.needs-attention",
+    "refund.failed", "refund.processed",
+  ]);
+  if (!supported.has(eventName) || !/^[a-f0-9]{64}$/.test(payloadSha256)) return null;
+
+  let resourceReference = "";
+  if (eventName === "charge.success" || eventName.startsWith("transfer.")) {
+    resourceReference = String(data.reference ?? "").trim();
+  } else {
+    const refundIdentity = data.id ?? data.refund_reference ?? data.reference;
+    if (refundIdentity != null && String(refundIdentity).trim()) {
+      resourceReference = "refund:" + String(refundIdentity).trim();
+    } else {
+      const transaction = data.transaction_reference ??
+        (typeof data.transaction === "object" && data.transaction !== null
+          ? (data.transaction as Record<string, unknown>).reference
+          : undefined) ?? "unknown";
+      resourceReference = "refund-fallback:" + String(transaction) + ":" +
+        String(data.amount ?? "unknown") + ":" + payloadSha256;
+    }
+  }
+
+  if (!resourceReference || resourceReference.length > 512) return null;
+  const idempotencyKey = `paystack:${environment}:${eventName}:${resourceReference}`;
+  if (idempotencyKey.length > 512) return null;
+  return { idempotencyKey, resourceReference };
+}
