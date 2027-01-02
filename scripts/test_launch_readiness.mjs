@@ -170,5 +170,10 @@ assert.match(firstWave,/Regional licence as permission to operate within one geo
 assert.match(firstWave,/State\/Special SME licence[\\s\\S]*does not authorise a third-party courier platform/);
 assert.match(firstWave,/Osun State Integrated Transport, Traffic and Park Management System Law, 2026/);
 assert.match(firstWave,/Ondo State Government services portal lists a Public Transport Permit/);
+assert.match(firstWave,/published Lagos e-hailing guidelines distinguish an app\/service entity from the taxi\/app operator/);
+assert.match(firstWave,/Ogun Ministry of Transportation stated in January 2026/);
+assert.match(firstWave,/Oyo State has publicly supported a ride-hailing service launch in Ibadan/);
+assert.match(firstWave,/Ekiti.*biometric registration and obtain a valid riding permit/s);
+assert.match(firstWave,/2020 guideline and are not treated as current fees/);
 assert.match(firstWave,/CAC incorporation is approved/);
 console.log("TIMOVO seven-market coverage, protected motorcycle parcel booking, regulatory research and authenticated passenger journey checks passed.");
