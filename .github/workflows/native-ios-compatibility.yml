@@ -57,6 +57,8 @@ jobs:
         run: node scripts/prepare_native_ios.mjs
       - name: Sync TIMOVO iOS app
         run: npx cap sync ios
+      - name: Install iOS CocoaPods dependencies
+        run: pod install --project-directory=ios/App
       - name: Build unsigned iOS Simulator app
         run: |
           xcodebuild \
