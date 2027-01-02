@@ -1,11 +1,11 @@
 \set ON_ERROR_STOP on
-do $ begin create role service_role nologin; exception when duplicate_object then null; end $;
-do $ begin create role authenticated nologin; exception when duplicate_object then null; end $;
-do $ begin create role anon nologin; exception when duplicate_object then null; end $;
+do $roles$ begin create role service_role nologin; exception when duplicate_object then null; end $roles$;
+do $roles$ begin create role authenticated nologin; exception when duplicate_object then null; end $roles$;
+do $roles$ begin create role anon nologin; exception when duplicate_object then null; end $roles$;
 create schema if not exists auth;
 create schema if not exists private;
 create or replace function auth.role() returns text language sql stable
-as $ select current_setting('request.jwt.claim.role',true) $;
+as $authrole$ select current_setting('request.jwt.claim.role',true) $authrole$;
 \ir ../migrations/20270102000200_paystack_webhook_receipt_inbox.sql
 set role service_role;
 select set_config('request.jwt.claim.role','service_role',false);
@@ -46,7 +46,11 @@ begin
  if public.complete_paystack_webhook_event('paystack:test:transfer.success:tmv_transfer_1',repeat('c',64),t2) then
   raise exception 'stale lease owner completed after takeover'; end if;
  if has_function_privilege('anon','public.claim_paystack_webhook_event(text,text,text,text,integer)','EXECUTE')
-  or has_function_privilege('authenticated','public.claim_paystack_webhook_event(text,text,text,text,integer)','EXECUTE') then
+  or has_function_privilege('authenticated','public.claim_paystack_webhook_event(text,text,text,text,integer)','EXECUTE')
+  or has_function_privilege('anon','public.complete_paystack_webhook_event(text,text,uuid)','EXECUTE')
+  or has_function_privilege('authenticated','public.complete_paystack_webhook_event(text,text,uuid)','EXECUTE')
+  or has_function_privilege('anon','public.fail_paystack_webhook_event(text,text,uuid,text)','EXECUTE')
+  or has_function_privilege('authenticated','public.fail_paystack_webhook_event(text,text,uuid,text)','EXECUTE') then
   raise exception 'API roles have webhook inbox execution rights'; end if;
  if not has_function_privilege('service_role','public.claim_paystack_webhook_event(text,text,text,text,integer)','EXECUTE') then
   raise exception 'service role cannot claim webhook receipts'; end if;
