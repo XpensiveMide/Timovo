@@ -1012,6 +1012,16 @@ def main():
          f"DELETE FROM public.driver_presence WHERE driver_id IN ({synthetic_ids});"],
         check=True, capture_output=True, text=True, timeout=20
     )
+    # Compliance evidence intentionally retains uploader/reviewer and Storage
+    # foreign keys. Remove only this run's synthetic evidence before its users.
+    evidence_id_list = ", ".join(f"'{value}'" for value in evidence_ids.values())
+    subprocess.run(
+        ["psql", db_url, "-X", "-v", "ON_ERROR_STOP=1", "-c",
+         f"DELETE FROM public.service_area_compliance_evidence "
+         f"WHERE id IN ({evidence_id_list}); "
+         f"DELETE FROM storage.objects WHERE id IN ({evidence_id_list});"],
+        check=True, capture_output=True, text=True, timeout=20
+    )
     for role in ("admin", "driver", "other", "observer", "session"):
         request(
             "DELETE", f"{api}/auth/v1/admin/users/{users[role]['id']}",
