@@ -214,3 +214,26 @@ Treat the legacy trigger as superseded. Preserve the branch sequence that remove
 ### Decision
 
 Preserve the branch's priority constraint expansion as a required prerequisite for the triage RPC. Keep the migration excluded from current-baseline replay because the production schema already contains the intended three-value constraint. Do not downgrade the RPC to two priority values or remove the test. No production mutation is authorised by this review.
+
+
+## Review 11 — Paystack `rejected` transfer status and approval-stage mapping
+
+**Production registry version:** `20261223023653`  
+**Branch migration:** `20261223043500_reconcile_reversed_driver_transfers.sql`  
+**Later branch implementation:** `20261223065000_idempotent_trip_earnings_transfer_webhooks.sql`  
+**Related guard:** `20261229120000_guard_payout_transfer_status_transitions.sql`  
+**Review status:** DORMANT APPROVAL-STATUS SUPPORT; NO ACTIVE URL-APPROVAL FLOW VERIFIED  
+**Production mutation:** none
+
+### Findings
+
+- The archived production registry source accepts `pending`, `otp`, `success`, `failed` and `reversed`; the branch adds `rejected` to the accepted status set, records a failure reason for it and stamps the local verification/observation time.
+- Paystack's current transfer documentation distinguishes `rejected` from ordinary processor failure: when URL approval is enabled, Paystack first places the external transfer in `received` while awaiting the merchant approval endpoint; an HTTP 400 response from that endpoint makes the external transfer `rejected`, while HTTP 200 makes it `pending`. The provider's `rejected` status is therefore an approval decision, not one of the usual processor webhook outcomes. <https://docs-v2.production.paystack.co/docs/transfers/how-transfers-work/>
+- The branch's internal state machine has no `received` state. It allows internal `initiating` → `rejected`, which can represent the merchant's rejection while Paystack's external status is `received`; it should not be interpreted as proof that the Paystack `received` state was stored locally.
+- The inspected TIMOVO `admin-initiate-driver-payout`, `admin-reconcile-driver-payout` and `admin-finalize-driver-payout` functions do not send `rejected` to the event RPC. Their verified-status allowlists include `pending`, `otp`, `success`, `failed` and `reversed`, but not `rejected`. No Paystack approval-URL handler or configured dashboard URL was identified in the inspected code. Thus the extra status support is not shown to be an active end-to-end feature.
+- The state-machine test asserts that `initiating` → `rejected` is allowed and that `rejected` is terminal. It does not test an authenticated Paystack URL-approval request, the request's reference/amount binding, or the HTTP 400 response path.
+- The later event RPC's `rejected` branch sets `verified_at` to `coalesce(p_verified_at, now())`. For an approval rejection this timestamp is an observation/decision timestamp, not proof of a successful bank transfer. No payout ledger entry is created for rejection.
+
+### Decision
+
+Retain the terminal `rejected` state as a valid future approval outcome, but do not claim Paystack URL approval is configured or tested. Do not map `rejected` to `failed`, `reversed` or a paid state. Before enabling URL approval, implement and test a dedicated approval endpoint that validates the Paystack request against the exact initiating transfer reference and amount, records the internal `initiating` → `rejected` transition before returning HTTP 400, and records approval before returning HTTP 200. Verify the actual Paystack dashboard setting and use Paystack's documented request-authentication mechanism. Keep live payouts disabled until this path and the complete transfer state machine are verified. The current migration remains baseline-present; do not replay it independently. No production change or transfer was made.
