@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 const root = new URL("../", import.meta.url);
 const migration = fs.readFileSync(new URL("supabase/migrations/20261230210000_require_dispatch_readiness_for_passenger_offer_summary.sql", root), "utf8");
+const finalMigration = fs.readFileSync(new URL("supabase/migrations/20270101000700_gate_passenger_offer_summary_on_service_compliance.sql", root), "utf8");
 const app = fs.readFileSync(new URL("index.html", root), "utf8");
 const availabilityMigration = fs.readFileSync(new URL("supabase/migrations/20261230160000_gate_driver_online_status_on_service_compliance.sql", root), "utf8");
 const dispatchNotificationMigration = fs.readFileSync(new URL("supabase/migrations/20261230170000_gate_driver_discovery_and_notifications_on_service_compliance.sql", root), "utf8");
@@ -22,6 +23,15 @@ assert.match(migration, /'car_ride'/);
 assert.match(migration, /'motorcycle_parcel'/);
 assert.match(migration, /'verified_driver'/);
 assert.match(migration, /'dispatch_ready'/);
+
+ // The final compliance-aware replacement must preserve the original live
+ // booking window and unassigned-booking constraints; no stale scheduled offer
+ // may be exposed after the booking is moved outside the 30-minute dispatch window.
+ assert.match(finalMigration, /b\\.status='pending' AND b\\.driver_id IS NULL/);
+ assert.match(finalMigration, /b\\.scheduled_at IS NULL OR b\\.scheduled_at>pg_catalog\\.now\\(\\)/);
+ assert.match(finalMigration, /b\\.scheduled_at IS NULL OR b\\.scheduled_at<=pg_catalog\\.now\\(\\)\\+interval '30 minutes'/);
+ assert.match(finalMigration, /private\\.timovo_service_area_dispatch_approved\\(b\\.city,b\\.state,'car_ride'\\)/);
+ assert.match(finalMigration, /private\\.timovo_service_area_dispatch_approved\\(b\\.city,b\\.state,'motorcycle_parcel'\\)/);
 
 const offerRender = app.slice(app.indexOf("const allBookingOffers="), app.indexOf("const allBookingOffers=") + 10000);
 assert.match(offerRender, /item\.status==="pending" \? offer\.status==="pending"/);
