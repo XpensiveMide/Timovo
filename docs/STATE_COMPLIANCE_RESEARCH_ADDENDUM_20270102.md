@@ -601,3 +601,32 @@ Official source:
 - Ogun State Ministry of Transportation public guidance on motorcycle registration, plate, passenger and helmet rules: https://www.linkedin.com/posts/ogun-state-ministry-of-transportation-4a855223a_commissioner-raises-concern-over-motorcycles-activity-7407432486252691456-IwWq
 
 - NIPOST Courier and Logistics Services (Operations) Regulations 2020: https://nipost.gov.ng/wp-content/uploads/2025/08/CLRD-REGULATION-2020.pdf
+
+
+## Katsina State — KTSTA, motorcycle security restrictions and vehicle registration
+
+**Evidence level:** Katsina State Transport Authority (KTSTA) identifies itself as the state transport authority. A June 2026 Executive Order, reported by the News Agency of Nigeria, prohibited motorcycle use in Matazu and Musawa LGAs. A separate 2023 security restriction was reported for 19 LGAs with a 10pm–6am prohibition. The precise current interaction between those orders, any exceptions, and courier-only use has not been confirmed from a signed Gazette/circular. Do not generalise the two-LGA 2026 order into a statewide motorcycle ban.
+
+- **Transport authority:** KTSTA website identifies the authority and its General Manager; the listed headquarters is along Nagogo Road, at the old Ministry of Works, Kofar Durbi, Katsina. Obtain current written confirmation from KTSTA and the Ministry of Transportation on platform/operator approval, vehicle classes, driver/rider permits, service zones, route/park rules and current charges. KTSTA's public landing page does not provide a complete e-hailing or courier licensing checklist.
+- **Security restrictions:** On 16 June 2026, the state government announced an Executive Order banning motorcycle use in Matazu and Musawa LGAs. NAN reports that the restriction was intended to address insecurity and that violations would attract enforcement. Keep both motorcycle passenger rides and parcel delivery OFF in those two LGAs unless the signed order or a written exemption expressly permits the exact service. The announcement does not establish that the restriction is statewide.
+- **Earlier restricted areas:** A 13 September 2023 NAN report said motorcycle and tricycle restrictions in 19 LGAs had been relaxed from 8pm–6am to 10pm–6am. The published list in that report has a formatting ambiguity around the combined “Safana Dutsinma” text, and it predates the June 2026 order. Do not hard-code a definitive 19-LGA geofence or assume it remains current; obtain the current signed order and map from KTSTA/Police/Ministry.
+- **Vehicle registration:** The official Katsina State vehicle-registration guideline says applications are handled through the Motor License Authority at KTIRS. It lists purchase receipt/invoice, customs duty certificate and (for change of ownership) sales agreement as supporting vehicle particulars; fees vary by vehicle category and include registration/licence and relevant test fees. The published guideline is dated and must be checked against the current 2027 fee schedule. This is vehicle registration, not a TIMOVO platform/operator permit.
+- **Business premises:** The Ministry of Commerce, Industry and Tourism guideline says businesses must register their business premises under the Katsina State Business Premises Law. It requests incorporation/business-name evidence, registered name, premises address, business nature and company particulars; fee depends on location and business type. This applies if TIMOVO establishes a physical business premises in Katsina; it is not a substitute for transport or courier licensing.
+- **Courier/delivery:** No primary-source courier motorcycle operating permit schedule was located. Obtain written state confirmation for third-party dispatch rider registration, approved routes/hours, branding/ID, rider training, vehicle inspection, insurance, safety equipment and any local restrictions. Federal NIPOST CLRD licensing remains a separate requirement for third-party courier/logistics services for a fee.
+- **Car ride-hailing:** Do not assume that ordinary private vehicle registration is sufficient. Obtain KTSTA/Ministry written classification for TIMOVO's driver-set-fare app-based car rides and identify any platform/operator permit, commercial vehicle registration, driver badge, roadworthiness, insurance, route/park or local government approvals.
+
+**TIMOVO launch controls**
+1. Keep motorcycle passenger rides and parcel delivery OFF in Matazu and Musawa pending the signed June 2026 Executive Order and any explicit service-specific exemption.
+2. Keep night motorcycle operations gated in all areas with reported security restrictions until the current LGA/route/time schedule is received in writing.
+3. Do not activate car ride-hailing until KTSTA/Ministry confirms the app-based operator and vehicle classification and all applicable approvals are documented.
+4. Require current vehicle registration, valid appropriate driver/rider licence, insurance, inspection and any state rider identification/safety equipment before onboarding.
+5. Do not treat business-premises registration, vehicle registration, union membership or a local park letter as a transport operator permit.
+6. Obtain NIPOST CLRD approval before offering third-party courier/logistics services for a fee.
+
+**Sources**
+- KTSTA official website and contact/location: https://ktsta.com/
+- News Agency of Nigeria, 16 June 2026, Matazu and Musawa motorcycle-use prohibition under Executive Order: https://nannews.ng/insecurity-katsina-shuts-pos-bans-jerrycan-fuel-motorcycles/
+- News Agency of Nigeria, 13 September 2023, revised night restriction in 19 LGAs: https://gazettengr.com/insecurity-katsina-govt-relaxes-restrictions-on-motorcycle-tricycle-operations/?tztc=1
+- Katsina State Government, Motor Vehicle Registration Guideline (KTIRS): https://katsinastate.gov.ng/wp-content/uploads/2024/01/REGISTRATION-OF-MOTOR-VEHICLES-GUIDELINE.pdf
+- Katsina State Government, Business Premises Registration Guideline: https://katsinastate.gov.ng/wp-content/uploads/2024/01/Business-Registration-GUIDELINES-1.pdf
+- NIPOST Courier and Logistics Services (Operations) Regulations 2020: https://nipost.gov.ng/wp-content/uploads/2025/08/CLRD-REGULATION-2020.pdf
