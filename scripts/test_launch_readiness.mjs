@@ -181,7 +181,7 @@ assert.match(firstWave,/Oyo State has publicly supported a ride-hailing service 
 assert.match(firstWave,/Ekiti.*biometric registration and obtain a valid riding permit/s);
 assert.match(firstWave,/FCTA's official AIITIS portal provides a dedicated E-Hailing Passenger Operator licence/);
 assert.match(firstWave,/separate Goods and Services Transport Operator licence/);
-assert.match(firstWave,/permits are issued through the area councils/);
+assert.match(firstWave,/permits are issued through the six Area Councils/);
 assert.match(firstWave,/Courier\/Logistics Services category/);
 assert.match(firstWave,/application, trip and annual fees/);
 assert.match(firstWave,/November 2026 reporting quotes the FCTA Transportation Secretariat/);
