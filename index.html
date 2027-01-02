@@ -6367,7 +6367,7 @@ async function timovoPrepareProfilePhoto(file){
   URL.revokeObjectURL(objectUrl);
  }
 }
-document.getElementById("profilePhoto").addEventListener("change",async event=>{
+document.getElementById("profilePhoto")?.addEventListener("change",async event=>{
  if(IS_DEPLOY_PREVIEW){message("profileMessage","Development preview only. Profile uploads are disabled here.");event.target.value="";return;}
  const file=event.target.files?.[0];if(!file)return;
  const status=document.getElementById("profileMessage");
@@ -6460,7 +6460,7 @@ document.getElementById("profilePhoto").addEventListener("change",async event=>{
   }
  }
 });
-document.getElementById("saveProfile").addEventListener("click",async()=>{
+document.getElementById("saveProfile")?.addEventListener("click",async()=>{
  if(IS_DEPLOY_PREVIEW){message("profileMessage","Development preview only. Profile changes are disabled here.");return;}
  const profileUser=currentUser||null;
  const profileUserId=profileUser?.id||null;
@@ -7804,7 +7804,7 @@ function refreshScheduledBookingLimits(){
  field.max=formatNigeriaDateTimeInput(new Date(now.getTime()+30*24*60*60*1000));
 }
 refreshScheduledBookingLimits();
-document.getElementById("scheduledAt").addEventListener("focus",refreshScheduledBookingLimits);
+document.getElementById("scheduledAt")?.addEventListener("focus",refreshScheduledBookingLimits);
 
 function openTimovoAi(){document.getElementById("timovoAiExperience").classList.remove("hidden");document.body.style.overflow="hidden";setTimeout(()=>document.getElementById("timovoAiInput").focus(),180);}
 function savePendingAiJourney(booking){const j={pickup:booking?.pickup||document.getElementById("pickup").value,destination:booking?.destination||document.getElementById("destination").value,service:booking?.service||selectedService,vehicle:booking?.vehicle||document.getElementById("vehicle").value,scheduled:booking?.scheduled===true||smartBookingFutureIntent,datePhrase:booking?.date_phrase||"",scheduledAt:document.getElementById("scheduledAt").value,draft:booking||timovoAiDraft||null};try{sessionStorage.setItem("timovo_pending_ai_journey",JSON.stringify(j));}catch(_){}}
@@ -7896,10 +7896,10 @@ async function interpretSmartBooking(overridePrompt){
  }
  finally{button.disabled=false;}
 }
-document.getElementById("openTimovoAi").addEventListener("click",openTimovoAi);
-document.getElementById("publicOpenTimovoAi").addEventListener("click",openTimovoAi);
-document.getElementById("closeTimovoAi").addEventListener("click",closeTimovoAi);
-document.getElementById("timovoAiVoice").addEventListener("click",()=>{
+document.getElementById("openTimovoAi")?.addEventListener("click",openTimovoAi);
+document.getElementById("publicOpenTimovoAi")?.addEventListener("click",openTimovoAi);
+document.getElementById("closeTimovoAi")?.addEventListener("click",closeTimovoAi);
+document.getElementById("timovoAiVoice")?.addEventListener("click",()=>{
  timovoAiVoiceEnabled=!timovoAiVoiceEnabled;
  const control=document.getElementById("timovoAiVoice");
  control.classList.toggle("active",timovoAiVoiceEnabled);
@@ -7908,10 +7908,10 @@ document.getElementById("timovoAiVoice").addEventListener("click",()=>{
  if(!timovoAiVoiceEnabled&&window.speechSynthesis)window.speechSynthesis.cancel();
  else speakTimovoAi("Voice replies are on.");
 });
-document.getElementById("interpretBooking").addEventListener("click",()=>interpretSmartBooking());
-document.getElementById("timovoAiInput").addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();interpretSmartBooking();}});
+document.getElementById("interpretBooking")?.addEventListener("click",()=>interpretSmartBooking());
+document.getElementById("timovoAiInput")?.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();interpretSmartBooking();}});
 document.querySelectorAll(".ai-suggestion").forEach(button=>button.addEventListener("click",()=>interpretSmartBooking(button.dataset.aiPrompt)));
-document.getElementById("timovoAiMic").addEventListener("click",()=>{
+document.getElementById("timovoAiMic")?.addEventListener("click",()=>{
  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
  const mic=document.getElementById("timovoAiMic"),status=document.getElementById("timovoAiStatus");
  if(!SpeechRecognition){status.textContent="Voice input isn't supported by this browser. You can type your journey below.";return;}
@@ -7922,7 +7922,7 @@ document.getElementById("timovoAiMic").addEventListener("click",()=>{
  recognition.onend=()=>mic.classList.remove("recording");
  try{recognition.start();}catch(error){mic.classList.remove("recording");status.textContent="Microphone could not start. Please type your journey.";}
 });
-document.getElementById("timovoAiExperience").addEventListener("click",event=>{if(event.target.id==="timovoAiExperience")closeTimovoAi();});
+document.getElementById("timovoAiExperience")?.addEventListener("click",event=>{if(event.target.id==="timovoAiExperience")closeTimovoAi();});
 
 
 function appendAiMessage(threadId,speaker,message){
@@ -8097,7 +8097,7 @@ async function checkJourneyOptions(){
   button.disabled=false;
  }
 }
-document.getElementById('checkJourneyOptions').addEventListener('click',checkJourneyOptions);
+document.getElementById('checkJourneyOptions')?.addEventListener('click',checkJourneyOptions);
 let selectedPickupCoordinates=null;
 let selectedDestinationCoordinates=null;
 let destinationMap=null;
@@ -8162,7 +8162,7 @@ document.getElementById("setPickupLocation")?.addEventListener("click",()=>{
   status.textContent=error.code===1?"Location permission was denied. You can still submit the typed pickup address.":"Could not get your location. You can still submit the typed pickup address.";
  },{enableHighAccuracy:true,maximumAge:10000,timeout:20000});
 });
-document.getElementById("bookingForm").addEventListener("submit",async event=>{
+document.getElementById("bookingForm")?.addEventListener("submit",async event=>{
  event.preventDefault();
  if(bookingSubmissionInProgress)return;
  refreshScheduledBookingLimits();
@@ -11113,7 +11113,7 @@ async function start(){
  if(paymentReturn==="return")await verifyReturnedPayment();
 }
 
-document.getElementById("publicApplyDriver").addEventListener("click",async()=>{
+document.getElementById("publicApplyDriver")?.addEventListener("click",async()=>{
  // Applying is a separate account/onboarding journey, not an AI conversation.
  // Keep the optional AI guide closed and reveal the sign-up panel on mobile and desktop.
  const section=document.getElementById("driveSection");
@@ -14263,9 +14263,9 @@ function enhanceTimovoControlTower(){
   }catch(error){status.textContent="Readiness check failed safely. No operational settings were changed.";}
   finally{button.disabled=false;}
  }
- document.getElementById("ffReadinessRefresh").addEventListener("click",()=>void loadFairFareReadiness());
- document.getElementById("ffFuelHistoryRefresh").addEventListener("click",()=>void loadFairFareFuelHistory());
- document.getElementById("ffFuelHistoryPanel").addEventListener("toggle",event=>{if(event.target.open)void loadFairFareFuelHistory();});
+ document.getElementById("ffReadinessRefresh")?.addEventListener("click",()=>void loadFairFareReadiness());
+ document.getElementById("ffFuelHistoryRefresh")?.addEventListener("click",()=>void loadFairFareFuelHistory());
+ document.getElementById("ffFuelHistoryPanel")?.addEventListener("toggle",event=>{if(event.target.open)void loadFairFareFuelHistory();});
  async function initializeFairFareFuel(){
   if(window.timovoAccountRole!=="admin"||!root.classList.contains("admin-authorized")){ffFuelStatus.textContent="Complete administrator MFA to manage fuel prices.";return;}
   const {data,error}=await db.from("service_cities").select("state,city,is_active").eq("country","Nigeria").order("state").order("city");
@@ -14280,7 +14280,7 @@ function enhanceTimovoControlTower(){
   observed.value=localNow;
   await loadFairFareFuelRecords();
  }
- document.getElementById("ffFuelSave").addEventListener("click",async()=>{
+ document.getElementById("ffFuelSave")?.addEventListener("click",async()=>{
   if(ffFuelBusy)return;
   if(window.timovoAccountRole!=="admin"||!root.classList.contains("admin-authorized")){ffFuelStatus.textContent="Administrator MFA is required.";return;}
   const state=ffFuelState.value,city=ffFuelCity.value,type=document.getElementById("ffFuelType").value;
@@ -14451,8 +14451,8 @@ function enhanceTimovoControlTower(){
    });
   }
  }
- document.getElementById("adminCancelReviewRefresh").addEventListener("click",()=>void loadDriverProtectionQueues());
- document.getElementById("adminPaymentDisputeRefresh").addEventListener("click",()=>void loadDriverProtectionQueues());
+ document.getElementById("adminCancelReviewRefresh")?.addEventListener("click",()=>void loadDriverProtectionQueues());
+ document.getElementById("adminPaymentDisputeRefresh")?.addEventListener("click",()=>void loadDriverProtectionQueues());
  main.insertBefore(tracking,document.getElementById("adminBookingMonitor")||null);
  main.insertBefore(passengers,document.getElementById("adminSafetyReports")||null);
  main.insertBefore(records,document.getElementById("adminServiceAreas")||null);
