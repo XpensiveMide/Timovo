@@ -18,6 +18,8 @@ for(const metric of ["approved_drivers","approved_vehicles","active_confirmed_ng
 assert.match(html,/<div id="adminLaunchReadiness"><\/div>/);
 assert.match(html,/db\.rpc\("admin_get_launch_readiness"\)/);
 assert.match(html,/loadAdminLaunchReadiness\(messageBox\)/);
+assert.match(html,/seven first-wave markets/);
+assert.match(html,/Seven first-wave markets · separate city\/service approvals/);
 assert.match(html,/31 active service-town entries are a location directory/);
 assert.match(html,/data checks complete · external approval still required/);
 assert.match(report,/\*\*NO-GO for public launch today\.\*\*/);
