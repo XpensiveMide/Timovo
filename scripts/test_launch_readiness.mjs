@@ -153,7 +153,13 @@ assert.match(tenChecks,/v_key='nipost_courier_license' AND p_service_mode='car_r
 assert.match(tenChecks,/Compliance category % cannot be waived for this service/);
 assert.match(tenChecks,/Verified documentary evidence is required/);
 assert.match(tenChecks,/review_status='verified'/);
+assert.match(tenChecks,/v_status IN \('approved','not_required'\)/);
+assert.match(tenChecks,/Evidence for % must be verified, current and linked to this city and service/);
 assert.match(licenceEvidence,/private\.timovo_compliance_evidence_current\(r\.key,c\.checks->r\.key\)/);
+assert.match(licenceEvidence,/private\.timovo_service_area_evidence_current\(/);
+assert.match(licenceEvidence,/p_service_mode<>'motorcycle_parcel'/);
+assert.match(licenceEvidence,/review_status='verified'/);
+assert.match(licenceEvidence,/p_entry->>'status'='approved' AND p_key IN/);
 assert.match(licenceEvidence,/ARRAY\['nipost_courier_license'\]/);
 assert.match(html,/key==="nipost_courier_license"&&modeSelect\.value==="car_ride"/);
 assert.match(html,/const syncWaiver=\(\)=>/);
