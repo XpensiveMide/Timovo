@@ -748,3 +748,109 @@ Official source:
 - Punch, 19 February 2026, Police reiterates commercial Okada prohibition in Jos/Bukuru: https://punchng.com/plateau-ban-on-commercial-motorcycles-still-in-force-police/
 - Nigerian NewsDirect, 31 March 2026, Commissioner reaffirms Okada ban and 6am–7pm tricycle hours in Jos Greater Master Plan: https://nigeriannewsdirect.com/plateau-govt-reaffirms-ban-on-commercial-motorcycles/
 - NIPOST CLRD official licensing categories and SME limitation: https://clrd.nipost.gov.ng/license-categories
+
+
+## Sokoto State — rider biodata, vehicle licensing, Hackney and delivery fleet evidence
+
+**Evidence level:** Sokoto State's official Internal Revenue Law PDF contains motorcycle registration/plate/licence/registration-book/sticker/learner-permit/reflective-jacket fee categories, and provisions for taxi Hackney Carriage, route-number display, commercial vehicle route violations and approved commercial colours. The document's displayed figures are historical statutory schedule amounts and must be checked against the current consolidated law and 2027 fee circular before use. In November 2021, the State Government directed commercial motorcycle and tricycle riders to register biodata, obtain registration numbers and reflective jackets, with district-head endorsement. On 11 December 2025, the official State Government website reported the Deputy Governor commissioning a commercial transport fleet that included motorcycles and delivery bikes. That public event demonstrates state-recognised commercial fleet activity, but it is not TIMOVO's operating licence or proof of a general courier exemption.
+
+- **Vehicle licensing / revenue:** The official Sokoto State Internal Revenue Law lists motorcycle vehicle-registration requirements and charges, including plate, registration, vehicle licence, registration book, sticker, learner's permit and reflective jacket. It separately lists taxi Hackney Carriage and other commercial vehicle enforcement provisions. The same law describes penalties for route violations and failure to display route numbers. Treat this as a legal/fee framework, not a current price quotation: ask SOIRS and the responsible Motor Licensing/Transport authority for the current consolidated rates, payment channel, receipt validation, vehicle class and route number process.
+- **Commercial motorcycle rider identification:** The November 2021 government registration exercise required rider biodata capture, district-head endorsement, registration numbers and reflective jackets. The report described a possible statewide ban for non-compliance, but it does not itself establish the current 2027 enforcement procedure or prove that district-head endorsement is still mandatory. Obtain the operative circular and current rider database verification process from the Ministry/agency and Police.
+- **Commercial fleet and delivery bikes:** The State Government's 11 December 2025 report on the Amana Ride fleet launch says the commercial fleet included buses, tricycles, motorcycles and delivery bikes, and that drivers received training from FRSC, NDLEA and Islamic scholars. This is not evidence that all commercial motorcycles or third-party delivery firms are automatically authorised. Obtain the same applicable operator, rider, vehicle and route permissions for TIMOVO before activation.
+- **Car ride-hailing:** The official law recognises taxi Hackney Carriage, route numbering, approved commercial colours and commercial vehicle route enforcement. Obtain written classification of TIMOVO's driver-set-fare app-based car rides, including whether each vehicle requires Hackney Carriage permit, route number, commercial colour/branding, driver badge, inspection, insurance, or a separate platform/operator licence. Do not assume ordinary vehicle registration is sufficient.
+- **Motorcycle passenger and parcel services:** No current primary source establishing unrestricted statewide Okada permission, a current statewide curfew, or a separate courier-only permit was located. Obtain the latest security orders, permitted areas/hours and written confirmation whether parcel-only dispatch is treated differently from passenger-carrying Okada. Do not infer that the 2025 delivery-bike fleet event repealed any security restrictions.
+- **Business premises:** The official Sokoto business-premises guideline says businesses must register premises under the Business Premises Law and provides Ministry of Commerce, Trade & Industry application steps and site verification. This is relevant if TIMOVO establishes a physical office/branch in Sokoto; it is not a transport operator licence.
+- **Courier/logistics:** State vehicle/rider registration does not replace the federal NIPOST CLRD licence for third-party courier/logistics services for a fee. The SME own-customer exception does not cover a third-party parcel marketplace.
+
+**TIMOVO launch controls**
+1. Require current commercial vehicle registration, genuine plates, licence, registration book, insurance, inspection and any prescribed commercial colour/route number.
+2. Obtain the current rider biodata/ID and reflective-jacket procedure; verify whether district-head endorsement remains a legal/administrative requirement before enforcing it.
+3. Keep motorcycle passenger rides and parcel delivery gated until current security orders, geography, hours and the separate courier interpretation are confirmed in writing.
+4. Obtain a written Hackney/e-hailing/operator classification before activating car rides.
+5. Revalidate every historic Internal Revenue Law fee against the current official schedule and pay only through verifiable government channels.
+6. Obtain NIPOST CLRD approval before third-party courier/logistics services for a fee.
+
+**Sources**
+- Sokoto State Government, Internal Revenue Law (motorcycle vehicle-registration schedule; taxi Hackney and route provisions): https://sokotostate.gov.ng/wp-content/uploads/2025/01/Sokoto-State-Internal-Revenue-Law.pdf
+- Sokoto State Government, 11 December 2025, commissioning of Amana Ride commercial fleet including motorcycles and delivery bikes: https://sokotostate.gov.ng/sokoto-govt-flags-off-amana-rides-new-transportation-fleet/
+- The Nation, 11 November 2021, government-directed commercial motorcycle/tricycle biodata registration and reflective jackets: https://thenationonlineng.net/sokoto-begins-registration-of-motorbikes-tricycles/amp/
+- Sokoto State Government, Business Premises Registration Guideline: https://sokotostate.gov.ng/wp-content/uploads/2025/01/GUIDELINES-FOR-BUSINESS-PREMISES-REGISTRATION.pdf
+- NIPOST CLRD official licence categories: https://clrd.nipost.gov.ng/license-categories
+
+
+## Taraba State — Jalingo motorcycle prohibition and transport-authority verification
+
+**Evidence level:** A Taraba State Government statement reported in January 2024 banned motorcycles of any kind within Jalingo metropolis for security reasons and restricted tricycle movement to 6am–8pm. The report says the State Government established a security task force chaired by the Commissioner of Police, with FRSC, NDLEA, NSCDC, Taraba Marshal and NURTW participation. This is a dated security directive; no signed current 2027 order, repeal, courier exemption or full state-wide commercial transport permit schedule was located. The official Taraba State website lists YOROTA project assets and provides a general state contact centre, but the public focal directory reviewed did not expose a transport-specific permit contact.
+
+- **Jalingo security rule:** The January 2024 State Government statement prohibited all motorcycle use within Jalingo metropolis, not merely passenger-carrying Okada. Keep both TIMOVO motorcycle passenger rides and parcel delivery OFF inside the Jalingo boundary unless the current signed order or written exemption explicitly authorises the exact service. Obtain the boundary map, current enforcement status and any exemptions from the Ministry of Transport, Secretary to the State Government and Police Commissioner. Do not apply the Jalingo rule statewide.
+- **Tricycle hours:** The same 2024 statement restricted tricycles to 6am–8pm. This is a separate vehicle category and does not establish permission for motorcycle operations or TIMOVO's car service. Confirm current validity and geographical scope before any future tricycle product.
+- **YOROTA / transport enforcement:** The official Yobe/Taraba materials reviewed identify road-traffic agencies, but the Taraba public portal does not provide a complete current commercial ride-hailing or dispatch permit checklist. Ask the Taraba Ministry of Transport and relevant road traffic authority to identify the statutory operator, vehicle and driver licensing bodies, current laws and fees.
+- **Outside Jalingo:** No sufficiently authoritative current state-wide motorcycle hours, passenger Okada route map or parcel-delivery permit schedule was located. Absence of a located restriction is not permission. Obtain LGA-by-LGA security orders and written approvals before enabling motorcycle services elsewhere.
+- **Car ride-hailing:** No primary-source e-hailing platform permit checklist was located. Obtain written classification for TIMOVO's driver-set-fare app-based car rides, including platform/operator approval, taxi/Hackney or commercial vehicle category, driver badge, vehicle inspection, insurance, routes/parks and current fees.
+- **Courier/logistics:** Confirm dispatch operator/rider/vehicle registration, approved delivery routes/hours, branding, rider training, insurance and any security screening. Federal NIPOST CLRD remains a separate licence requirement for third-party courier/logistics services for a fee.
+- **Official contact route:** The Taraba State Government portal lists its contact centre at +234 814 971 0653 and contactcentre@tarabastate.gov.ng. Use it to obtain the current Transport Ministry/YOROTA contact in writing rather than relying on an unverified third-party agent.
+
+**TIMOVO launch controls**
+1. Geofence motorcycle passenger rides and parcel delivery OFF within Jalingo metropolis until a current written exemption is received.
+2. Do not extend the Jalingo ban to the whole state without a statewide instrument.
+3. Obtain current LGA-specific security and traffic orders before opening any motorcycle service outside Jalingo.
+4. Keep car ride-hailing awaiting written operator/vehicle/driver classification.
+5. Obtain NIPOST CLRD approval before third-party courier/logistics operations for a fee.
+
+**Sources**
+- Channels Television, 22 January 2024, Taraba Government ban on motorcycles in Jalingo and tricycle hours: https://www.channelstv.com/2024/01/22/taraba-govt-bans-motorcycle-in-jalingo-restricts-use-of-tricycle/
+- The Guardian, 23 January 2024, Jalingo metropolis security restrictions and task force: https://guardian.ng/news/taraba-implements-new-measures-to-combat-rising-crime-in-jalingo-metropolis/
+- Taraba State Government, official contact and MDA focal directory: https://www.tarabastate.gov.ng/contact
+- Taraba State Government, YOROTA assets/projects listing: https://yobestate.gov.ng/projects/
+- NIPOST CLRD official licence categories: https://clrd.nipost.gov.ng/license-categories
+
+
+## Yobe State — YOROTA, seven-LGA solo-rider rule and courier ambiguity
+
+**Evidence level:** A 6 March 2023 State Government security announcement lifted a long-standing motorcycle movement ban in seven LGAs, subject to strict conditions: 6am–6pm operation, solo rider only, no commercial Achaba/passenger carriage, no inter-LGA movement, and proper registration/licensing/documentation by YOROTA and the Yobe State Vehicle Licensing Authority. The statement names Bursari, Geidam, Yunusari, Tarmuwa, Gujba, Gulani and Damaturu. The official Yobe State Government projects page identifies YOROTA and displays YOROTA vehicles/motorcycles, confirming the agency remains part of the state's transport/traffic framework. No later official repeal or courier-specific exception was located in this review.
+
+- **Seven-LGA conditions:** The 2023 announcement does not authorise commercial passenger Okada. It says motorcycles may operate only between 6am and 6pm, with one rider and no passenger, within the rider's own LGA; inter-LGA motorcycle movement is prohibited. Keep TIMOVO passenger motorcycle rides OFF in all seven named LGAs under these reported conditions until a current official instrument says otherwise.
+- **Parcel-only delivery ambiguity:** The directive expressly prohibits commercial Achaba and passenger carriage. It does not clearly address carrying parcels for a fee. A courier carrying goods without a passenger may still be treated as commercial use or may require a distinct permit. Do not interpret silence as permission: keep parcel delivery OFF in these seven LGAs until YOROTA, the Ministry and Police confirm in writing whether courier-only use is permitted, its route/time limits, and required operator/rider/vehicle approvals.
+- **Other LGAs:** The 2023 release only names seven LGAs where the restrictions were relaxed under conditions; it does not establish the current rule in the remaining LGAs or prove that the old blanket restriction was lifted there. Obtain the current LGA-by-LGA security order and approved movement map.
+- **Rider/vehicle authority:** The 2023 announcement assigns documentation to YOROTA and the Yobe State Vehicle Licensing Authority. Confirm the current rider registration, vehicle registration, licence class, ID/numbering, insurance, inspection, safety equipment, renewal and fee schedules. Obtain genuine government receipts and verify credentials directly.
+- **Car ride-hailing:** No complete primary-source current platform/operator permit checklist was located. Obtain written classification of app-based driver-set-fare car rides, including operator/platform registration, commercial vehicle/Hackney permit, driver badge, roadworthiness, insurance, route/park and any local security requirements.
+- **Courier/logistics:** State rider/vehicle permissions do not replace NIPOST CLRD licensing for third-party courier/logistics services for a fee. Obtain the federal licence separately before launch.
+- **Official contact and agency:** YOROTA is identified on the official Yobe Government projects page. Ask the Ministry of Transport/YOROTA and Vehicle Licensing Authority for the current signed directive, maps and fees. Do not rely solely on historical news coverage for 2027 launch.
+
+**TIMOVO launch controls**
+1. Keep motorcycle passenger rides OFF in Bursari, Geidam, Yunusari, Tarmuwa, Gujba, Gulani and Damaturu unless a later written order explicitly changes the conditions.
+2. Keep parcel delivery OFF in those LGAs until a courier-only interpretation and permit are confirmed in writing.
+3. If the 2023 conditions remain current, enforce a 6am–6pm operating window, solo rider, and no inter-LGA motorcycle movement for any authorised non-passenger use.
+4. Do not infer permission in other LGAs; obtain the current local security order.
+5. Keep car e-hailing separately gated pending YOROTA/Ministry classification.
+6. Obtain NIPOST CLRD approval before third-party courier/logistics services for a fee.
+
+**Sources**
+- Channels Television, 6 March 2023, Yobe lifts motorbike movement ban in seven LGAs with solo-rider/no-Achaba/6am–6pm/local-LGA conditions: https://www.channelstv.com/2023/03/06/eleven-years-after-yobe-govt-lifts-ban-on-motorbike-riding/
+- Yobe State Government, official projects page identifying YOROTA and agency motorcycles: https://yobestate.gov.ng/projects/
+- NIPOST CLRD official licence categories: https://clrd.nipost.gov.ng/license-categories
+
+
+## Imo State — Owerri restriction, physical motor-park permits and taxi classification
+
+**Evidence level:** Official Ministry of Transport service documents establish motor-park permit administration and a fee-change notice that includes unpainted taxi services. The Imo State Internal Revenue Service provides vehicle registration, renewal and verification. A 2025 government notice/report described renewal of the Owerri Municipal commercial Okada ban and named restricted roads/corridors; this is a municipal restriction, not proof of a statewide motorcycle ban.
+
+- **Owerri motorcycle restrictions:** Keep commercial motorcycle passenger rides and parcel delivery OFF in Owerri Municipal and the named restricted corridors until the Ministry/Police provides a current signed route map and an explicit courier-only exemption, if any. Do not extend the municipal ban to all Imo LGAs without a statewide instrument.
+- **Other LGAs:** Obtain current LGA route maps, security orders and rider/vehicle registration rules. Do not infer that permission outside Owerri is automatic.
+- **Taxi / app-car classification:** The Ministry's fee schedule includes unpainted taxi services. Obtain written determination whether TIMOVO's app-based driver-set-fare car service falls within unpainted taxi, Hackney, car-hire or another commercial category, and whether operator/platform registration, vehicle colour/marking, driver badge, inspection and insurance are required.
+- **Motor parks:** Ministry motor-park permit services concern physical parks/terminals. Obtain written clarification whether TIMOVO requires a permit only if it operates a physical park, or whether the state imposes a separate app-based pickup/operator approval. Do not assume a virtual pickup point is a motor park.
+- **Vehicle registration:** Use IIRS/approved channels for current registration, renewal and verification. Confirm current roadworthiness, commercial inspection, insurance and fees with the relevant agency.
+- **Courier/logistics:** Obtain separate state dispatch rider/operator rules and a written route/exemption interpretation. NIPOST CLRD licensing is separately required for third-party courier/logistics services for a fee.
+
+**TIMOVO launch controls**
+1. Block motorcycle passenger rides and parcel delivery in Owerri Municipal and named corridors pending current written scope and route confirmation.
+2. Obtain LGA-specific motorcycle permissions before activating services elsewhere in Imo.
+3. Obtain a written app-car/unpainted-taxi/Hackney classification and current vehicle/driver/operator requirements.
+4. Apply physical motor-park permits only where TIMOVO operates a physical park, unless the Ministry confirms a distinct digital-service permit.
+5. Obtain NIPOST CLRD approval before third-party courier/logistics services for a fee.
+
+**Sources**
+- Imo State Ministry of Transport official service portal: https://transport.imo.gov.ng/
+- Imo State Internal Revenue Service vehicle registration services: https://iirs.imo.gov.ng/
+- Imo State Government / Ministry of Transport, 2025 notice on Owerri Municipal commercial motorcycle restrictions: https://imo.gov.ng/ (obtain the specific signed circular and current road schedule from the Ministry before relying on the online notice)
+- NIPOST CLRD official licence categories: https://clrd.nipost.gov.ng/license-categories
