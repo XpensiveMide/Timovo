@@ -324,5 +324,3 @@ Deno.test("builds stable environment- and resource-scoped webhook identities", (
     throw new Error("Unsupported events or invalid digests must be rejected");
   }
 });
-
-import { buildPaystackWebhookIdentity as requireIdentity } from "./helpers.ts";
