@@ -23,7 +23,7 @@ Do not rewrite the historical migration or copy the archived production SQL over
 
 ## Remaining source review
 
-After documenting Reviews 1–14, 7 token-different pairs remain not yet examined for manual semantic/dependency review. Review 3 is a documented discrepancy but its product-intent decision remains open; counting that unresolved decision, 8 of the 21 differing pairs still need a final disposition. The 79 token-equivalent pairs are not thereby certified as semantically identical by PostgreSQL; the comparison is lexical normalization, not a PostgreSQL semantic parser. The 119 recovered historical SQL sources and 31 duplicate-version files remain baseline-present and excluded from individual forward replay.
+After documenting Reviews 1–15, 6 token-different pairs remain not yet examined for manual semantic/dependency review. Review 3 is a documented discrepancy but its product-intent decision remains open; counting that unresolved decision, 7 of the 21 differing pairs still need a final disposition. The 79 token-equivalent pairs are not thereby certified as semantically identical by PostgreSQL; the comparison is lexical normalization, not a PostgreSQL semantic parser. The 119 recovered historical SQL sources and 31 duplicate-version files remain baseline-present and excluded from individual forward replay.
 
 ## Current replay boundary
 
@@ -299,3 +299,22 @@ Retain the explicit `42501` authorization SQLSTATE. No client compatibility chan
 ### Decision
 
 Retain the final branch architecture: no authenticated direct DML on either driver-protection table; administrator review through active-session/AAL2-gated RPCs and policies. Treat `20261223023000` only as an intermediate historical step in its complete ordered sequence. Do not apply it alone, cherry-pick it without `20261223025500`, or replay the archived production version over the current baseline. Before any future deployment, keep the sequence and regression test together and verify the migration runner's transaction/failure behavior so a partially applied sequence cannot leave the temporary direct-write grant exposed. No production change was made.
+
+
+## Review 15 — destination-coordinate column statement grouping
+
+**Production registry version:** `20261215205442`  
+**Branch migration:** `20261215193000_add_destination_coordinates.sql`  
+**Review status:** TOKEN/STATEMENT-GROUPING DIFFERENCE ONLY  
+**Production mutation:** none
+
+### Findings
+
+- The archived production source adds nullable `destination_latitude double precision` and `destination_longitude double precision` columns to `public.bookings`, drops the existing `bookings_destination_coordinates_valid` constraint if present, then adds the constraint.
+- The branch source performs the same two nullable column additions in a single `ALTER TABLE` statement rather than two separate statements.
+- Both sources install the same constraint expression: either both destination coordinates are null, or latitude is between -90 and 90 and longitude is between -180 and 180. Column types, nullability, constraint name and validation semantics match.
+- No additional default, index, trigger, grant, RLS or data transformation difference was found in either source.
+
+### Decision
+
+Classify as statement grouping only; no semantic schema difference identified. Retain the branch form. No corrective migration or production action is required. This lexical comparison does not establish migration-runner atomicity; the branch's single ALTER statement makes the two column additions one statement, while both versions separately drop and add the constraint.
