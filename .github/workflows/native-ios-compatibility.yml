@@ -79,6 +79,7 @@ jobs:
           APP_PATH="$(find /tmp/timovo-ios-derived/Build/Products/Debug-iphonesimulator -maxdepth 1 -name 'App.app' -print -quit)"
           test -d "$APP_PATH"
           xcrun simctl install "$SIMULATOR_UDID" "$APP_PATH"
-          xcrun simctl launch "$SIMULATOR_UDID" com.timovo.app
+          LAUNCH_RESULT="$(xcrun simctl launch "$SIMULATOR_UDID" com.timovo.app)"
+          echo "$LAUNCH_RESULT"
+          echo "$LAUNCH_RESULT" | grep -E '^com\.timovo\.app: [0-9]+'
           sleep 8
-          xcrun simctl spawn "$SIMULATOR_UDID" launchctl list | grep -F 'com.timovo.app'
