@@ -599,5 +599,5 @@ Official source:
 - Ogun State Internal Revenue Service official motor-licensing schedule: https://portal.ogetax.ogunstate.gov.ng/vehicle
 - Ogun State Government, Emission Control Regulation 2022 (inspection interval table): https://ogepa.og.gov.ng/wp-content/uploads/2023/08/EMISSION-CONTROL-REGULATION-2022.pdf
 - Ogun State Ministry of Transportation public guidance on motorcycle registration, plate, passenger and helmet rules: https://www.linkedin.com/posts/ogun-state-ministry-of-transportation-4a855223a_commissioner-raises-concern-over-motorcycles-activity-7407432486252691456-IwWq
-- Channels Television, 13 June 2026, Assembly resolution on unregistered dispatch riders: https://www.channelstv.com/2026/06/13/akwa-ibom-assembly-orders-crackdown-on-unregistered-dispatch-riders/
+
 - NIPOST Courier and Logistics Services (Operations) Regulations 2020: https://nipost.gov.ng/wp-content/uploads/2025/08/CLRD-REGULATION-2020.pdf
