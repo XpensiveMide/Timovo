@@ -1,0 +1,126 @@
+# TIMOVO Nationwide Regulatory Readiness Register
+
+**Scope:** All 36 Nigerian states and the Federal Capital Territory (FCT). This register is for nationwide preparation; a state is not authorised for live operations merely because it appears here.
+
+**Last reviewed:** 2 January 2027  
+**Status convention:** `RESEARCH_REQUIRED` means the relevant authority, current law, exact applicability, documents, fees and renewal cycle still need primary-source confirmation. Do not treat an unverified item as a legal requirement or a fee quote.
+
+## 1. Nationwide legal baseline
+
+### Corporate and service scope
+- Keep TIMOVO's CAC incorporation records, registered business objects, tax registrations and company identity documents available. Confirm the final CAC certificate and approved objects before relying on them.
+- **Third-party parcel/courier delivery:** NIPOST's Courier and Logistics Services (Operations) Regulations 2020 provide National, Regional and State/FCT Special SMEs licence categories. The Special SMEs category is limited to a business delivering its own goods to its own customers with no more than five motorcycles; it does not authorise third-party courier services for a fee. TIMOVO's marketplace-style parcel delivery for customers should be assessed with NIPOST/CLRD for the appropriate National licence if operating nationwide. Do not assume the SME category fits TIMOVO.
+- Record NIPOST licence class, scope, conditions, approved operating locations, validity and renewal deadlines in the compliance system. Obtain the current fee schedule and written confirmation directly from CLRD before budgeting.
+- Passenger ride-hailing and commercial vehicle operation also require state/FCT-specific checks. A NIPOST courier licence does not authorise passenger transport.
+
+### Driver, rider and vehicle evidence baseline
+Collect and verify, as applicable to the vehicle/service and jurisdiction:
+- Government identity and verified contact details; emergency contact.
+- Valid driver's licence for the correct vehicle class; any state/FCT rider permit, operator badge, biometric registration or driver certification.
+- Vehicle registration, proof of ownership/authority to use, correct commercial classification/plates where required, current vehicle licence and roadworthiness/inspection certificate.
+- Valid motor insurance with coverage appropriate to the actual commercial use, passengers and/or goods. Confirm policy wording and insurer/NIID verification; do not accept a private-use policy as proof of commercial cover.
+- Commercial/hackney/ride-hailing permit, route/area approval, operator registration, vehicle inspection and any local tax/levy evidence required by the relevant authority.
+- For motorcycles: approved operating areas and hours, rider permit, motorcycle registration/inspection, suitable protective equipment, compliant helmet(s), vehicle condition, delivery box/restraint where required, payload limits and restrictions on carrying passengers or goods.
+- For parcel delivery: NIPOST authorisation, sender/recipient records, prohibited/restricted goods screening, proof of pickup/delivery, tracking and incident/claims process, rider safety and insurance/liability arrangements.
+- Keep source, issuing authority, document number, issue/expiry dates, verification result, reviewer, audit trail and re-check date. Minimise personal data and restrict access.
+
+### Nationwide launch gates
+1. Obtain written regulatory interpretation for the exact TIMOVO business model: platform/dispatch intermediary, transport operator, courier/logistics operator, or more than one of these.
+2. Secure federal/NIPOST authorisation for third-party courier/logistics scope as applicable.
+3. Complete a separate state/FCT legal and authority review for passenger rides and motorcycle delivery.
+4. Verify every driver, rider and vehicle against the local requirements before activation.
+5. Enforce service-area, route, time-of-day, vehicle-class and permit-expiry restrictions in the product.
+6. Do not launch a service in a state/LGA where motorcycle operations are prohibited, restricted, or not yet confirmed.
+7. Reconfirm laws, executive orders, fees and agency processes before launch and at least quarterly thereafter.
+
+## 2. State-by-state register
+
+The shared baseline above is not a substitute for local approval. The entries below identify initial research leads and what must be confirmed. Unless explicitly marked otherwise, local requirements remain `RESEARCH_REQUIRED`.
+
+| Jurisdiction | Initial finding / research lead | Required next verification | Status |
+|---|---|---|---|
+| Abia | Identify Ministry/agency responsible for road transport, commercial vehicle permits and motorcycle rules. | Ride-hailing operator/vehicle requirements; rider registration; permitted motorcycle areas/hours; delivery operator requirements. | RESEARCH_REQUIRED |
+| Adamawa | Identify state transport authority and current traffic laws/orders. | Taxi/ride-hailing permits; motorcycle rider/vehicle registration; restrictions by LGA/route; commercial insurance. | RESEARCH_REQUIRED |
+| Akwa Ibom | Identify Ministry of Transport and vehicle inspection/licensing authorities. | Operator, driver, hackney/commercial vehicle and motorcycle delivery approvals. | RESEARCH_REQUIRED |
+| Anambra | State VIS notice (14 July 2026) says commercial vehicles carrying passengers or goods for reward require Hackney Permit and commercial red plates; the notice says motorcycles and tricycles are currently exempt from that Hackney requirement. | Confirm current law, vehicle classes/capacity thresholds, platform/operator registration and separate rider/motorcycle rules with VIS/AIRS. | PARTIALLY VERIFIED; CONFIRM CURRENT |
+| Bauchi | Identify state transport/traffic agencies and current motorcycle rules. | Commercial taxi/ride-hailing and motorcycle delivery licensing, registration, route/time restrictions. | RESEARCH_REQUIRED |
+| Bayelsa | Identify state transport authority and vehicle inspection/licensing offices. | Passenger operator/vehicle permits; motorcycle rider permit and delivery permissions. | RESEARCH_REQUIRED |
+| Benue | Identify Ministry/agency and local government transport rules. | Commercial vehicle/hackney, ride-hailing, motorcycle registration, operating zones and curfews. | RESEARCH_REQUIRED |
+| Borno | Identify state transport authority and current security/operational restrictions. | Confirm whether motorcycle operations or delivery routes are restricted by location/time; operator and rider approvals. | RESEARCH_REQUIRED |
+| Cross River | Identify state transport authority and vehicle inspection process. | E-hailing/operator approvals, commercial vehicle permits and motorcycle delivery rules. | RESEARCH_REQUIRED |
+| Delta | Identify Ministry/agency, vehicle inspection and commercial transport registration process. | Ride-hailing platform/vehicle requirements; motorcycle rider permit, route and delivery rules. | RESEARCH_REQUIRED |
+| Ebonyi | Identify state transport authority and motorcycle/vehicle registration rules. | Commercial ride and parcel-delivery permissions; rider, vehicle, insurance and route requirements. | RESEARCH_REQUIRED |
+| Edo | Edo State Government announced an Edo State Rider's Permit for private and commercial motorcycle/tricycle operators through the Ministry of Infrastructure (5 January 2021). | Confirm current issuing agency, permit process/fees/validity, coverage and any later amendments; verify car ride-hailing separately. | LEAD IDENTIFIED; CONFIRM CURRENT |
+| Ekiti | Ekiti State Government reported biometric registration and riding permits for motorcycle and tricycle operators (July 2026). TIMOVO's existing Ekiti motorcycle compliance work is a local implementation, not a national template. | Obtain current written checklist, approved zones/hours, rider permit, motorcycle documents, delivery-specific approval and fees from Ministry of Transportation. | PARTIALLY VERIFIED; CONFIRM CURRENT |
+| Enugu | Identify state transport authority and traffic laws/orders. | E-hailing operator/vehicle and driver requirements; motorcycle rider/delivery approvals and restrictions. | RESEARCH_REQUIRED |
+| Gombe | Identify state transport authority and current commercial motorcycle policy. | Operator registration, rider permits, vehicle inspection, permitted operating areas/hours. | RESEARCH_REQUIRED |
+| Imo | Identify state transport authority and commercial vehicle rules. | Ride-hailing, taxi/hackney, motorcycle rider and third-party delivery requirements. | RESEARCH_REQUIRED |
+| Jigawa | Identify state transport authority and motorcycle regulations. | Commercial vehicle/driver permits, rider registration and delivery zones/hours. | RESEARCH_REQUIRED |
+| Kaduna | Identify state transport/traffic agencies and any current security restrictions. | Ride-hailing platform/vehicle rules; motorcycle delivery permissions and area/time restrictions. | RESEARCH_REQUIRED |
+| Kano | Identify state transport authority and current commercial motorcycle policy. | Verify permitted motorcycle classes/areas, rider and vehicle permits, delivery-specific restrictions, and passenger ride-hailing rules. | RESEARCH_REQUIRED |
+| Katsina | Identify state transport authority and current security/traffic orders. | Motorcycle route/time restrictions; commercial taxi and delivery operator approvals. | RESEARCH_REQUIRED |
+| Kebbi | Identify state transport authority and commercial motorcycle rules. | Driver/rider permits, commercial vehicle documents, service zones and delivery approvals. | RESEARCH_REQUIRED |
+| Kogi | State Government notice (June/July 2026) confirms commercial motorcycle operations remain banned in specified Bunu hinterland corridors; it also announced a clampdown on unregistered vehicles/motorcycles. | Map exact restricted areas and current duration; obtain state-wide vehicle/rider registration requirements and check every proposed service area. | PARTIALLY VERIFIED; GEO-FENCING REQUIRED |
+| Kwara | Identify state transport authority and current traffic laws. | E-hailing operator and commercial vehicle permits; motorcycle rider/parcel delivery approvals and restrictions. | RESEARCH_REQUIRED |
+| Lagos | Lagos State has a 2020 e-hailing guideline referenced in its transport policy (2024), which says the guidelines remain under review. MVAA currently lists commercial Hackney Carriage Permit, vehicle registration, roadworthiness and insurance services. | Obtain current operator/platform and driver/vehicle permit rules directly from Ministry of Transportation/MVAA; confirm current fees, fleet thresholds, data obligations and motorcycle delivery restrictions. Do not rely on old fee figures circulating online. | PARTIALLY VERIFIED; CONFIRM CURRENT |
+| Nasarawa | Identify state transport authority and motorcycle/vehicle rules. | Commercial passenger operator, driver, vehicle and motorcycle delivery permits; LGA-specific restrictions. | RESEARCH_REQUIRED |
+| Niger | Identify state transport authority and current motorcycle/security restrictions. | Confirm commercial motorcycle permissions, operating hours/areas, rider registration and passenger ride-hailing approvals. | RESEARCH_REQUIRED |
+| Ogun | Identify Ministry/agency and current commercial transport rules. | E-hailing operator/vehicle, hackney, motorcycle rider and parcel delivery requirements. | RESEARCH_REQUIRED |
+| Ondo | State Ministry of Transport publishes a vehicle inspection procedure under the Ondo State Road Traffic Law; it identifies the Ministry as the relevant MDA and lists VIO inspection centres including Akure and Owo. State fee schedule also lists commercial vehicle/motorcycle registration, hackney, roadworthiness and third-party insurance line items. | Confirm current rates and documents with Ministry; confirm commercial ride-hailing operator/driver permits and motorcycle rider/delivery approvals separately. | PARTIALLY VERIFIED; CONFIRM CURRENT |
+| Osun | State Government announcement requires enrolment/registration of commercial transport operators and vehicles, expressly including taxis/cars, ride-hailing/digital transport operators, commercial motorcycles, tricycles and goods vehicles. Official portals are listed for driver and vehicle enrolment. | Obtain the operative law, current transitional/enforcement dates, operator/driver/vehicle checklist, fees and motorcycle route/time restrictions from Ministry of Transportation. | PARTIALLY VERIFIED; ACTION REQUIRED |
+| Oyo | Voice of Nigeria reported Executive Order 002 of 2026 restricting commercial motorcycle operations from 10:30 p.m. to 5:30 a.m. statewide (6 June 2026). | Obtain signed order and confirm current status, exceptions, rider registration, delivery applicability and passenger ride-hailing requirements. Encode any current time restriction. | PARTIALLY VERIFIED; TIME GATE REQUIRED |
+| Plateau | Identify state transport authority and current commercial motorcycle policy. | Operator/vehicle/driver approvals, motorcycle rider permits, route/time restrictions and delivery rules. | RESEARCH_REQUIRED |
+| Rivers | Identify state transport authority and any current motorcycle/vehicle operating restrictions. | Ride-hailing platform and commercial vehicle permits; motorcycle rider/delivery permissions by LGA and route. | RESEARCH_REQUIRED |
+| Sokoto | Identify state transport authority and current motorcycle/security orders. | Verify permitted motorcycle operations, rider/vehicle registration, hours/routes and ride-hailing approvals. | RESEARCH_REQUIRED |
+| Taraba | Identify state transport authority and current traffic/motorcycle laws. | Commercial taxi/ride-hailing and motorcycle delivery operator, rider and vehicle requirements. | RESEARCH_REQUIRED |
+| Yobe | Identify state transport authority and current security/traffic restrictions. | Confirm motorcycle delivery and passenger operations by LGA/route/time; operator and rider documents. | RESEARCH_REQUIRED |
+| Zamfara | Identify state transport authority and current security/traffic restrictions. | Confirm whether and where motorcycle operations are allowed; obtain written local permissions and operating limits. | RESEARCH_REQUIRED |
+| FCT | FCTA AIITIS provides official licensing pathways for passenger service transport (intra-city, inter-city, paratransit) and goods/services transport (including courier/logistics). The Transportation Secretariat coordinates public transport regulation; DRTS handles road traffic services. | Obtain current operator category, driver certification, hybrid/vehicle licence, hackney and delivery motorcycle special-operator requirements, approved zones, vehicle/rider standards, fees and renewal terms directly from AIITIS/DRTS. | PARTIALLY VERIFIED; ACTION REQUIRED |
+
+## 3. Evidence register design for TIMOVO
+
+Each requirement should be stored as a versioned rule, not hard-coded as a single nationwide assumption:
+
+- `jurisdiction`: state or FCT; optionally LGA, city, route or geofence.
+- `service_type`: car ride, motorcycle parcel, other logistics.
+- `rule_name`, `legal_source`, `source_url`, `section_or_notice`, `effective_from`, `last_verified_at`.
+- `issuing_authority`, `required_document_type`, `applies_to` (company/operator, driver/rider, vehicle, parcel).
+- `mandatory`, `conditions`, `prohibited_areas`, `operating_hours`, `vehicle_class_limits`, `payload_limits`.
+- `fee_amount`, `currency`, `fee_source`, `renewal_period`, `renewal_lead_days` (leave null until officially confirmed).
+- `evidence_file_id`, `document_number`, `issued_at`, `expires_at`, `verification_method`, `verification_status`, `reviewed_by`, `audit_log`.
+
+## 4. Activation decision states
+
+- `NOT_RESEARCHED`: no reliable primary-source review.
+- `RESEARCH_REQUIRED`: agency/law identified but scope or documents not confirmed.
+- `AWAITING_AUTHORITY_CONFIRMATION`: written confirmation requested.
+- `DOCUMENTATION_READY`: checklist and evidence workflow implemented.
+- `OPERATOR_APPROVED`: TIMOVO's own operator permissions verified.
+- `DRIVER_VEHICLE_READY`: individual driver/rider and vehicle verified.
+- `SERVICE_AREA_APPROVED`: permitted city/LGA/routes/hours mapped and tested.
+- `READY_FOR_LAUNCH_REVIEW`: all gates met; requires separate human approval to activate.
+- `LIVE`: only after explicit operational activation approval.
+- `SUSPENDED`: new restriction, expired approval, or compliance failure.
+
+No jurisdiction should transition to `LIVE` automatically.
+
+## 5. Primary sources checked for this first pass
+
+- NIPOST CLRD licensing categories: https://clrd.nipost.gov.ng/license-categories
+- NIPOST CLRD licensing overview and Section 45 summary: https://clrd.nipost.gov.ng/courier-license
+- Courier and Logistics Services (Operations) Regulations 2020: https://nipost.gov.ng/wp-content/uploads/2025/08/CLRD-REGULATION-2020.pdf
+- FRSC 2025 compendium (vehicle registration, roadworthiness, insurance and commercial permits): https://frsc.gov.ng/wp-content/uploads/2025/04/PMI-COMPENDIUM-2025.pdf
+- FCTA AIITIS passenger service transport: https://www.aiitis.fcta.gov.ng/passenger_service_transport.php
+- FCTA AIITIS goods and services transport: https://www.aiitis.fcta.gov.ng/goods_and_services_details.php
+- Lagos State MVAA services: https://numberplates.mvaa.lagosstate.gov.ng/services
+- Lagos State transport policy (2024; discusses review of 2020 e-hailing guidelines): https://lagosstate.gov.ng/wp-content/uploads/2024/06/EPDREVIEWEDFINALLAGOSSTATEWATERMARK.pdf
+- Ondo State vehicle inspection procedure: https://ondostate.gov.ng/documents/page/vehicle-inspection-procedure
+- Ondo State trade-related fees/levies: https://ondostate.gov.ng/documents/page/schedule-of-trade-related-fees-and-levies/
+- Osun State official transport enrolment notice: https://www.osunstate.gov.ng/news/
+- Anambra State Government VIS/Hackney permit notice: https://anambrastate.gov.ng/anambra-vis-urges-commercial-vehicle-operators-to-obtain-valid-hackney-permits/
+- Edo State Government rider permit notice: https://edostate.gov.ng/edo-govt-to-commence-issuance-of-riders-permit-to-tricycle-motorcycle-operators/
+- Ekiti State Government motorcycle/tricycle biometric registration notice: https://www.eksginfo.ng/2026/07/01/ekiti-directs-okada-tricycle-operators-to-register-undergo-biometric-data-capture-latest-by-july-18/
+- Kogi State Government security protocol: https://kogistate.gov.ng/kogi-state-security-protocol/
+- Oyo motorcycle restriction report: https://von.gov.ng/oyo-state-restricts-operations-of-commercial-motorcycles/
+
+**Important:** This is a working regulatory research register, not a legal opinion or confirmation that every item is exhaustive. Verify current primary legislation, gazettes, agency circulars, fees and written interpretations before collecting money, approving drivers or activating services.
