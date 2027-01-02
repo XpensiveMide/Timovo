@@ -382,3 +382,32 @@ Official source:
 - Imo State Traffic Management Law, 2011: https://isipa.im.gov.ng/IMSG_Law_14%282011%29-Traffic_Management_Law.pdf
 - Reported 12 November 2025 Imo Government renewed enforcement notice and named Owerri restrictions: https://www.watchdogng.com/2025/11/imo-govt-began-renewed-enforcement-of-ban-on-okada-operations-commercial-buses-illegal-parking-street-trading-in-capital-city/
 - Imo State 2023 budget document describing planned biometric registration: https://axxpoint.imostate.gov.ng/pdf/IMSG_2023_Consolidated_Budget_Draft.pdf?ver=001
+
+
+## Enugu State — Ministry e-services, courier operator licensing and metropolitan motorcycle restrictions
+
+**Evidence level:** current official Ministry of Transport portal confirms rider-permit and vehicle-inspection services; 2023 courier licensing directive is reported by multiple outlets; an April 2026 Ministry statement on metropolitan commercial motorcycle restrictions is available through a secondary publication and needs a direct signed copy for legal reliance.
+
+- The official Enugu Ministry of Transport portal lists e-services for Riders Permit (portal-displayed ₦50,000), Bus Permit (₦35,000), Mass Transit Permit (₦50,000), Parking Permit (₦30,000) and Vehicle Inspection (₦10,000). These are portal-displayed service prices, not yet confirmed as the correct fees for TIMOVO's platform, each driver, each vehicle or a courier fleet. Confirm the fee unit, validity, renewal and official payment route before relying on or paying any amount.
+- The portal identifies the Ministry of Transport as the state authority and gives its office at No. 5 FSP Avenue, Independence Layout, Enugu, phone 07040244022. It also describes the State's Smart Transport Program and digitised transport services.
+- In November 2023, the Commissioner for Special Duties announced that logistics/courier companies must be licensed by the Ministry of Transport; motorcycles used for courier work must be branded and numbered; riders must wear company uniform and carry company ID; operators must keep pickup/location/contact records and waybills available for inspection. The announcement also said dispatch riders should not operate after 8pm unless verified, certified and authenticated by relevant authorities. The 2023 date means the current application process, hours and any subsequent amendments must be confirmed.
+- An April 2026 report attributing a statement to the Ministry of Transport says commercial motorcycles remain prohibited within Enugu metropolis, but officially registered and government-authorised logistics motorcycles may operate only on approved routes and conditions. This indicates a narrow logistics exception, not a general passenger ride-hailing exemption. Obtain the signed Ministry circular, approved route schedule and rider/company authorisation procedure before enabling delivery.
+- The 2012 Operation of Motorcycles (Prohibition) Law is reported by the Commissioner in October 2023 as prohibiting motorcycle use in all forms within Enugu North, Enugu South and Enugu East LGAs. A later authorised-logistics exception may operate under tightly controlled approval; do not infer that it repeals the statutory restriction for ordinary commercial passenger rides.
+- Enugu's official 2026 bus-terminal communiqué mandates passenger loading/off-loading through designated state terminals for transport operators. It does not expressly settle whether digital ride-hailing door-to-door pickup/drop-off is treated as terminal-based mass transit; obtain written clarification and do not automatically route app-based point-to-point rides through terminals.
+- The Ministry's branded mass-transit registration document requires CAC registration and site inspection for a branded mass-transit facility. This is a physical mass-transit registration process, not automatically a digital ride-hailing operator licence.
+
+**TIMOVO launch controls**
+1. Keep motorcycle passenger rides OFF in Enugu North, Enugu South and Enugu East pending a written exemption that clearly covers app-based passenger transport. Do not treat the authorised-logistics exception as a passenger-ride permission.
+2. Keep motorcycle parcel delivery OFF in the Enugu metropolis until TIMOVO and each rider obtain the Ministry's current courier/logistics authorisation and approved-route confirmation. If approved, enforce route geofences, vehicle branding/unique IDs, rider uniform/ID, waybill and pickup/delivery record retention, and the current permitted hours.
+3. Outside the metropolis, obtain a state/LGA-specific written determination on motorcycle parcel courier and passenger rides; do not assume the metro restriction automatically applies statewide or that all other LGAs are unrestricted.
+4. For car ride-hailing, obtain written Ministry classification and confirm rider/driver permit, vehicle inspection, commercial registration, platform/operator licensing, terminal policy applicability and any required parking/route approvals.
+5. Treat the portal's published service prices as provisional fee information only. Confirm the correct permit category, fee unit, validity and renewal in writing before payment.
+6. Do not confuse the Enugu State courier operator licence with NIPOST's separate federal CLRD licence; both may apply to TIMOVO's third-party paid delivery model.
+
+**Official and supporting sources**
+- Enugu State Ministry of Transport official portal and e-services: https://etransport.enugustate.gov.ng/
+- Enugu State Ministry of Information, 20 March 2026 bus-terminal policy communiqué: https://information.enugustate.gov.ng/news/15
+- Enugu State Ministry of Transport, branded mass-transit registration process: https://investment.enugustate.gov.ng/docs/serap/BRANDED-MASS-TRANSIT-REGISTRATION-PROCESS.pdf
+- Enugu courier operator licensing/branding/waybill directive, 1 November 2023: https://www.thecable.ng/enugu-to-ban-unregistered-logistics-providers-by-december-1/
+- Ministry-attributed metropolitan motorcycle restriction and authorised logistics exception, 9 April 2026 (secondary publication; obtain signed primary circular): https://refmediagist.com/2026/04/09/enugu-metro-reaffirms-motorcycle-ban-urges-riders-to-comply-for-safer-roads/
+- Commissioner confirmation of 2012 prohibition in Enugu North, Enugu South and Enugu East, 19 October 2023: https://www.pulse.ng/story/ban-on-motorcycles-in-enugu-still-effective-commissioner-2024072619161454523
