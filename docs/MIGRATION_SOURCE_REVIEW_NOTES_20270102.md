@@ -23,7 +23,7 @@ Do not rewrite the historical migration or copy the archived production SQL over
 
 ## Remaining source review
 
-After documenting Reviews 1–15, 6 token-different pairs remain not yet examined for manual semantic/dependency review. Review 3 is a documented discrepancy but its product-intent decision remains open; counting that unresolved decision, 7 of the 21 differing pairs still need a final disposition. The 79 token-equivalent pairs are not thereby certified as semantically identical by PostgreSQL; the comparison is lexical normalization, not a PostgreSQL semantic parser. The 119 recovered historical SQL sources and 31 duplicate-version files remain baseline-present and excluded from individual forward replay.
+After documenting Reviews 1–16, 5 token-different pairs remain not yet examined for manual semantic/dependency review. Review 3 is a documented discrepancy but its product-intent decision remains open; counting that unresolved decision, 6 of the 21 differing pairs still need a final disposition. The 79 token-equivalent pairs are not thereby certified as semantically identical by PostgreSQL; the comparison is lexical normalization, not a PostgreSQL semantic parser. The 119 recovered historical SQL sources and 31 duplicate-version files remain baseline-present and excluded from individual forward replay.
 
 ## Current replay boundary
 
@@ -318,3 +318,23 @@ Retain the final branch architecture: no authenticated direct DML on either driv
 ### Decision
 
 Classify as statement grouping only; no semantic schema difference identified. Retain the branch form. No corrective migration or production action is required. This lexical comparison does not establish migration-runner atomicity; the branch's single ALTER statement makes the two column additions one statement, while both versions separately drop and add the constraint.
+
+
+## Review 16 — safe optional Supabase Storage relation lookup
+
+**Production registry version:** `20261221071933`  
+**Branch migration:** `20261221000100_enforce_live_auth_session_for_rls.sql`  
+**Review status:** SAFER OPTIONAL-RELATION GUARD; PRESERVE BRANCH CHANGE  
+**Production mutation:** none
+
+### Findings
+
+- The two sources define the same `private.timovo_session_is_active()` function and the same user-scoped `public.timovo_validate_active_session()` RPC, with matching security-definer/invoker modes, search paths, grants and revokes.
+- Both sources iterate over RLS-enabled public tables and add the same restrictive authenticated policy using the live-session helper. Both add the same restrictive authenticated policy to `storage.objects` when the Storage relation exists and has RLS enabled.
+- The only material source difference is how the optional Storage relation is checked. The historical production source tests `to_regclass('storage.objects')` and then separately compares a catalog OID to the direct cast `'storage.objects'::regclass`. The branch resolves `to_regclass('storage.objects')` once into a `regclass` variable, tests that variable for NULL, and uses the resolved OID for the catalog check.
+- The branch avoids evaluating a direct relation-name cast when the optional Storage schema/relation is absent. A direct regclass cast can raise an undefined-relation error before a boolean guard can protect it, depending on planning/evaluation. Resolving once with `to_regclass` is the robust optional-object pattern.
+- The subsequent dynamic policy statement is identical in intent and targets `storage.objects` only after the relation and RLS checks succeed. No broader storage privileges are granted by this change.
+
+### Decision
+
+Retain the branch's resolved-regclass guard. It preserves the intended policy behaviour when Storage is installed and makes the migration safe when the optional relation is absent. No corrective migration is required. Keep a migration test case for both environments: Storage relation present with RLS enabled, and Storage relation absent. This source review does not itself prove those two runtime fixtures have both been executed. No production change was made.
