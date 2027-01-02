@@ -185,7 +185,7 @@ assert.match(firstWave,/published Lagos e-hailing guidelines distinguish an app\
 assert.match(firstWave,/Ogun Ministry of Transportation stated in January 2026/);
 assert.match(firstWave,/Oyo State has publicly supported a ride-hailing service launch in Ibadan/);
 assert.match(firstWave,/Ekiti.*biometric registration and obtain a valid riding permit/s);
-assert.match(firstWave,/FCTA's official AIITIS portal provides a dedicated E-Hailing Passenger Operator licence/);
+assert.match(firstWave,/FCTA's official AIITIS portal lists a dedicated E-Hailing Passenger Operator licence/);
 assert.match(firstWave,/separate Goods and Services Transport Operator licence/);
 assert.match(firstWave,/permits are issued through the six Area Councils/);
 assert.match(firstWave,/Courier\/Logistics Services category/);
