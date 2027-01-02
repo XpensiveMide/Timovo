@@ -97,3 +97,12 @@ A static regression extension was added to `scripts/check-driver-payout-safety.p
 - PR #136 remains open, draft and unmerged.
 - Cloudflare Pages checks were still running for this latest commit at the time this note was written; the broader regression and Android/iOS compatibility checks were queued.
 - Production migration history remains unchanged at `20261223065554`; no migration, deployment, merge or production data mutation was performed.
+
+
+## 9. Financial direct-read session gap and branch correction
+
+The live production policy catalogue shows the driver-owned payout-recipient SELECT policy currently checks ownership but does not itself require a still-active TIMOVO session. Production has not yet received the later forward migration that closes this gap. Other inspected financial tables (payout ledger, payout transfers, payment disputes, cancellation compensation and refund requests) must also be considered together because direct SELECT grants are RLS-governed, not revoked table-wide.
+
+The feature branch already contains `supabase/migrations/20261231004000_require_active_sessions_for_financial_direct_reads.sql`. It replaces the direct-read policies for payout ledger, transfers, payout recipients, driver payment disputes, cancellation compensation and passenger refund requests with active-session checks; admin branches additionally require admin membership and MFA. The existing PostgreSQL RLS integration fixture includes this migration and explicitly attempts reads with revoked driver/admin sessions. A new static payout-safety assertion now checks that the forward migration covers all six financial tables and retains the session predicate.
+
+**Release implication:** this branch migration is a required security correction, not a claim about current production. Do not treat production payout-recipient reads as session-revocation protected until the migration is separately validated and an approved production release applies it. Production remains read-only during this work.
