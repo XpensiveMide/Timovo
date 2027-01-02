@@ -50,7 +50,7 @@ assert.match(html, /Please sign in or create a passenger account to continue boo
 // passenger, and the submit handler must enforce role, coverage and confirmation.
 assert.match(html,/function openPassengerBooking\(\)[\s\S]*?if\(!currentUser\|\|window\.timovoAccountRole!=="passenger"\)return;[\s\S]*?bookingSection\.classList\.remove\("hidden"\)/);
 assert.match(html,/document\.getElementById\("bookingForm"\)\.addEventListener\("submit",async event=>\{/);
-const bookingHandler=html.slice(html.indexOf('document.getElementById("bookingForm").addEventListener("submit"'));
+const bookingHandler=html.slice(html.indexOf('document.getElementById("bookingForm")?.addEventListener("submit"'));
 assert.match(bookingHandler,/if\(!selectedArea\|\|!selectedArea\.is_active\)/);
 assert.match(bookingHandler,/if\(window\.timovoAccountRole!=="passenger"\)/);
 assert.match(bookingHandler,/if\(!window\.confirm\(reviewLines\.join\(/);
