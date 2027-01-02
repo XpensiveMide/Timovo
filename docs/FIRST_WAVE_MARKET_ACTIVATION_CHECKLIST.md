@@ -1,19 +1,27 @@
 # TIMOVO first-wave market activation checklist
-Last reviewed: 23 December 2026
+Last reviewed: 2 January 2027
 
 This is an internal readiness checklist, not a licence, legal opinion, or permission to operate. Public rides and third-party parcel delivery remain disabled until the applicable approvals and evidence are verified and entered into the service-area compliance register.
 
-## Market sequence
-1. Ekiti State — Ado-Ekiti controlled pilot first.
-2. Ondo State — Akure second.
-3. Lagos State — bounded operating area third.
-4. Abuja FCT — later expansion; preserve existing records.
+## Expanded first-wave market scope — 2 January 2027
 
-Both core service lines must be prepared in each first-wave market:
+TIMOVO's first-wave geography now includes all six Yoruba-majority South-West states plus Abuja FCT:
+
+1. Ekiti State — Ado-Ekiti controlled pilot candidate.
+2. Ondo State — Akure.
+3. Ogun State — Abeokuta, with Sagamu and Ijebu-Ode in the location directory.
+4. Osun State — Osogbo, with Ile-Ife in the location directory.
+5. Oyo State — Ibadan, with Ogbomoso in the location directory.
+6. Lagos State — bounded operating area; exact cities/coverage to be confirmed.
+7. Abuja FCT — additional first-wave market outside the South-West.
+
+This is a geographic planning and readiness scope, not an activation decision. No city or service mode is activated by inclusion in the first-wave scope. Every city must have its own current evidence and approval for each service mode.
+
+Both core service lines are prepared for each market:
 - Car ride-hailing.
-- Motorcycle parcel delivery.
+- Motorcycle parcel delivery, only after the national courier licence and every applicable state/FCT, rider, vehicle, insurance, route and safety approval.
 
-Preparation for all markets can proceed in parallel, but operational activation is sequential and city/service-specific.
+Preparation can proceed in parallel. Activation remains sequential and city/service-specific. Ado-Ekiti remains the first controlled pilot candidate; the other markets must not be represented as launch-ready.
 
 ## Ado-Ekiti — first pilot
 
@@ -59,12 +67,12 @@ Preparation for all markets can proceed in parallel, but operational activation 
 ### Current published NIPOST CLRD position
 - CLRD's current licensing page says any individual or company operating a courier, express-delivery or logistics service in Nigeria requires a CLRD licence, regardless of business size or transport mode. It cites section 45 of the Nigerian Postal Service Act and the Courier and Logistics Services (Operations) Regulations 2020. https://clrd.nipost.gov.ng/courier-license
 - The Special SME category is limited to businesses whose primary business is something other than courier/logistics, using no more than five motorcycles to deliver their own goods to their own customers. The page explicitly says it does not authorize third-party courier/logistics services for a fee. TIMOVO's marketplace parcel-delivery model should therefore not assume it qualifies for Special SME. https://clrd.nipost.gov.ng/license-categories
-- The published Regional category is for operations within one geopolitical zone and requires a verifiable operational office in that zone. Ekiti, Ondo and Lagos are all in the South-West geopolitical zone, so Regional is a plausible category to ask CLRD about for the first-wave geography—but only CLRD can confirm the category and exact scope for TIMOVO's operating model. It does not replace state/local transport approvals. https://clrd.nipost.gov.ng/license-categories
+- The published Regional category is for operations within one geopolitical zone and requires a verifiable operational office in that zone. All six Yoruba-majority first-wave states (Ekiti, Lagos, Ogun, Ondo, Osun and Oyo) are in the South-West geopolitical zone. Abuja FCT is in the North-Central zone. A South-West Regional licence is therefore a plausible category to ask CLRD about for the six Yoruba states, but it must not be assumed to cover Abuja; obtain CLRD's written determination on the required licence category or territorial coverage for the complete first-wave scope. A courier licence does not replace state/FCT transport approvals. https://clrd.nipost.gov.ng/license-categories
 - CLRD's published new-licence fees are International ₦20,000,000; National ₦3,000,000; Regional ₦2,000,000; State/Special SME ₦250,000. The application procedure separately describes a ₦20,000 non-refundable application fee via Remita. These are published figures, not a payment instruction or a final determination of TIMOVO's category. Do not pay or submit an application until the correct category, total charges, required share capital/bond, office, insurance and supporting documents are confirmed in writing. https://clrd.nipost.gov.ng/license-application
 - The published application checklist includes CAC incorporation with courier/logistics business object, office/warehouse evidence, business plan, goods-in-transit insurance, minimum share capital or bond, sample waybills/receipts/labels, tax/audited accounts where applicable, director affidavits and staff training evidence. The same page lists customer-care/complaints handling, daily shipment records, prohibited/restricted goods, tariffs and ongoing insurance as operating conditions. Confirm applicability and current amounts directly with CLRD before spending. https://clrd.nipost.gov.ng/license-application
 
 ### TIMOVO's current status
-- TIMOVO sent CLRD a written request for guidance on the correct category for third-party motorcycle parcel delivery and the geographic scope for Ekiti, Ondo and Lagos.
+- TIMOVO sent CLRD a written request for guidance on the correct category for third-party motorcycle parcel delivery and the geographic scope for the six South-West states plus Abuja FCT. The original request predates the expanded first-wave scope and must be updated before any courier application or launch decision.
 - No reply was found in the connected Gmail search as of 23 December 2026. The sent request is not an approval or licence.
 - Since the published Regional licence fee is substantial and TIMOVO currently has no launch budget, do not initiate paid application steps or promise a courier launch date. Continue no-cost preparation, obtain written classification and cost requirements first.
 - Keep third-party parcel dispatch blocked until the applicable NIPOST licence and all state/local permissions, insurance, rider requirements and operating procedures are verified.
