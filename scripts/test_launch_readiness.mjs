@@ -123,6 +123,7 @@ const expandedCities=fs.readFileSync(new URL("supabase/migrations/20270102000500
 const licenceEvidence=fs.readFileSync(new URL("supabase/migrations/20270102000600_require_state_and_courier_licence_evidence_in_readiness.sql",root),"utf8");
 const tenChecks=fs.readFileSync(new URL("supabase/migrations/20270102000700_require_all_ten_service_area_compliance_checks.sql",root),"utf8");
 const firstWave=fs.readFileSync(new URL("docs/FIRST_WAVE_MARKET_ACTIVATION_CHECKLIST.md",root),"utf8");
+const regulatorySql=fs.readFileSync(new URL("supabase/tests/first_wave_regulatory_gates_test.sql",root),"utf8");
 for(const [state,city] of [["Ekiti","Ado-Ekiti"],["Lagos","Lagos"],["Ogun","Abeokuta"],["Ondo","Akure"],["Osun","Osogbo"],["Oyo","Ibadan"],["Federal Capital Territory","Abuja"]]) {
   assert.ok(expandedMarkets.includes("('"+state+"'::text,'"+city+"'::text)"),"missing first-wave market "+state);
 }
@@ -135,6 +136,10 @@ assert.match(licenceEvidence,/state_transport_operator_approval/);
 assert.match(licenceEvidence,/nipost_courier_license/);
 assert.match(licenceEvidence,/p_service_mode='motorcycle_parcel'/);
 assert.match(licenceEvidence,/REVOKE ALL ON FUNCTION private\.timovo_service_area_compliance_snapshot/);
+assert.match(regulatorySql,/Car ride must require state transport approval but not a NIPOST courier licence/);
+assert.match(regulatorySql,/Motorcycle parcel must require both state transport approval and NIPOST courier licence/);
+assert.match(regulatorySql,/Expired NIPOST courier licence must fail closed/);
+assert.match(regulatorySql,/ROLLBACK/);
 assert.match(licenceEvidence,/private\.timovo_service_area_evidence_current/);
 assert.match(licenceEvidence,/e\.review_status='verified'/);
 assert.match(licenceEvidence,/e\.service_city_id=p_city_id/);
