@@ -1,0 +1,69 @@
+name: TIMOVO iOS compatibility build
+
+on:
+  push:
+    branches: [main, product/complete-workspace-structure]
+    paths:
+      - 'index.html'
+      - 'privacy.html'
+      - 'terms.html'
+      - 'manifests.webmanifest'
+      - 'timovo-app-icon.svg'
+      - 'scripts/prepare_native_web_assets.mjs'
+      - 'scripts/prepare_native_ios.mjs'
+      - 'scripts/test_native_app_build_config.mjs'
+      - 'package.json'
+      - 'capacitor.config.json'
+      - '.github/workflows/native-ios-compatibility.yml'
+  pull_request:
+    branches: [main, product/complete-workspace-structure]
+    paths:
+      - 'index.html'
+      - 'privacy.html'
+      - 'terms.html'
+      - 'manifests.webmanifest'
+      - 'timovo-app-icon.svg'
+      - 'scripts/prepare_native_web_assets.mjs'
+      - 'scripts/prepare_native_ios.mjs'
+      - 'scripts/test_native_app_build_config.mjs'
+      - 'package.json'
+      - 'capacitor.config.json'
+      - '.github/workflows/native-ios-compatibility.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios-simulator:
+    name: Build iOS app for simulator (unsigned)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Select Xcode
+        run: |
+          xcode-select -p
+          xcodebuild -version
+      - name: Install Capacitor
+        run: npm install
+      - name: Prepare local iOS web bundle
+        run: node scripts/prepare_native_web_assets.mjs
+      - name: Generate iOS project
+        run: npx cap add ios
+      - name: Configure iOS location permission purpose
+        run: node scripts/prepare_native_ios.mjs
+      - name: Sync TIMOVO iOS app
+        run: npx cap sync ios
+      - name: Build unsigned iOS Simulator app
+        run: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build
