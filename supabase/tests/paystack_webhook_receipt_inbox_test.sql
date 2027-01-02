@@ -52,8 +52,16 @@ begin
   or has_function_privilege('anon','public.fail_paystack_webhook_event(text,text,uuid,text)','EXECUTE')
   or has_function_privilege('authenticated','public.fail_paystack_webhook_event(text,text,uuid,text)','EXECUTE') then
   raise exception 'API roles have webhook inbox execution rights'; end if;
- if not has_function_privilege('service_role','public.claim_paystack_webhook_event(text,text,text,text,integer)','EXECUTE') then
-  raise exception 'service role cannot claim webhook receipts'; end if;
+ if not has_function_privilege('service_role','public.claim_paystack_webhook_event(text,text,text,text,integer)','EXECUTE')
+  or not has_function_privilege('service_role','public.complete_paystack_webhook_event(text,text,uuid)','EXECUTE')
+  or not has_function_privilege('service_role','public.fail_paystack_webhook_event(text,text,uuid,text)','EXECUTE') then
+  raise exception 'service role cannot execute all receipt RPCs'; end if;
+ if has_table_privilege('anon','private.paystack_webhook_events','SELECT')
+  or has_table_privilege('authenticated','private.paystack_webhook_events','SELECT')
+  or has_table_privilege('service_role','private.paystack_webhook_events','SELECT') then
+  raise exception 'Direct receipt table reads must remain revoked'; end if;
+ if not (select relrowsecurity from pg_class where oid='private.paystack_webhook_events'::regclass) then
+  raise exception 'Receipt table RLS must remain enabled'; end if;
  select count(*) into n from private.paystack_webhook_events;
  if n<>2 then raise exception 'expected two receipts, got %',n; end if;
 end;$test$;
