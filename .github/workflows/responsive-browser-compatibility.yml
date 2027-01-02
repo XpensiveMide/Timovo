@@ -46,6 +46,8 @@ jobs:
           python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/timovo-web.log 2>&1 &
           echo $! > /tmp/timovo-web.pid
       - name: Check desktop, tablet and phone viewports
+        env:
+          TIMOVO_BROWSER: ${{ matrix.browser }}
         run: node scripts/test_responsive_browser_compatibility.mjs
       - name: Stop local web server
         if: always()
