@@ -197,3 +197,36 @@ end $$;
 commit;
 
 select 'vehicle and driver document review MFA fixture tests passed' as result;
+
+
+-- The database rejects a vehicle-document rejection without an actionable reason,
+-- even if a caller bypasses the inline admin form and invokes the RPC directly.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',true);
+select set_config('request.jwt.claims','{"aal":"aal2"}',true);
+do $$
+begin
+  begin
+    perform public.admin_review_vehicle_document(
+      'abababab-abab-4bab-8bab-abababababab','rejected',null
+    );
+    raise exception 'vehicle document rejection without reason unexpectedly succeeded';
+  exception when others then
+    if sqlerrm='vehicle document rejection without reason unexpectedly succeeded' then raise; end if;
+    if sqlerrm not like 'A rejection reason of 5 to 500 characters is required%' then raise; end if;
+  end;
+  begin
+    perform public.admin_review_vehicle_document(
+      'abababab-abab-4bab-8bab-abababababab','rejected','bad'
+    );
+    raise exception 'short vehicle document rejection reason unexpectedly succeeded';
+  exception when others then
+    if sqlerrm='short vehicle document rejection reason unexpectedly succeeded' then raise; end if;
+    if sqlerrm not like 'A rejection reason of 5 to 500 characters is required%' then raise; end if;
+  end;
+  perform public.admin_review_vehicle_document(
+    'abababab-abab-4bab-8bab-abababababab','rejected','Upload current insurance evidence.'
+  );
+end $$;
+commit;
