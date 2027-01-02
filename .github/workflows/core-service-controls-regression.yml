@@ -127,6 +127,14 @@ jobs:
           psql -h localhost -U postgres -d timovo_driver_online_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261229210000_prevent_superseded_vehicle_safety_document_approval.sql
           psql -h localhost -U postgres -d timovo_driver_online_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261231300000_enforce_ekiti_vehicle_inspection_write_guards.sql
           psql -h localhost -U postgres -d timovo_driver_online_test -v ON_ERROR_STOP=1 -f supabase/tests/driver_availability_document_gates_test.sql
+      - name: Check passenger booking creation compliance contract
+        run: node scripts/test_booking_creation_service_compliance.mjs
+      - name: Test passenger booking creation is blocked in uncleared markets
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb -h localhost -U postgres timovo_booking_area_test
+          psql -h localhost -U postgres -d timovo_booking_area_test -v ON_ERROR_STOP=1 -f supabase/tests/booking_creation_service_compliance_test.sql
       - name: Test online driver operating-area changes fail closed
         env:
           PGPASSWORD: postgres
