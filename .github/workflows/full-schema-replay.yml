@@ -215,7 +215,11 @@ jobs:
             v_definition text := pg_get_functiondef('public.admin_get_launch_readiness()'::regprocedure);
             v_city_count integer;
           BEGIN
-            IF position('Abeokuta' in v_definition)=0
+            IF position('Ado-Ekiti' in v_definition)=0
+               OR position('Akure' in v_definition)=0
+               OR position('Lagos' in v_definition)=0
+               OR position('Abuja' in v_definition)=0
+               OR position('Abeokuta' in v_definition)=0
                OR position('Osogbo' in v_definition)=0
                OR position('Ibadan' in v_definition)=0 THEN
               RAISE EXCEPTION 'Admin launch readiness does not include all six Yoruba states and Abuja FCT';
