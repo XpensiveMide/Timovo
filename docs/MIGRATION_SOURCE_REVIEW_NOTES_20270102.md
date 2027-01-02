@@ -31,3 +31,23 @@ The other 20 token-different pairs remain open for manual semantic/dependency re
 - It is not a from-zero replay of every historical migration.
 - The latest run for the current PR head must pass before the current branch is considered replay-verified. Older successful runs recorded in the manifest apply only to their recorded commit SHAs.
 - Production migration application remains unauthorized. Never replay the full branch migration directory or the historical source archive into production.
+
+
+## Review 2 — Paystack refund aggregate reconciliation
+
+**Production registry version:** `20261211045902_paystack_refund_reconciliation`  
+**Branch migration:** `202612100014_paystack_refund_reconciliation.sql`  
+**Review status:** SOURCE-COMPATIBILITY DEFECT CORRECTED IN BRANCH; REPLAY VERIFICATION PENDING  
+**Production mutation:** none
+
+### Findings
+
+- The production registry source and branch source define the same four-argument function signature and retain the same service-role-only execution check, NGN validation, payment-row lock, refund upper bound, allowed source payment states, stale-snapshot rejection, equal-timestamp conflict rejection, aggregate status calculation, and restricted execute grants.
+- The only substantive source drift was the fourth argument name: production used `p_provider_updated_at`, while the branch migration used `p_observed_at`. Internal references were renamed consistently.
+- PostgreSQL `CREATE OR REPLACE FUNCTION` cannot rename an existing input parameter in place for the same function signature. Replaying the branch migration over a database that already has the production function can therefore fail before the transaction completes, despite identical argument types and business logic.
+- Corrected the branch migration to preserve the production input parameter name `p_provider_updated_at`. This is a compatibility correction, not a change to refund calculation semantics.
+- The correction is committed in the branch as `a96c10ac`. The current-head disposable schema replay must still verify the correction.
+
+### Decision
+
+Keep the function parameter name aligned with the production registry source. Do not drop/recreate the production function or alter the production database to accommodate the drift. Add a replay assertion for this function signature/parameter name if the existing curated replay does not already execute this migration against the production schema baseline.
