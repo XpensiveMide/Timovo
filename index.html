@@ -5692,10 +5692,10 @@ body:not(.timovo-signed-in) .timovo-public-actions #publicApplyDriver{
 <div class="field">
 <label>VEHICLE / DELIVERY</label>
 <select id="vehicle">
-<option>Motorcycle</option>
 <option>Economy car</option>
 <option>Comfort car</option>
 <option>Executive car</option>
+<option>Motorcycle</option>
 <option>Van</option>
 <option>Truck</option>
 </select>
@@ -7782,7 +7782,11 @@ document.querySelectorAll(".service").forEach(button=>{
   const vehicleField=document.getElementById("vehicle");
   const isMotorcycleParcel=selectedService==="express";
   parcelFields?.classList.toggle("hidden",!isMotorcycleParcel);
-  if(vehicleField){vehicleField.disabled=isMotorcycleParcel;if(isMotorcycleParcel)vehicleField.value="Motorcycle";}
+  if(vehicleField){
+   vehicleField.disabled=isMotorcycleParcel;
+   if(isMotorcycleParcel)vehicleField.value="Motorcycle";
+   else if(vehicleField.value==="Motorcycle")vehicleField.value="Economy car";
+  }
   updateCoverageNote();
  });
 });
