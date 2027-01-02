@@ -41,6 +41,7 @@ AS $$
           (c.checks->r.key->>'status')='approved'
           OR (
             r.key IN ('legal_authority','local_permits')
+            AND p_service_mode<>'motorcycle_parcel'
             AND (c.checks->r.key->>'status')='not_required'
           )
         )
