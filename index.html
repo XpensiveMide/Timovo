@@ -8326,7 +8326,14 @@ document.getElementById("bookingForm").addEventListener("submit",async event=>{
   }
   if(!isBookingSessionCurrent())return;
   if(error){
-   message("bookingMessage","We could not confirm that your booking was saved. Refresh My bookings before trying again to avoid creating a duplicate request.");
+   const bookingErrorText=String(error.message||"");
+   if(bookingErrorText.includes("TIMOVO is not accepting this service in this city yet")){
+    message("bookingMessage","TIMOVO is not accepting this service in the selected city yet because its local operating approvals are not complete. Your request was not created. Please choose an approved service area or try again when this service launches there.");
+   }else if(bookingErrorText.includes("service and vehicle combination is not enabled")){
+    message("bookingMessage","This service is not available with the selected vehicle type. Please check the service and vehicle selection.");
+   }else{
+    message("bookingMessage","We could not confirm that your booking was saved. Refresh My bookings before trying again to avoid creating a duplicate request.");
+   }
    return;
   }
   const chosenLocation=nationalLocations.find(x=>x.state===booking.state&&x.city===booking.city);
