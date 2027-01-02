@@ -5,6 +5,12 @@
 
 > This is a desk-research and live-system snapshot, not legal advice, a market survey, a government approval or proof of demand. Public business listings and media reports must be independently verified before commercial decisions.
 
+## Scope update — 2 January 2027
+
+The original 23 December research snapshot below assessed four markets. The approved planning scope has since expanded to seven state/FCT-level markets: **Ekiti, Lagos, Ogun, Ondo, Osun, Oyo and Abuja FCT**. The six Yoruba-majority South-West states form the regional core; Abuja remains an additional North-Central market. Ado-Ekiti remains the first controlled pilot candidate.
+
+This expansion changes planning, city-directory coverage and the launch-readiness dashboard only. It does not activate any city or service. Each city requires independent car-ride and motorcycle-parcel compliance evidence, and the courier licence's geographic scope must be confirmed with NIPOST CLRD for the six South-West states plus Abuja FCT. The four-market figures and sequence in the historical sections below are retained as the 23 December research baseline, not the current rollout scope.
+
 ## 1. Executive decision
 
 Keep TIMOVO's four-market strategy, but roll out sequentially:
