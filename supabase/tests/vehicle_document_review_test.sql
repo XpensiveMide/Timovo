@@ -198,6 +198,10 @@ commit;
 
 select 'vehicle and driver document review MFA fixture tests passed' as result;
 
+-- The completed trip no longer blocks a later document rejection-reason check.
+update public.bookings set status='completed'
+where id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+
 
 -- The database rejects a vehicle-document rejection without an actionable reason,
 -- even if a caller bypasses the inline admin form and invokes the RPC directly.
@@ -234,8 +238,6 @@ commit;
 
 -- After the active trip is completed, the driver identity/licence review path
 -- also rejects direct status changes that omit a useful explanation.
-update public.bookings set status='completed'
-where id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',true);
