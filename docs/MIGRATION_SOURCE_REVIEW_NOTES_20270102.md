@@ -115,3 +115,42 @@ Classify as object-name drift with no identified runtime/schema-rule difference.
 ### Decision
 
 Classify the difference as transaction-wrapper-only at the source level, with runner-dependent atomicity impact not yet independently established. Preserve the historical source and current production state. Do not replay or add a corrective migration solely to remove/add wrapper statements. If historical reconstruction is needed, apply the expiry-definition and separate scheduling migrations in their recorded order and verify the final cron job count/name. No production migration is authorised by this note.
+
+
+## Review 6 — duplicate-version Paystack open-attempt index
+
+**Production registry version:** `20261214073542`  
+**Branch migration:** `20261214120000_prevent_duplicate_open_paystack_attempts.sql`  
+**Review status:** DUPLICATE-VERSION COLLISION; CURRENT PRODUCTION INDEX VERIFIED DIFFERENT FROM THIS REGISTRY ROW  
+**Production mutation:** none
+
+### Findings
+
+- The branch source creates a partial unique index on `public.trip_payment_attempts (booking_id, provider)` for Paystack rows in `created` or `pending`.
+- The archived registry source associated with version `20261214073542` instead creates the index on `(booking_id, payer_id)` under the same predicate.
+- The registry version is not a unique historical identity: the same production history contains an earlier migration `20261211045646` that creates the provider-key index. The read-only current production snapshot has the provider-key index, not the payer-key index.
+- This is a duplicate-version/history collision, not evidence that the branch index is wrong for current production. Replaying either duplicate-version file against the current baseline is unsafe and could create a second unique index or fail on existing data.
+- The current index's business effect is to prevent more than one open Paystack attempt for a booking/provider pair. A payer-key index would express a different uniqueness boundary when payer identity differs.
+
+### Decision
+
+Keep the current provider-key index as observed in production. Exclude this duplicate-version migration from current-baseline replay. Preserve the historical registry record and document the collision; do not rename, drop or rebuild the production index based on this duplicate version alone. A future payment-model change must explicitly decide whether uniqueness is per booking/provider or per booking/payer and test multi-payer cases.
+
+## Review 7 — malformed duplicate-version driver-presence migration
+
+**Production registry version:** `20261214114607`  
+**Branch migration:** `20261214133000_require_fresh_driver_presence_for_dispatch.sql`  
+**Review status:** SOURCE FILE TERMINATOR DEFECT; DUPLICATE-VERSION COLLISION; CURRENT BASELINE EXCLUSION REQUIRED  
+**Production mutation:** none
+
+### Findings
+
+- The branch file contains the `customer_accept_driver_offer`, `driver_respond_to_counteroffer` and `driver_submit_fare_offer` function definitions but ends at the dollar-quote terminator `$function$` without the required terminating semicolon for the final `CREATE OR REPLACE FUNCTION` statement.
+- The drift inventory identifies this as a duplicate-version group and the file is already classified as baseline-present/excluded from curated current-baseline replay.
+- The archived production registry record for the same version is a distinct source definition, so the duplicate version must not be treated as a reliable one-to-one mapping to this branch file.
+- The branch's later migrations further evolve these RPCs (including FairFare quote enforcement and later dispatch/compliance guards). This intermediate file must not be judged as the final runtime behavior or applied in isolation.
+- The missing terminator is a concrete syntax defect in this branch file if executed as-is. Its baseline-present status prevents it from being selected by the curated replay, but any historical reconstruction that attempts to execute it must first select a verified canonical source rather than silently patching the recorded migration.
+
+### Decision
+
+Keep the malformed historical branch file out of all executable replay sets. Do not edit already-recorded historical migration text merely to make it parse. For a clean historical reconstruction, use the verified canonical registry source and subsequent migrations in dependency order; add a forward-only repair only if the final production catalog is independently shown to need one. No production change is authorised by this review.
