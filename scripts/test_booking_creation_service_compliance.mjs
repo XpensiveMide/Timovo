@@ -13,8 +13,8 @@ assert.match(migration,/v_mode := 'car_ride'/);
 assert.match(migration,/v_mode := 'motorcycle_parcel'/);
 assert.match(migration,/revoke all on function private\.timovo_guard_booking_creation_service_area\(\)[\s\S]*?from public, anon, authenticated/i);
 assert.match(app,/customer_create_motorcycle_parcel_booking/);
-assert.match(app,/<select id="vehicle">\\s*<option>Economy car<\\/option>/,"Default Ride booking must start with a car, not a motorcycle");
-assert.match(app,/else if\\(vehicleField\\.value==="Motorcycle"\\)vehicleField\\.value="Economy car"/,"Switching from Express back to Ride must restore a valid car selection");
+assert.match(app,/<select id="vehicle">\s*<option>Economy car<\/option>/,"Default Ride booking must start with a car, not a motorcycle");
+assert.match(app,/else if\(vehicleField\.value==="Motorcycle"\)vehicleField\.value="Economy car"/,"Switching from Express back to Ride must restore a valid car selection");
 
 assert.match(parcelRpc,/timovo_service_area_dispatch_approved\(p_city,p_state,'motorcycle_parcel'\)/);
 assert.ok(parcelRpc.indexOf("timovo_service_area_dispatch_approved(p_city,p_state,'motorcycle_parcel')") < parcelRpc.indexOf("insert into public.bookings"),"Parcel RPC must check compliance before creating its booking");
