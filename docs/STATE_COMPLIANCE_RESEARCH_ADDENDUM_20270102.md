@@ -153,3 +153,20 @@ Sources:
 - Kwara State Ministry of Communications, 20 August 2025, KWARTMA reaffirms corridor restriction: https://www.kwaramoc.com.ng/2025/08/kwartma-tightens-enforcement-on-ahmadu.html
 - Punch, 15 October 2026, reports 6 a.m.–9 p.m. statewide commercial motorcycle/tricycle hours and data capture: https://punchng.com/kwara-restricts-commercial-motorcycle-tricycle-operating-hours/
 - Punch, 25 June 2026, reports official calls to enforce the 9 p.m. restriction and operator registration: https://punchng.com/insecurity-kwara-expresses-concern-over-influx-of-unknown-okada-riders/
+
+
+## Kano — metropolitan motorcycle passenger ban and registration controls
+
+A December 2025 statement attributed to the Kano State Ministry of Justice reaffirmed that the Motorcycling and Related Matters (Regulations) Law (2013) remains in force. It identifies restrictions on carrying passengers on motorcycles in Kano Municipal, Gwale, Dala, Nassarawa, Tarauni, Fagge, Kumbotso, Ungogo (Jido area), and specified wards of Dawakin Kudu. The same statement says commercial motorcycle operation remains possible in other areas subject to compulsory registration with the Ward Head, Local Government Works Department and Divisional Police Officer. This is more specific than a blanket statewide ban: the reported prohibition is on passenger carriage in named metropolitan areas, while other areas have registration requirements.
+
+The Kano State Government/Kano State Internal Revenue Service published a revised motor-vehicle registration procedure in October 2026. It expressly includes motor vehicles, motorcycles and tricycles and cites the Kano State & Local Government Revenue Administration (Consolidation & Codification) Law 2021, as amended in 2022, and the Road Traffic Law. This confirms a current official registration pathway, but does not itself establish that registration authorises commercial use or parcel courier operations.
+
+**Evidence status:** the 2025 Ministry of Justice position is reported by multiple news outlets quoting the official statement; obtain the signed law/order and current police/Ministry route schedule. The 2026 vehicle-registration procedure is a primary state-government document. No reviewed source conclusively determines whether motorcycle parcel couriers without passengers are exempt from the metropolitan passenger-carrying ban, or what separate commercial courier permit applies.
+
+**TIMOVO control:** block motorcycle passenger rides in the named metropolitan LGAs/wards. Do not automatically block all motorcycle parcel delivery statewide based solely on the passenger ban; instead keep courier dispatch in those restricted metropolitan areas OFF until the Ministry of Transport/Justice confirms in writing whether non-passenger courier use is permitted and what permits apply. Outside those areas, require the applicable vehicle registration and the reported local operator profiling/registration, with direct confirmation of the current process. Do not treat a vehicle registration certificate as a commercial or NIPOST courier licence. Cars remain subject to ordinary commercial vehicle, ride-hailing, insurance and driver requirements.
+
+Sources:
+- Kano State Government/Kano State Internal Revenue Service, revised vehicle-registration procedure (October 2026): https://kanostate.gov.ng/wp-content/uploads/2026/10/PROCEDURE-FOR-OBTAINING-MOTOR-VEHICLE-REGISTRATION-REVISED.pdf
+- Kano State Ministry of Transport contact and official office details: https://kanostate.gov.ng/ova_dir/ministry-of-transport/
+- Punch, 2 December 2025, reporting the Ministry of Justice statement and named metropolitan LGAs: https://punchng.com/kano-reaffirms-ban-on-commercial-motorcycle-operators-orders-strict-enforcement/
+- The Nation, 1 December 2025, police enforcement statement: https://thenationonlineng.net/insecurity-police-reinforce-ban-on-commercial-motorcycle-operation-in-kano/
