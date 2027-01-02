@@ -37,21 +37,21 @@ After documenting Reviews 1–3, 19 token-different pairs remain unreviewed for 
 
 **Production registry version:** `20261211045902_paystack_refund_reconciliation`  
 **Branch migration:** `202612100014_paystack_refund_reconciliation.sql`  
-**Review status:** SOURCE-COMPATIBILITY DEFECT CORRECTED IN BRANCH; REPLAY VERIFICATION PENDING  
+**Follow-on branch migration:** `20261221131515_paystack_refund_observation_timestamp.sql`  
+**Review status:** HISTORICAL SOURCE ORDER CONFIRMED; CURRENT-BASELINE REPLAY HAZARD DOCUMENTED  
 **Production mutation:** none
 
 ### Findings
 
-- The production registry source and branch source define the same four-argument function signature and retain the same service-role-only execution check, NGN validation, payment-row lock, refund upper bound, allowed source payment states, stale-snapshot rejection, equal-timestamp conflict rejection, aggregate status calculation, and restricted execute grants.
-- The only substantive source drift was the fourth argument name: production used `p_provider_updated_at`, while the branch migration used `p_observed_at`. Internal references were renamed consistently.
-- PostgreSQL `CREATE OR REPLACE FUNCTION` cannot rename an existing input parameter in place for the same function signature. Replaying the branch migration over a database that already has the production function can therefore fail before the transaction completes, despite identical argument types and business logic.
-- Corrected the branch migration to preserve the production input parameter name `p_provider_updated_at`. This is a compatibility correction, not a change to refund calculation semantics.
-- The correction is committed in the branch as `a96c10ac`. The current-head disposable schema replay must still verify the correction.
+- The original production registry source and the corresponding historical branch migration define the fourth argument as `p_provider_updated_at`.
+- The later migration `20261221131515_paystack_refund_observation_timestamp.sql` deliberately drops and recreates the same function signature with the renamed argument `p_observed_at`, while also changing the semantics from provider update time to TIMOVO's observation-start timestamp and inserting a reconciliation snapshot.
+- Current production exposes the later `p_observed_at` function. The branch's older migration now correctly matches the original historical source, but that does **not** make it safe to replay by itself over a current-production schema baseline: PostgreSQL can reject `CREATE OR REPLACE FUNCTION` when the input parameter name differs for the same signature.
+- The follow-on migration's explicit `DROP FUNCTION` then `CREATE FUNCTION` is the intentional historical transition. Do not remove it or rewrite either historical migration to collapse the two stages.
+- The earlier note that the parameter-name correction alone made the migration safe against current production was too broad. It only restored fidelity to the original historical migration source.
 
 ### Decision
 
-Keep the function parameter name aligned with the production registry source. Do not drop/recreate the production function or alter the production database to accommodate the drift. Add a replay assertion for this function signature/parameter name if the existing curated replay does not already execute this migration against the production schema baseline.
-
+Preserve `p_provider_updated_at` in the original historical migration and preserve `p_observed_at` in the later forward migration. Keep both historical migrations excluded from independent replay against the current-production baseline unless the replay harness deliberately reconstructs the historical pre-transition state and applies the pair in order. If the migration is needed in a current-baseline replay, use a separately reviewed forward-only migration strategy; do not alter production history or drop/recreate the production function as a workaround.
 
 ## Review 3 — Osun selectable service-town source drift
 
