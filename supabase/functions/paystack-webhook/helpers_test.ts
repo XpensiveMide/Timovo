@@ -306,7 +306,6 @@ Deno.test("concurrent refund compare-and-set losers ignore duplicate and stale e
 
 
 Deno.test("builds stable environment- and resource-scoped webhook identities", () => {
-  const { buildPaystackWebhookIdentity } = requireIdentity;
   const a = buildPaystackWebhookIdentity("test", "charge.success", { reference: "TIMOVO-REF-1" }, "a".repeat(64));
   const b = buildPaystackWebhookIdentity("live", "charge.success", { reference: "TIMOVO-REF-1" }, "a".repeat(64));
   if (!a || !b || a.idempotencyKey === b.idempotencyKey) throw new Error("Test and live receipts must be isolated");
