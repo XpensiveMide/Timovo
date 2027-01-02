@@ -57,7 +57,6 @@ Preparation can proceed in parallel. Activation remains sequential and city/serv
   - https://businessday.ng/transport/article/fcta-generates-n78m-from-transport-permits-unveils-2027-levy/
   - https://kapitalfm.gov.ng/2026/11/24/fcta-to-harmonise-transport-permits-check-illegal-revenue-collection/
   - https://von.gov.ng/fcta-reaffirms-traffic-enforcement-warns-illegal-operators/
-  - https://businessday.ng/transport/article/fcta-generates-n78m-from-transport-permits-unveils-2027-levy/
 - **Ekiti (Ado-Ekiti):** In July 2026 the State directed private and commercial motorcycle operators, including okada riders, to complete biometric registration and obtain a valid riding permit. Ekiti's published revenue law also lists hackney permit charges for taxi cabs and other commercial vehicle classes. Confirm the current 2027 permit process, fee schedule, commercial-car/hackney requirements, and whether TIMOVO as an app operator needs a separate approval. A motorcycle rider's permit alone does not authorise TIMOVO's courier platform.
   - https://www.eksginfo.ng/2026/07/01/ekiti-directs-okada-tricycle-operators-to-register-undergo-biometric-data-capture-latest-by-july-18/
   - https://www.ekitistate.gov.ng/wp-content/uploads/2020/2020RevenueLaw.pdf
