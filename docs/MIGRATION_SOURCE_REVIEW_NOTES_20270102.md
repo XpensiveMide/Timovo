@@ -237,3 +237,25 @@ Preserve the branch's priority constraint expansion as a required prerequisite f
 ### Decision
 
 Retain the terminal `rejected` state as a valid future approval outcome, but do not claim Paystack URL approval is configured or tested. Do not map `rejected` to `failed`, `reversed` or a paid state. Before enabling URL approval, implement and test a dedicated approval endpoint that validates the Paystack request against the exact initiating transfer reference and amount, records the internal `initiating` → `rejected` transition before returning HTTP 400, and records approval before returning HTTP 200. Verify the actual Paystack dashboard setting and use Paystack's documented request-authentication mechanism. Keep live payouts disabled until this path and the complete transfer state machine are verified. The current migration remains baseline-present; do not replay it independently. No production change or transfer was made.
+
+
+## Review 12 — generated driver-net column in Paystack payout ledger insertion
+
+**Production registry version:** `20261223033245`  
+**Branch migration:** `20261223062000_reconcile_trip_earnings_payouts.sql`  
+**Follow-on webhook migration:** `20261223065000_idempotent_trip_earnings_transfer_webhooks.sql`  
+**Ledger schema:** `20261223034500_verified_driver_payout_ledger.sql`  
+**Regression test:** `supabase/tests/trip_earnings_payout_ledger_idempotency_test.sql`  
+**Review status:** MATERIAL PRODUCTION DEFECT CORRECTED IN BRANCH; TESTED THROUGH DISPOSABLE SCHEMA FIXTURE
+
+### Findings
+
+- The production registry source for the transfer-event recorder explicitly inserts `driver_net` into `public.driver_payout_ledger`.
+- The ledger schema defines `driver_net` as a stored generated column: `GENERATED ALWAYS AS (gross_fare-platform_fee)`. PostgreSQL rejects an explicit value for a generated-always column in an ordinary INSERT. Therefore, when a verified Paystack trip-earnings transfer succeeds, the production recorder can fail at ledger insertion even though the provider transfer itself has already succeeded.
+- The branch version of `20261223062000` removes `driver_net` from both the INSERT column list and VALUES list. The later branch webhook implementation `20261223065000` also omits the generated column. The generated value is derived by PostgreSQL from gross fare less platform fee.
+- The disposable payout integration test constructs the same generated-column schema and includes both migrations, later payout guards, recipient snapshots and driver-set-fare reconciliation. It asserts the generated ledger value and exercises duplicate success/reversal/stale event behavior. This is a targeted fixture test, not a production database execution.
+- The historical production source also contains the same surrounding booking/payment locks and eligibility checks; the meaningful correction is to stop explicitly writing the generated column. This review does not establish that every production payout edge case is fixed or that live transfers are safe to enable.
+
+### Decision
+
+Retain the branch correction and its generated-column regression test. Do not restore the production INSERT form. Because the migration is already represented in the production baseline and its historical replay could reintroduce the defect, do not replay it independently. The forward-only reconciliation path must retain the corrected recorder definition. Keep live driver payouts locked until the complete payout workflow, provider event ordering, reversal handling, refund concurrency and end-to-end Paystack verification are independently passed and explicitly approved. No production SQL or transfer was executed.
