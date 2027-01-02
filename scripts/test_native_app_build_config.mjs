@@ -32,14 +32,16 @@ assert.ok(iosWorkflow.includes('pod install --project-directory=ios/App'),'iOS C
 assert.ok(iosWorkflow.includes('-workspace ios/App/App.xcworkspace'),'iOS build must use the CocoaPods-integrated Xcode workspace');
 assert.ok(iosWorkflow.includes('xcodebuild'));
 assert.ok(iosWorkflow.includes('CODE_SIGNING_ALLOWED=NO'),'iOS compatibility CI must not require paid distribution signing');
+assert.ok(iosWorkflow.includes('Install and launch TIMOVO in iOS Simulator'),'iOS CI must install and launch the unsigned app in a simulator');
+assert.ok(iosWorkflow.includes('xcrun simctl install'),'iOS CI must install the built app into a simulator');
+assert.ok(iosWorkflow.includes('xcrun simctl launch'),'iOS CI must launch the built app in a simulator');
 assert.ok(iosWorkflow.includes('scripts/prepare_native_ios.mjs'));
 assert.ok(prepareIos.includes('NSLocationWhenInUseUsageDescription'));
 assert.ok(prepareIos.includes('Generated TIMOVO iOS Xcode project'));
 assert.ok(iosWorkflow.includes("      - 'scripts/prepare_native_ios.mjs'"));
 assert.ok(workflow.includes('upload-artifact@v4'));
 assert.ok(workflow.includes('runs-on: ubuntu-24.04'));
-assert.ok(workflow.includes("if: github.event_name == 'workflow_dispatch' && inputs.run_emulator"),'hosted emulator must be opt-in because virtualization is unavailable on standard runners');
-assert.ok(workflow.includes('run_emulator:'),'manual workflow must expose an explicit emulator opt-in');
+assert.ok(workflow.includes('reactivecircus/android-emulator-runner@v2'),'Android emulator smoke test must run in the regular CI build');
 assert.ok(workflow.includes('reactivecircus/android-emulator-runner@v2'));
 assert.ok(workflow.includes('scripts/test_native_android_emulator.sh'));
 const emulatorSmoke=fs.readFileSync('scripts/test_native_android_emulator.sh','utf8');
