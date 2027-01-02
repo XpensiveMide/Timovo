@@ -93,9 +93,9 @@ A static regression extension was added to `scripts/check-driver-payout-safety.p
 
 ## 8. Current branch verification checkpoint
 
-- Latest feature-branch commit: `e2047193e548bb030b1e10c7317609db883fe278`.
+- Latest feature-branch commit: `e8fe006e1d6a12901afb7f6c72b78df60c83d067`.
 - PR #136 remains open, draft and unmerged.
-- Cloudflare Pages checks were still running for this latest commit at the time this note was written; the broader regression and Android/iOS compatibility checks were queued.
+- Cloudflare Pages checks were in progress for this latest commit at the time this note was refreshed; the broader regression and Android/iOS compatibility checks were queued.
 - Production migration history remains unchanged at `20261223065554`; no migration, deployment, merge or production data mutation was performed.
 
 
