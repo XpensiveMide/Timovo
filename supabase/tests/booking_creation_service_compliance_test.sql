@@ -1,13 +1,16 @@
 \set ON_ERROR_STOP on
-begin;
 
-create schema if not exists private;
+-- CREATE ROLE cannot run inside a transaction block, so prepare the two
+-- Supabase-like API roles before beginning the rollback-only test fixture.
 do $roles$
 begin
   if not exists(select 1 from pg_roles where rolname='anon') then create role anon nologin; end if;
   if not exists(select 1 from pg_roles where rolname='authenticated') then create role authenticated nologin; end if;
 end;
 $roles$;
+
+begin;
+create schema if not exists private;
 create table public.bookings (
   id uuid primary key,
   service_type text not null,
