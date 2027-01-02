@@ -5953,6 +5953,9 @@ function timovoStartDriverPresence(){
   void timovoStartNativeDriverPresence(ownerUserId);
   return;
  }
+ if(window.Capacitor?.getPlatform?.()==="ios"&&status){
+  status.textContent="iPhone location sharing uses foreground GPS for now. Keep TIMOVO open while online; background driver tracking is not enabled yet.";
+ }
  if(!navigator.geolocation){if(status)status.textContent='Location sharing is not supported by this browser.';return;}
  if(driverPresenceWatchId!==null)return;
  if(status)status.textContent='Requesting location permission…';
