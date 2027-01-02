@@ -136,3 +136,20 @@ Official sources:
 - Cross River State Ministry of Information, 14 October 2026, VIO/TRAMRA division of responsibilities: https://www.news.crossriverstate.gov.ng/gov-otu-restores-vio-road-operations-defines-tramras-role/
 - Cross River State Ministry of Information, 21 July 2026, registration/levy policy and announced exemptions: https://news.crossriverstate.gov.ng/gov-otu-exempts-female-commercial-drivers-elderly-men-from-transport-levies/
 - Cross River State Road Traffic Law (official state law repository): https://crsida.crossriverstate.gov.ng/CRS%20Laws%202004%20Vol%206_120056.pdf
+
+
+## Kwara — commercial motorcycle hours, operator capture and restricted corridor
+
+October 2026 reporting attributed to the Kwara State Ministry of Transportation states that commercial motorcycle and tricycle operators are limited to 6:00 a.m.–9:00 p.m. The report also describes ongoing operator data capture and plans for uniform identification codes. June 2026 reporting quotes state transport officials calling for stronger enforcement of the existing 9:00 p.m. cutoff and wider compliance with operator registration. These are current-state leads, but the underlying signed statewide order, exact territorial coverage, exceptions and enforcement instrument have not yet been obtained.
+
+Kwara State's official government website separately confirms that ride-hailing vehicles are permitted on Ahmadu Bello Way in Ilorin, while motorcycles and tricycles are prohibited on that specific corridor. KWARTMA's own statement in August 2025 reaffirmed the motorcycle/tricycle restriction on Ahmadu Bello Way. This is a geographically limited restriction and must not be mistaken for a statewide ban on ride-hailing cars or motorcycles.
+
+**Evidence status:** corridor restriction for motorcycles/tricycles is confirmed by state government/agency sources. The 6:00 a.m.–9:00 p.m. statewide operating window and data-capture requirements are reported as Ministry directives but still require the signed circular and current Ministry confirmation. The state revenue service's historical 2021 rider-uniform/ID initiative is corroborative background, not proof of the current 2027 permit process.
+
+**TIMOVO control:** keep Kwara motorcycle dispatch limited to authority-confirmed routes and operating hours; do not dispatch after 9:00 p.m. unless a current written order expressly changes the cutoff or grants a relevant exemption. Require current operator registration/identity evidence before activation, but do not invent a permit name or fee. Geofence motorcycles/tricycles away from Ahmadu Bello Way, Ilorin; car ride-hailing may use the corridor subject to ordinary traffic controls. Obtain the signed 2026/2027 operating-hours circular, registration checklist, route map, delivery-specific treatment and official fee/payment schedule before enabling Kwara motorcycle parcel delivery.
+
+Sources:
+- Kwara State Government, 13 November 2024, confirms ride-hailing cars permitted on Ahmadu Bello Way and motorcycles/tricycles prohibited: https://kwarastate.gov.ng/press_releases/kwara-govt-says-shuttle-buses-taxi-permitted-on-ahmadu-bello-way/
+- Kwara State Ministry of Communications, 20 August 2025, KWARTMA reaffirms corridor restriction: https://www.kwaramoc.com.ng/2025/08/kwartma-tightens-enforcement-on-ahmadu.html
+- Punch, 15 October 2026, reports 6 a.m.–9 p.m. statewide commercial motorcycle/tricycle hours and data capture: https://punchng.com/kwara-restricts-commercial-motorcycle-tricycle-operating-hours/
+- Punch, 25 June 2026, reports official calls to enforce the 9 p.m. restriction and operator registration: https://punchng.com/insecurity-kwara-expresses-concern-over-influx-of-unknown-okada-riders/
