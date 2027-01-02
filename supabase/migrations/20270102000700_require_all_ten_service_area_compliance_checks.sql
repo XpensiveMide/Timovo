@@ -1,5 +1,5 @@
--- Extend the MFA-protected compliance upsert to ten required checks, preserving
--- the existing expiry validation and adding non-waivable state / NIPOST gates.
+-- Extend the MFA-protected compliance upsert to ten required checks while
+-- preserving verified-document, service-specific waiver and expiry safeguards.
 CREATE OR REPLACE FUNCTION public.admin_upsert_service_area_compliance(
   p_city_id uuid,
   p_service_mode text,
@@ -16,6 +16,7 @@ DECLARE
   v_status text;
   v_expiry_text text;
   v_expiry date;
+  v_evidence public.service_area_compliance_evidence%rowtype;
   v_required_keys text[] := ARRAY[
     'legal_authority',
     'state_transport_operator_approval',
@@ -42,10 +43,8 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Unknown Nigerian service area';
   END IF;
-  IF p_checks IS NULL OR jsonb_typeof(p_checks)<>'object' THEN
-    RAISE EXCEPTION 'Compliance checks must be a JSON object';
-  END IF;
-  IF (SELECT count(*) FROM jsonb_object_keys(p_checks))<>cardinality(v_required_keys) THEN
+  IF p_checks IS NULL OR jsonb_typeof(p_checks)<>'object'
+     OR (SELECT count(*) FROM jsonb_object_keys(p_checks))<>cardinality(v_required_keys) THEN
     RAISE EXCEPTION 'All ten compliance checks are required';
   END IF;
 
@@ -58,20 +57,43 @@ BEGIN
     IF v_status IS NULL OR v_status NOT IN ('pending','approved','not_required','rejected') THEN
       RAISE EXCEPTION 'Invalid status for %',v_key;
     END IF;
-    IF v_status='not_required' AND v_key NOT IN ('legal_authority','local_permits') THEN
-      RAISE EXCEPTION 'Compliance check % cannot be waived',v_key;
+    IF v_status='not_required'
+       AND (v_key NOT IN ('legal_authority','local_permits') OR p_service_mode='motorcycle_parcel') THEN
+      RAISE EXCEPTION 'Compliance category % cannot be waived for this service',v_key;
     END IF;
-    IF v_status IN ('approved','not_required')
-       AND char_length(btrim(coalesce(v_value->>'note','')))<10 THEN
-      RAISE EXCEPTION 'Evidence or reason of at least 10 characters is required for %',v_key;
+
+    IF v_status IN ('approved','not_required') THEN
+      IF char_length(btrim(coalesce(v_value->>'note','')))<10 THEN
+        RAISE EXCEPTION 'A documented review note is required for %',v_key;
+      END IF;
+      IF coalesce(v_value->>'evidence_id','') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' THEN
+        RAISE EXCEPTION 'Verified documentary evidence is required for %',v_key;
+      END IF;
+      SELECT * INTO v_evidence
+      FROM public.service_area_compliance_evidence e
+      WHERE e.id=(v_value->>'evidence_id')::uuid
+        AND e.service_city_id=p_city_id
+        AND e.service_mode=p_service_mode
+        AND e.check_key=v_key
+        AND e.review_status='verified'
+        AND (e.valid_until IS NULL OR e.valid_until >= (now() at time zone 'Africa/Lagos')::date);
+      IF NOT FOUND THEN
+        RAISE EXCEPTION 'Evidence for % must be verified, current and linked to this city and service',v_key;
+      END IF;
+      IF p_service_mode='motorcycle_parcel'
+         AND v_key IN ('legal_authority','local_permits')
+         AND v_status<>'approved' THEN
+        RAISE EXCEPTION 'Motorcycle parcel legal authority and local permits require explicit approval';
+      END IF;
     END IF;
+
     IF v_status='approved' THEN
       v_expiry_text:=nullif(btrim(v_value->>'valid_until'),'');
       IF v_key IN (
         'insurance_liability','vehicle_roadworthiness',
         'state_transport_operator_approval','nipost_courier_license'
-      ) AND v_expiry_text IS NULL THEN
-        RAISE EXCEPTION 'A valid expiry date is required for approved %',v_key;
+      ) AND (v_expiry_text IS NULL OR v_evidence.valid_until IS NULL) THEN
+        RAISE EXCEPTION 'A valid expiry date on both the compliance record and uploaded evidence is required for approved %',v_key;
       END IF;
       IF v_expiry_text IS NOT NULL THEN
         IF v_expiry_text !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN
@@ -85,6 +107,9 @@ BEGIN
         IF v_expiry < (now() at time zone 'Africa/Lagos')::date THEN
           RAISE EXCEPTION 'Approved evidence for % has already expired',v_key;
         END IF;
+        IF v_evidence.valid_until IS NOT NULL AND v_expiry > v_evidence.valid_until THEN
+          RAISE EXCEPTION 'Compliance expiry cannot extend beyond the uploaded evidence expiry for %',v_key;
+        END IF;
       END IF;
     END IF;
   END LOOP;
@@ -92,7 +117,6 @@ BEGIN
   IF char_length(coalesce(p_notes,''))>3000 THEN
     RAISE EXCEPTION 'Notes are too long';
   END IF;
-
   INSERT INTO public.service_area_compliance(
     service_city_id,service_mode,checks,notes,updated_by,updated_at
   )
@@ -114,7 +138,6 @@ FROM public,anon;
 GRANT EXECUTE ON FUNCTION public.admin_upsert_service_area_compliance(uuid,text,jsonb,text)
 TO authenticated;
 
--- Permit the two new check categories in the private evidence register.
 ALTER TABLE public.service_area_compliance_evidence
   DROP CONSTRAINT IF EXISTS service_area_compliance_evidence_check_key_check;
 ALTER TABLE public.service_area_compliance_evidence
@@ -125,8 +148,6 @@ ALTER TABLE public.service_area_compliance_evidence
     'vehicle_roadworthiness','safety_plan','emergency_response','customer_support'
   ));
 
--- Extend the evidence-registration RPC's allowlist without changing its storage,
--- ownership, expiry, MIME-type or MFA safeguards.
 DO $migration$
 DECLARE
   v_definition text;
