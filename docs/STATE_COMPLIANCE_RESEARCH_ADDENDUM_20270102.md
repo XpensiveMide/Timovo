@@ -89,3 +89,23 @@ The current NIPOST Courier & Logistics Regulatory Department website states that
 Official CLRD licensing explanation: https://clrd.nipost.gov.ng/courier-license  
 Official CLRD licence categories: https://clrd.nipost.gov.ng/license-categories  
 Courier & Logistics Services (Operations) Regulations 2020: https://nipost.gov.ng/wp-content/uploads/2025/08/CLRD-REGULATION-2020.pdf
+
+
+## Anambra — mandatory digital waiver for motorcycle delivery and courier operators
+
+The Anambra State Government's Ministry of Transport announced that delivery and courier companies operating motorcycles in the state must obtain a **Digital Motorcycle Waiver Certificate and Sticker**. The announcement directs operators to apply through the Ministry's online platform or at its Awka office. It also specifies rider safety conditions: crash helmets, customised reflective vests and appropriate footwear; riders must not carry passengers alongside delivery items and must not ride recklessly.
+
+**TIMOVO control:** block Anambra motorcycle parcel delivery until the company/operator and each relevant motorcycle have the required waiver evidence. Capture certificate/sticker identifiers, issuing authority, vehicle and operator association, effective/expiry dates, and evidence of rider safety briefing. Do not infer that this waiver replaces the NIPOST courier/logistics licence or other vehicle/insurance requirements. Confirm current application steps, fees, renewal and route/area conditions with the Ministry before activation.
+
+Official Anambra State Government notice (28 August 2026): https://anambrastate.gov.ng/anambra-makes-digital-waiver-mandatory-for-motorcycle-delivery-courier-operators/
+
+
+## Akwa Ibom — Uyo motorcycle restrictions and dispatch-rider registration
+
+June 2026 reporting quotes the Akwa Ibom Commissioner for Transport as reaffirming that commercial motorcycles remain prohibited in the Uyo metropolis and specified restricted routes, with exceptions only for motorcycles holding special Ministry permits. The statement says courier services may qualify as essential services, but delivery/logistics agents using motorcycles must obtain official Ministry permits and each delivery motorcycle must be profiled and registered to its operator. A separate report says the State House of Assembly directed a review and enforcement of guidelines for unregistered dispatch riders.
+
+**Evidence status:** the available reports are not the underlying gazetted law or a direct Ministry permit circular. Treat this as a high-risk restriction requiring written primary-authority confirmation, not as a complete statewide legal determination.
+
+**TIMOVO control:** keep motorcycle delivery geofenced OFF in Uyo and other reported restricted areas until the Ministry provides written confirmation of permitted courier routes, the special-permit process, operator/vehicle profiling, applicable fees and any additional restrictions. Do not assume a courier exception grants general access to the whole metropolis or state. Obtain the current order and any subsequent amendment before activation.
+
+Sources: The Nation, 11 June 2026: https://thenationonlineng.net/aibom-restates-ban-on-commercial-motorcycle-tricycle-operators-in-uyo/ ; Channels Television, 13 June 2026: https://www.channelstv.com/2026/06/13/akwa-ibom-assembly-orders-crackdown-on-unregistered-dispatch-riders/
