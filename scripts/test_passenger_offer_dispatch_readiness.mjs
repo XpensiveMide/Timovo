@@ -27,11 +27,11 @@ assert.match(migration, /'dispatch_ready'/);
  // The final compliance-aware replacement must preserve the original live
  // booking window and unassigned-booking constraints; no stale scheduled offer
  // may be exposed after the booking is moved outside the 30-minute dispatch window.
- assert.match(finalMigration, /b\\.status='pending' AND b\\.driver_id IS NULL/);
- assert.match(finalMigration, /b\\.scheduled_at IS NULL OR b\\.scheduled_at>pg_catalog\\.now\\(\\)/);
- assert.match(finalMigration, /b\\.scheduled_at IS NULL OR b\\.scheduled_at<=pg_catalog\\.now\\(\\)\\+interval '30 minutes'/);
- assert.match(finalMigration, /private\\.timovo_service_area_dispatch_approved\\(b\\.city,b\\.state,'car_ride'\\)/);
- assert.match(finalMigration, /private\\.timovo_service_area_dispatch_approved\\(b\\.city,b\\.state,'motorcycle_parcel'\\)/);
+ assert.ok(finalMigration.includes("b.status='pending' AND b.driver_id IS NULL"));
+ assert.ok(finalMigration.includes("b.scheduled_at IS NULL OR b.scheduled_at>pg_catalog.now()"));
+ assert.ok(finalMigration.includes("b.scheduled_at IS NULL OR b.scheduled_at<=pg_catalog.now()+interval '30 minutes'"));
+ assert.ok(finalMigration.includes("private.timovo_service_area_dispatch_approved(b.city,b.state,'car_ride')"));
+ assert.ok(finalMigration.includes("private.timovo_service_area_dispatch_approved(b.city,b.state,'motorcycle_parcel')"));
 
 const offerRender = app.slice(app.indexOf("const allBookingOffers="), app.indexOf("const allBookingOffers=") + 10000);
 assert.match(offerRender, /item\.status==="pending" \? offer\.status==="pending"/);
